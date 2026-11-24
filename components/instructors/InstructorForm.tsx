@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { createInstructor, updateInstructor } from '@/lib/actions/instructors.actions'
 import type { Database } from '@/lib/types/database.types'
@@ -25,6 +26,7 @@ function createInstructorSchema(t: ReturnType<typeof useTranslations>) {
     lastName: z.string().min(2, t('validation.lastNameMinLength')),
     email: z.string().email(t('validation.invalidEmail')),
     phone: z.string().optional(),
+    gender: z.enum(['', 'female', 'male']),
   })
 }
 
@@ -49,6 +51,7 @@ export function InstructorForm({ instructor }: InstructorFormProps) {
       lastName: instructor?.last_name || '',
       email: instructor?.email || '',
       phone: instructor?.phone || '',
+      gender: instructor?.gender === 'female' || instructor?.gender === 'male' ? instructor.gender : '',
     },
   })
 
@@ -63,12 +66,14 @@ export function InstructorForm({ instructor }: InstructorFormProps) {
             lastName: data.lastName,
             email: data.email,
             phone: data.phone ? data.phone : null,
+            gender: data.gender || null,
           })
         : await createInstructor({
             firstName: data.firstName,
             lastName: data.lastName,
             email: data.email,
             phone: data.phone ? data.phone : undefined,
+            gender: data.gender || null,
           })
 
       console.log('Instructor form result:', result)
@@ -154,6 +159,24 @@ export function InstructorForm({ instructor }: InstructorFormProps) {
                   <FormLabel>{tf('phoneOptional')}</FormLabel>
                   <FormControl>
                     <Input placeholder={tf('phonePlaceholder')} disabled={isLoading} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="gender"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{tx('gender')}</FormLabel>
+                  <FormControl>
+                    <NativeSelect disabled={isLoading} className="w-full" {...field}>
+                      <NativeSelectOption value="">{tx('genderUnspecified')}</NativeSelectOption>
+                      <NativeSelectOption value="female">{tx('genderFemale')}</NativeSelectOption>
+                      <NativeSelectOption value="male">{tx('genderMale')}</NativeSelectOption>
+                    </NativeSelect>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

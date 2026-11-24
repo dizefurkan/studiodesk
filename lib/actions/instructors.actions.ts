@@ -221,6 +221,7 @@ interface CreateInstructorInput {
   lastName: string
   email: string
   phone?: string
+  gender?: 'female' | 'male' | null
 }
 
 export async function createInstructor(input: CreateInstructorInput) {
@@ -246,6 +247,7 @@ export async function createInstructor(input: CreateInstructorInput) {
         last_name: input.lastName,
         email: input.email,
         phone: input.phone || null,
+        gender: input.gender || null,
       })
       .select()
       .single()
@@ -266,6 +268,7 @@ export async function createInstructor(input: CreateInstructorInput) {
           lastName: data.last_name,
           email: data.email,
           phone: data.phone,
+          gender: data.gender,
         },
       },
       organization.id
@@ -284,6 +287,7 @@ interface UpdateInstructorInput {
   lastName?: string
   email?: string
   phone?: string | null
+  gender?: 'female' | 'male' | null
 }
 
 export async function updateInstructor(id: string, input: UpdateInstructorInput) {
@@ -305,7 +309,7 @@ export async function updateInstructor(id: string, input: UpdateInstructorInput)
     // Fetch before state for logging
     const { data: beforeInstructor } = await supabase
       .from('instructors')
-      .select('id, first_name, last_name, email, phone')
+      .select('id, first_name, last_name, email, phone, gender')
       .eq('id', id)
       .eq('organization_id', organization.id)
       .single()
@@ -319,6 +323,7 @@ export async function updateInstructor(id: string, input: UpdateInstructorInput)
     if (input.lastName !== undefined) updateData.last_name = input.lastName
     if (input.email !== undefined) updateData.email = input.email
     if (input.phone !== undefined) updateData.phone = input.phone
+    if (input.gender !== undefined) updateData.gender = input.gender
 
     const { data, error } = await supabase.from('instructors')
       .update({ ...updateData })
@@ -338,12 +343,14 @@ export async function updateInstructor(id: string, input: UpdateInstructorInput)
       lastName: beforeInstructor.last_name,
       email: beforeInstructor.email,
       phone: beforeInstructor.phone,
+      gender: beforeInstructor.gender,
     }
     const afterObj = {
       firstName: data.first_name,
       lastName: data.last_name,
       email: data.email,
       phone: data.phone,
+      gender: data.gender,
     }
     const changes = getChanges(beforeObj, afterObj)
     void logOperation('UPDATE', 'instructor', id, {
@@ -379,7 +386,7 @@ export async function deleteInstructor(id: string, reason?: string) {
     // Fetch before state for logging
     const { data: beforeInstructor } = await supabase
       .from('instructors')
-      .select('id, first_name, last_name, email, phone')
+      .select('id, first_name, last_name, email, phone, gender')
       .eq('id', id)
       .eq('organization_id', organization.id)
       .single()
@@ -410,6 +417,7 @@ export async function deleteInstructor(id: string, reason?: string) {
       lastName: beforeInstructor.last_name,
       email: beforeInstructor.email,
       phone: beforeInstructor.phone,
+      gender: beforeInstructor.gender,
     }
     void logOperation('DELETE', 'instructor', id, {
       before: beforeObj,

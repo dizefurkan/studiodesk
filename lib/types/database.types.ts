@@ -993,6 +993,7 @@ export type Database = {
           deleted_reason: string | null
           email: string
           first_name: string
+          gender: string | null
           id: string
           last_name: string
           organization_id: string
@@ -1006,6 +1007,7 @@ export type Database = {
           deleted_reason?: string | null
           email: string
           first_name: string
+          gender?: string | null
           id?: string
           last_name: string
           organization_id: string
@@ -1019,6 +1021,7 @@ export type Database = {
           deleted_reason?: string | null
           email?: string
           first_name?: string
+          gender?: string | null
           id?: string
           last_name?: string
           organization_id?: string

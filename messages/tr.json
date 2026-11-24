@@ -1227,7 +1227,11 @@
     "editDescription": "Eğitmen bilgilerini güncelleyin",
     "addDescription": "Stüdyonuza yeni bir eğitmen ekleyin",
     "update": "Eğitmeni güncelle",
-    "create": "Eğitmen oluştur"
+    "create": "Eğitmen oluştur",
+    "gender": "Cinsiyet",
+    "genderUnspecified": "Belirtilmedi",
+    "genderFemale": "Kadın",
+    "genderMale": "Erkek"
   },
   "studentForm": {
     "notesPlaceholder": "Öğrenciyle ilgili notlar…",

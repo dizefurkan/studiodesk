@@ -1227,7 +1227,11 @@
     "editDescription": "Update instructor information",
     "addDescription": "Add a new instructor to your studio",
     "update": "Update instructor",
-    "create": "Create instructor"
+    "create": "Create instructor",
+    "gender": "Gender",
+    "genderUnspecified": "Not specified",
+    "genderFemale": "Female",
+    "genderMale": "Male"
   },
   "studentForm": {
     "notesPlaceholder": "Add any notes about the student…",
