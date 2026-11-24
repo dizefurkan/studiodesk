@@ -159,7 +159,7 @@ export default async function StudentDetailPage({
       <div className="grid gap-6 xl:grid-cols-[1fr_320px] xl:items-start">
         {/* Main: what happened */}
         <Tabs defaultValue="courses" className="min-w-0 xl:order-1">
-          <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border [&>button]:flex-none [&>button]:px-3">
+          <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border [&>button]:flex-none [&>button]:px-3 [&>button]:after:bottom-[-4px]!">
             <TabsTrigger value="courses">{tt('courses')}</TabsTrigger>
             <TabsTrigger value="attendance">
               {tt('attendance')} <span className="text-muted-foreground">{attendance.length}</span>

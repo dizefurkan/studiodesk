@@ -114,7 +114,7 @@ export default async function InstructorDetailPage({ params }: { params: Promise
       </div>
 
       <Tabs defaultValue="courses">
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border [&>button]:flex-none [&>button]:px-3">
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border [&>button]:flex-none [&>button]:px-3 [&>button]:after:bottom-[-4px]!">
           <TabsTrigger value="courses">
             {tt('courses')} <span className="text-muted-foreground">{courses.length}</span>
           </TabsTrigger>

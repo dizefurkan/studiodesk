@@ -113,7 +113,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
       />
 
       <Tabs defaultValue="students">
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border [&>button]:flex-none [&>button]:px-3">
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border [&>button]:flex-none [&>button]:px-3 [&>button]:after:bottom-[-4px]!">
           <TabsTrigger value="students">{tt('students')}</TabsTrigger>
           <TabsTrigger value="attendance">
             {tt('attendance')} <span className="text-muted-foreground">{attendanceHistory.length}</span>
