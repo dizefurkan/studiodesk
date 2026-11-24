@@ -14,6 +14,10 @@ interface CoursesPageClientProps {
   courses: Course[]
   branches: Array<{ id: string; name: string }>
   danceTypes: Array<{ id: string; name: string }>
+  instructors: Array<{ id: string; name: string }>
+  levels: Array<{ id: string; name: string }>
+  /** Active filters from the URL: branch, danceType, day, instructor, level */
+  activeFilters: Record<string, string>
   searchQuery?: string
   currentPage: number
   totalCount: number
@@ -24,6 +28,9 @@ export function CoursesPageClient({
   courses,
   branches,
   danceTypes,
+  instructors,
+  levels,
+  activeFilters,
   searchQuery,
   currentPage,
   totalCount,
@@ -32,28 +39,40 @@ export function CoursesPageClient({
   const t = useTranslations()
   const router = useRouter()
   const [searchValue, setSearchValue] = useState<string>(searchQuery || '')
-  const [filterValues, setFilterValues] = useState<FilterValues>({
-    branch: '',
-    danceType: '',
-  })
+  const filterValues: FilterValues = {
+    branch: activeFilters.branch ?? '',
+    danceType: activeFilters.danceType ?? '',
+    day: activeFilters.day ?? '',
+    instructor: activeFilters.instructor ?? '',
+    level: activeFilters.level ?? '',
+  }
+
+  /** Rebuilds the URL from the search term and filters; any change returns to page 1. */
+  const pushParams = (q: string | undefined, filters: Record<string, string>, page: number) => {
+    const params = new URLSearchParams()
+    if (q) params.set('q', q)
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
+    params.set('page', page.toString())
+    router.push(`?${params.toString()}`)
+  }
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value)
-    const params = new URLSearchParams()
-    if (value) params.set('q', value)
-    params.set('page', '1')
-    router.push(`?${params.toString()}`)
+    pushParams(value, activeFilters, 1)
   }
 
   const handlePageChange = (newPage: number) => {
-    const params = new URLSearchParams()
-    if (searchQuery) params.set('q', searchQuery)
-    params.set('page', newPage.toString())
-    router.push(`?${params.toString()}`)
+    pushParams(searchQuery, activeFilters, newPage)
   }
+
+  const handleFilterChange = (filterId: string, value: unknown) => {
+    pushParams(searchQuery, { ...activeFilters, [filterId]: typeof value === 'string' ? value : '' }, 1)
+  }
+
+  const handleClearFilters = () => pushParams(searchQuery, {}, 1)
 
   const handleDeleteClick = (course: Course) => {
     setSelectedCourse(course)
@@ -81,6 +100,8 @@ export function CoursesPageClient({
     }
   }
 
+  const { DAYS } = useLocaleNames()
+
   // Define filters
   const filters: FilterConfig[] = [
     {
@@ -95,10 +116,32 @@ export function CoursesPageClient({
       type: 'select',
       options: danceTypes.map((dt) => ({ label: dt.name, value: dt.id })),
     },
+    {
+      id: 'day',
+      label: t('courses.dayOfWeek'),
+      type: 'select',
+      // Monday first
+      options: [1, 2, 3, 4, 5, 6, 0].map((d) => ({ label: DAYS[d], value: String(d) })),
+    },
+    {
+      id: 'instructor',
+      label: t('courses.instructor'),
+      type: 'select',
+      options: instructors.map((i) => ({ label: i.name, value: i.id })),
+    },
+    ...(levels.length > 0
+      ? [
+          {
+            id: 'level',
+            label: t('courses.level'),
+            type: 'select' as const,
+            options: levels.map((l) => ({ label: l.name, value: l.id })),
+          },
+        ]
+      : []),
   ]
 
   // Get columns with delete handler
-  const { DAYS } = useLocaleNames()
   const columns = getCourseColumns({
     onDelete: handleDeleteClick,
     days: DAYS,
@@ -111,9 +154,8 @@ export function CoursesPageClient({
         data={courses}
         filters={filters}
         filterValues={filterValues}
-        onFilterChange={(filterId, value) =>
-          setFilterValues((prev) => ({ ...prev, [filterId]: value }))
-        }
+        onFilterChange={handleFilterChange}
+        onClearFilters={handleClearFilters}
         searchValue={searchValue}
         onSearchChange={handleSearchChange}
         searchPlaceholder={t('common.searchCourse')}

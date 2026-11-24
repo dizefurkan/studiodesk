@@ -363,6 +363,7 @@
     "instructor": "Eğitmen",
     "branch": "Şube",
     "dayOfWeek": "Haftanın Günü",
+    "level": "Seviye",
     "duration": "Süre",
     "capacity": "Kapasite",
     "enrolled": "Kaydolmalar",

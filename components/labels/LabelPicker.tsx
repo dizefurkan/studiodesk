@@ -24,18 +24,21 @@ export type LabelOption = { id: string; name: string }
 
 /**
  * A student's or course's labels as badges, with a picker to toggle existing labels
- * or create a new one by typing its name. Every change saves right away.
+ * or create a new one by typing its name. Every change saves right away, except in
+ * `draft` mode (a record that does not exist yet): the choice is only reported through `onChange`.
  */
 export function LabelPicker({
   target,
   id,
   labels: initialLabels,
   selectedIds: initialSelected,
+  onChange,
 }: {
-  target: 'student' | 'course'
-  id: string
+  target: 'student' | 'course' | 'draft'
+  id?: string
   labels: LabelOption[]
   selectedIds: string[]
+  onChange?: (ids: string[]) => void
 }) {
   const t = useTranslations('labels')
   const router = useRouter()
@@ -48,6 +51,10 @@ export function LabelPicker({
   const save = (next: string[]) => {
     const previous = selected
     setSelected(next)
+    if (target === 'draft' || !id) {
+      onChange?.(next)
+      return
+    }
     startTransition(async () => {
       const res = target === 'student' ? await setStudentLabels(id, next) : await setCourseLabels(id, next)
       if (res.error) {

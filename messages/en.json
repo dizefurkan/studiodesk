@@ -363,6 +363,7 @@
     "instructor": "Instructor",
     "branch": "Branch",
     "dayOfWeek": "Day of Week",
+    "level": "Level",
     "duration": "Duration",
     "capacity": "Capacity",
     "enrolled": "Enrolled",

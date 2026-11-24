@@ -2,6 +2,8 @@ import { Link } from '@/i18n/navigation'
 import { getCourses } from '@/lib/actions/courses.actions'
 import { getBranches } from '@/lib/actions/branches.actions'
 import { getDanceTypes } from '@/lib/actions/dance-types.actions'
+import { getInstructors } from '@/lib/actions/instructors.actions'
+import { getLabels } from '@/lib/actions/labels.actions'
 import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 import { CoursesPageClient } from './courses-client'
@@ -22,18 +24,45 @@ export default async function CoursesPage({
   const pageParam = typeof params.page === 'string' ? parseInt(params.page, 10) : 1
   const page = Math.max(1, pageParam)
 
-  const [coursesResult, branchesResult, danceTypesResult] = await Promise.all([
-    getCourses(searchQuery, page, PAGE_SIZE),
+  const str = (key: string) => (typeof params[key] === 'string' && params[key] ? (params[key] as string) : undefined)
+  const dayParam = str('day')
+  const dayNumber = dayParam === undefined ? NaN : Number(dayParam)
+  const filters = {
+    branchId: str('branch'),
+    danceTypeId: str('danceType'),
+    dayOfWeek: Number.isInteger(dayNumber) && dayNumber >= 0 && dayNumber <= 6 ? dayNumber : undefined,
+    instructorId: str('instructor'),
+    labelId: str('level'),
+  }
+  const activeFilters = Object.fromEntries(
+    Object.entries({
+      branch: filters.branchId,
+      danceType: filters.danceTypeId,
+      day: filters.dayOfWeek?.toString(),
+      instructor: filters.instructorId,
+      level: filters.labelId,
+    }).filter(([, v]) => v !== undefined)
+  ) as Record<string, string>
+
+  const [coursesResult, branchesResult, danceTypesResult, instructorsResult, labelsResult] = await Promise.all([
+    getCourses(searchQuery, page, PAGE_SIZE, filters),
     getBranches(),
     getDanceTypes(),
+    getInstructors(undefined, 1, 500),
+    getLabels(),
   ])
 
   const courses = coursesResult.data || []
   const branches = branchesResult.data || []
   const danceTypes = danceTypesResult.data || []
+  const instructors = (instructorsResult.data || []).map((i) => ({
+    id: i.id,
+    name: `${i.first_name} ${i.last_name}`,
+  }))
+  const levels = (labelsResult.data || []).map((l) => ({ id: l.id, name: l.name }))
   const totalCount = coursesResult.totalCount || 0
 
-  const hasRecords = totalCount > 0 || !!searchQuery
+  const hasRecords = totalCount > 0 || !!searchQuery || Object.keys(activeFilters).length > 0
   const createAction = (
     <Button asChild>
       <Link href="/dashboard/courses/new">
@@ -56,6 +85,9 @@ export default async function CoursesPage({
             courses={courses}
             branches={branches}
             danceTypes={danceTypes}
+            instructors={instructors}
+            levels={levels}
+            activeFilters={activeFilters}
             searchQuery={searchQuery}
             currentPage={page}
             totalCount={totalCount}

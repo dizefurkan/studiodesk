@@ -11,6 +11,7 @@ import type { Database } from '@/lib/types/database.types'
 import type { PostgrestError } from '@supabase/supabase-js'
 import type { TablesUpdate } from '@/lib/types/database.types'
 import { actionError } from '@/lib/i18n/actionError'
+import { setCourseLabels } from '@/lib/actions/labels.actions'
 
 type Course = Database['public']['Tables']['courses']['Row']
 type CourseSession = Database['public']['Tables']['course_sessions']['Row']
@@ -34,6 +35,8 @@ interface CreateCourseInput {
   studentIds?: string[]
   /** Room the course is usually held in (optional) */
   studioId?: string | null
+  /** Level labels to put on the new course (optional) */
+  labelIds?: string[]
 }
 
 interface UpdateCourseInput {
@@ -55,10 +58,21 @@ type CourseWithStats = Course & {
   attendanceCount?: number
 }
 
+export interface CourseListFilters {
+  branchId?: string
+  danceTypeId?: string
+  /** 0 = Sunday … 6 = Saturday */
+  dayOfWeek?: number
+  instructorId?: string
+  /** Level / label id */
+  labelId?: string
+}
+
 export async function getCourses(
   searchQuery?: string,
   page: number = 1,
-  pageSize: number = 10
+  pageSize: number = 10,
+  filters: CourseListFilters = {}
 ): Promise<{ data?: CourseWithStats[]; totalCount?: number; page?: number; pageSize?: number; totalPages?: number; error?: string }> {
   const user = await getCurrentUser()
   if (!user) return { error: await actionError('notAuthenticated'), data: [], totalCount: 0 }
@@ -68,6 +82,31 @@ export async function getCourses(
 
   try {
     const admin = createAdminClient()
+
+    // Instructor / label filters resolve to course ids first; the main queries below stay
+    // scoped to the organization, so ids from another tenant can never match.
+    let matchingIds: string[] | null = null
+    const narrow = (ids: string[]) => {
+      matchingIds = matchingIds === null ? ids : matchingIds.filter((id) => ids.includes(id))
+    }
+    if (filters.instructorId) {
+      const { data: rows } = await admin
+        .from('course_instructors')
+        .select('course_id')
+        .eq('instructor_id', filters.instructorId)
+      narrow((rows ?? []).map((r) => r.course_id))
+    }
+    if (filters.labelId) {
+      const { data: rows } = await admin
+        .from('course_labels')
+        .select('course_id, labels!inner(organization_id)')
+        .eq('label_id', filters.labelId)
+        .eq('labels.organization_id', organization.id)
+      narrow((rows ?? []).map((r) => r.course_id))
+    }
+    if ((matchingIds as string[] | null)?.length === 0) {
+      return { data: [], totalCount: 0, page, pageSize, totalPages: 0 }
+    }
 
     // Service-role client: scope to the caller's organization through the branch
     let countQuery = admin
@@ -79,6 +118,10 @@ export async function getCourses(
     if (searchQuery) {
       countQuery = countQuery.ilike('name', `%${searchQuery}%`)
     }
+    if (filters.branchId) countQuery = countQuery.eq('branch_id', filters.branchId)
+    if (filters.danceTypeId) countQuery = countQuery.eq('dance_type_id', filters.danceTypeId)
+    if (filters.dayOfWeek !== undefined) countQuery = countQuery.eq('day_of_week', filters.dayOfWeek)
+    if (matchingIds) countQuery = countQuery.in('id', matchingIds)
 
     const { count: totalCount } = await countQuery
     const count = totalCount || 0
@@ -94,6 +137,10 @@ export async function getCourses(
     if (searchQuery) {
       query = query.ilike('name', `%${searchQuery}%`)
     }
+    if (filters.branchId) query = query.eq('branch_id', filters.branchId)
+    if (filters.danceTypeId) query = query.eq('dance_type_id', filters.danceTypeId)
+    if (filters.dayOfWeek !== undefined) query = query.eq('day_of_week', filters.dayOfWeek)
+    if (matchingIds) query = query.in('id', matchingIds)
 
     // Apply pagination
     const offset = (page - 1) * pageSize
@@ -274,6 +321,14 @@ export async function createCourse(
       }))
 
       await supabase.from('course_instructors').insert(instructorAssignments)
+    }
+
+    if (input.labelIds && input.labelIds.length > 0) {
+      const labelResult = await setCourseLabels(course.id, input.labelIds)
+      if (labelResult.error) {
+        // The course exists; the labels can be added from its page
+        return { success: true, data: course, error: labelResult.error }
+      }
     }
 
     // Note: students should NOT be added during course creation

@@ -9,6 +9,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { LabelPicker, type LabelOption } from "@/components/labels/LabelPicker";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
   Form,
@@ -56,6 +58,8 @@ type CourseFormValues = z.infer<ReturnType<typeof makeCourseSchema>>;
 
 interface CourseFormProps {
   course?: Course & { course_instructors?: { instructor_id: string }[] };
+  /** Level labels the studio already has (new course only; an existing course edits labels on its page) */
+  labels?: LabelOption[];
 }
 
 interface InstructorWithRates {
@@ -70,7 +74,7 @@ interface InstructorWithRates {
   }>;
 }
 
-export function CourseForm({ course }: CourseFormProps) {
+export function CourseForm({ course, labels = [] }: CourseFormProps) {
   const tx = useTranslations('courseForm')
   const tf = useTranslations('forms')
   const { DAYS } = useLocaleNames()
@@ -87,6 +91,7 @@ export function CourseForm({ course }: CourseFormProps) {
   const [loadingCoursesOnDay, setLoadingCoursesOnDay] = useState(false);
   const [showInstructorModal, setShowInstructorModal] = useState(false);
   const [studios, setStudios] = useState<{ id: string; name: string }[]>([]);
+  const [labelIds, setLabelIds] = useState<string[]>([]);
 
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(makeCourseSchema(tx)),
@@ -237,11 +242,14 @@ export function CourseForm({ course }: CourseFormProps) {
             endTime: data.endTime,
             instructorIds: data.instructorIds,
             studioId: data.studioId || null,
+            labelIds,
           });
 
-      if (result.error) {
+      if (result.error && !result.success) {
         setGeneralError(result.error);
       } else if (result.success) {
+        // The course was created but its labels could not be saved
+        if (result.error) toast.error(result.error);
         router.push("/dashboard/courses");
       }
     } catch (error) {
@@ -490,6 +498,14 @@ export function CourseForm({ course }: CourseFormProps) {
                 )}
               />
             </div>
+
+            {/* Level labels: only when creating; an existing course edits them on its page */}
+            {!course && (
+              <div>
+                <Label className="block mb-2">{t("courses.level")}</Label>
+                <LabelPicker target="draft" labels={labels} selectedIds={labelIds} onChange={setLabelIds} />
+              </div>
+            )}
 
             {/* Courses on this day modal */}
             <Dialog open={showCoursesModal} onOpenChange={setShowCoursesModal}>
