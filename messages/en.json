@@ -1588,7 +1588,16 @@
     "yesterday": "Yesterday, {date}",
     "present": "{count, plural, one {# present} other {# present}}",
     "absent": "{count, plural, one {# absent} other {# absent}}",
-    "earnings": "Instructor pay"
+    "earnings": "Instructor pay",
+    "instructors": "Instructor",
+    "studio": "Room",
+    "lessonRevenue": "Lesson revenue",
+    "noRecords": "No attendance records for this lesson",
+    "cameLabel": "Present",
+    "missedLabel": "Absent",
+    "noCreditTaken": "No credit taken",
+    "perLesson": "{price} / lesson",
+    "noPackage": "No package"
   },
   "history": {
     "unknownUser": "Unknown user"
@@ -1724,7 +1733,6 @@
     "fetchStudentPackagesFailed": "Failed to load the student's packages",
     "fetchCoursesFailed": "Failed to load courses",
     "checkCoursesFailed": "Failed to check courses on this day",
-    "duplicateCourse": "This branch already has a course for this class type on this day",
     "createCourseFailed": "Failed to create the course",
     "courseNotInOrg": "Course not found in your studio",
     "updateCourseFailed": "Failed to update the course",

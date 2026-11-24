@@ -1588,7 +1588,16 @@
     "yesterday": "Dün, {date}",
     "present": "{count, plural, one {# geldi} other {# geldi}}",
     "absent": "{count, plural, one {# gelmedi} other {# gelmedi}}",
-    "earnings": "Eğitmen hakedişi"
+    "earnings": "Eğitmen hakedişi",
+    "instructors": "Eğitmen",
+    "studio": "Salon",
+    "lessonRevenue": "Ders geliri",
+    "noRecords": "Bu derste yoklama kaydı yok",
+    "cameLabel": "Geldi",
+    "missedLabel": "Gelmedi",
+    "noCreditTaken": "Kredi düşülmedi",
+    "perLesson": "{price} / ders",
+    "noPackage": "Paket yok"
   },
   "history": {
     "unknownUser": "Bilinmeyen kullanıcı"
@@ -1724,7 +1733,6 @@
     "fetchStudentPackagesFailed": "Öğrencinin paketleri yüklenemedi",
     "fetchCoursesFailed": "Kurslar yüklenemedi",
     "checkCoursesFailed": "Bu günün kursları kontrol edilemedi",
-    "duplicateCourse": "Bu şubede bu gün için bu ders türünde zaten bir kurs var",
     "createCourseFailed": "Kurs oluşturulamadı",
     "courseNotInOrg": "Kurs stüdyonuzda bulunamadı",
     "updateCourseFailed": "Kurs güncellenemedi",

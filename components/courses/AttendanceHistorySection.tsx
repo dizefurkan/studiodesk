@@ -3,7 +3,9 @@
 import { Link } from '@/i18n/navigation'
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { ChevronDown, BookOpen } from "lucide-react";
+import { ChevronDown, BookOpen, Check, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { isToday, isYesterday } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDay, parseDateOnly } from "@/lib/i18n/dates";
@@ -62,7 +64,16 @@ export function AttendanceHistorySection({
             >
               {/* Summary - Single Line */}
               <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={isExpanded}
                 onClick={() => setExpandedId(isExpanded ? null : record.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setExpandedId(isExpanded ? null : record.id)
+                  }
+                }}
                 className="flex items-center justify-between gap-1.5 p-2.5 sm:p-3 hover:bg-muted/50 transition-colors cursor-pointer"
               >
                 <div className="flex-1 flex items-center justify-between gap-1.5 text-left">
@@ -126,74 +137,100 @@ export function AttendanceHistorySection({
                 </Link>
               </div>
 
-              {/* Expandable Details */}
-              {isExpanded && (
-                <div className="border-t border-border bg-muted/30 p-2.5 sm:p-3 animate-in fade-in duration-200">
-                  <div className="space-y-1.5">
-                    {/* Instructor Info */}
-                    {record.instructors && record.instructors.length > 0 && (
-                      <div>
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
-                          {t("common.instructor")}
-                        </p>
-                        <p className="text-sm text-foreground/80">
-                          {record.instructors
-                            .map((i) => `${i.first_name} ${i.last_name}`)
-                            .join(", ")}
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Attendees List */}
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                        {t("common.attendees")} (
-                        {record.attendances?.length || 0})
-                      </p>
-
-                      <div className="space-y-0.5 max-h-48 overflow-y-auto pr-1">
-                        {record.attendances && record.attendances.length > 0 ? (
-                          record.attendances.map((att, idx: number) => (
-                            <div
-                              key={idx}
-                              className="flex items-center gap-1.5 px-1 rounded text-xs"
-                            >
-                              <span
-                                className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                                  att.is_present
-                                    ? "bg-green-100 text-green-700"
-                                    : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
-                                }`}
-                              >
-                                {att.is_present ? "✓" : "✗"}
-                              </span>
-                              <Link
-                                href={`/dashboard/students/${att.student.id}`}
-                                className="text-primary hover:underline font-medium flex-1"
-                              >
-                                {att.student.first_name} {att.student.last_name}
-                              </Link>
-                              {att.notes && (
-                                <span className="text-muted-foreground text-xs">
-                                  {att.notes}
-                                </span>
-                              )}
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-sm text-muted-foreground">
-                            {t("attendance.noAttendance")}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {isExpanded && <SessionDetails record={record} currency={currency} />}
             </Card>
           );
         })}
       </div>
     </div>
   );
+}
+
+type HistoryRecord = ActionData<typeof getCourseAttendanceHistory>[number]
+
+/** Value of one lesson for a student: package price / credits, when a credit was taken. */
+function lessonPrice(att: HistoryRecord['attendances'][number]): number | null {
+  const pkg = att.student_package?.packages
+  if (!att.is_present || !att.deduct_credits || !pkg?.total_credits) return null
+  return Number(pkg.price) / pkg.total_credits
+}
+
+/** The opened part of a lesson: instructors, room, lesson revenue and pay, then every student with their lesson price. */
+function SessionDetails({ record, currency }: { record: HistoryRecord; currency: string }) {
+  const t = useTranslations('attendanceHistory')
+  const rows = [...(record.attendances ?? [])].sort(
+    (a, b) =>
+      Number(b.is_present) - Number(a.is_present) ||
+      `${a.student.first_name} ${a.student.last_name}`.localeCompare(`${b.student.first_name} ${b.student.last_name}`)
+  )
+  const revenue = rows.reduce((sum, a) => sum + (lessonPrice(a) ?? 0), 0)
+  const studio = rows[0]?.studios?.name
+
+  const stats: Array<{ label: string; value: string; wide?: boolean }> = [
+    ...(record.instructors?.length
+      ? [{ label: t('instructors'), value: record.instructors.map((i) => `${i.first_name} ${i.last_name}`).join(', '), wide: true }]
+      : []),
+    ...(studio ? [{ label: t('studio'), value: studio }] : []),
+    { label: t('lessonRevenue'), value: formatCurrency(revenue, currency) },
+    ...(record.earnings !== null ? [{ label: t('earnings'), value: formatCurrency(record.earnings, currency) }] : []),
+  ]
+
+  return (
+    <div className="space-y-3 border-t border-border bg-muted/30 p-3 animate-in fade-in duration-200 sm:p-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className={cn('min-w-0', s.wide && 'col-span-2')}>
+            <dt className="text-xs text-muted-foreground">{s.label}</dt>
+            <dd className="text-sm font-medium tabular-nums text-foreground">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('noRecords')}</p>
+      ) : (
+        <div className="divide-y divide-border rounded-lg border border-border bg-background">
+          {rows.map((att) => {
+            const price = lessonPrice(att)
+            return (
+              <div key={att.id} className="flex items-center gap-3 px-3 py-2">
+                <span
+                  className={cn(
+                    'flex size-6 shrink-0 items-center justify-center rounded-full',
+                    att.is_present ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
+                  )}
+                  aria-label={att.is_present ? t('cameLabel') : t('missedLabel')}
+                >
+                  {att.is_present ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/dashboard/students/${att.student.id}`}
+                    className={cn(
+                      'block truncate text-sm font-medium hover:text-primary hover:underline',
+                      att.is_present ? 'text-foreground' : 'text-muted-foreground'
+                    )}
+                  >
+                    {att.student.first_name} {att.student.last_name}
+                  </Link>
+                  {att.notes && <p className="truncate text-xs text-muted-foreground">{att.notes}</p>}
+                </div>
+                <div className="shrink-0 text-right text-xs tabular-nums">
+                  {!att.is_present ? (
+                    <span className="text-muted-foreground">{t('missedLabel')}</span>
+                  ) : !att.deduct_credits ? (
+                    <Badge variant="secondary">{t('noCreditTaken')}</Badge>
+                  ) : price !== null ? (
+                    <span className="font-medium text-foreground">{t('perLesson', { price: formatCurrency(price, currency) })}</span>
+                  ) : (
+                    <span className="text-muted-foreground">{t('noPackage')}</span>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 }

@@ -41,7 +41,7 @@ export async function getCourseAttendanceHistory(courseId: string) {
     // NOW get attendances for these specific sessions (all records: present and absent)
     const { data: attendances, error: attendancesError } = await (supabase
       .from('attendances'))
-      .select('id, session_id, is_present, created_at, notes, student:students(id, first_name, last_name), studios(id, name)')
+      .select('id, session_id, is_present, created_at, notes, deduct_credits, student_package:student_packages(packages(price, total_credits)), student:students(id, first_name, last_name), studios(id, name)')
       .in('session_id', sessionIds)
 
     if (attendancesError) {

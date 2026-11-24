@@ -240,19 +240,6 @@ export async function createCourse(
       return { error: await actionError('invalidBranch') }
     }
 
-    // Check for duplicate course on the same day
-    const duplicate = await checkDuplicateCourseTime(
-      input.branchId,
-      input.danceTypeId,
-      input.dayOfWeek
-    )
-
-    if (duplicate.isDuplicate) {
-      return { 
-        error: await actionError('duplicateCourse') 
-      }
-    }
-
     if (input.studioId && !(await studioInBranch(input.studioId, input.branchId))) {
       return { error: await actionError('invalidStudio') }
     }
