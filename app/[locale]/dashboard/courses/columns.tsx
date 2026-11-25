@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Edit2, Trash2 } from 'lucide-react'
 import { formatTime } from '@/lib/utils/formatTime'
 import { ColumnHeader } from '@/components/table/column-header'
+import { CourseInstructorsCell } from '@/components/courses/CourseInstructorsCell'
 
 export interface Course {
   id: string
@@ -122,24 +123,11 @@ export function getCourseColumns({
     columns.push({
       id: 'instructors',
       header: () => <ColumnHeader k="instructors" />,
-      cell: ({ row }) => {
-        const instructors = row.original.course_instructors || []
-        return (
-          <div className="flex flex-wrap gap-1">
-            {instructors.slice(0, 1).map((ci, idx) => (
-              <span key={idx} className="text-xs text-muted-foreground">
-                {ci.instructors?.first_name} {ci.instructors?.last_name}
-              </span>
-            ))}
-            {instructors.length > 1 && (
-              <span className="text-xs text-muted-foreground">+{instructors.length - 1}</span>
-            )}
-            {instructors.length === 0 && (
-              <span className="text-xs text-muted-foreground/70">-</span>
-            )}
-          </div>
-        )
-      },
+      cell: ({ row }) => (
+        <CourseInstructorsCell
+          instructors={(row.original.course_instructors || []).flatMap((ci) => (ci.instructors ? [ci.instructors] : []))}
+        />
+      ),
     })
   }
 

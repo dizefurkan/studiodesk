@@ -362,6 +362,7 @@
     "danceType": "Ders Türü",
     "instructor": "Eğitmen",
     "branch": "Şube",
+    "moreInstructors": "{count} eğitmen daha",
     "dayOfWeek": "Haftanın Günü",
     "level": "Seviye",
     "duration": "Süre",
@@ -1545,7 +1546,9 @@
     "noneForDanceType": "Bu ders türü için eğitmen yok",
     "noMatch": "Aramanızla eşleşen eğitmen yok",
     "forDanceType": "{name} için",
-    "confirmCount": "Onayla ({count})"
+    "confirmCount": "Onayla ({count})",
+    "total": "{count, plural, one {# eğitmen} other {# eğitmen}}",
+    "shown": "{shown} / {total} eğitmen"
   },
   "instructorRatesTable": {
     "delete": "Ücreti sil",

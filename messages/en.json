@@ -362,6 +362,7 @@
     "danceType": "Class Type",
     "instructor": "Instructor",
     "branch": "Branch",
+    "moreInstructors": "{count} more instructors",
     "dayOfWeek": "Day of Week",
     "level": "Level",
     "duration": "Duration",
@@ -1545,7 +1546,9 @@
     "noneForDanceType": "No instructors available for this class type",
     "noMatch": "No instructors match your search",
     "forDanceType": "For {name}",
-    "confirmCount": "Confirm ({count})"
+    "confirmCount": "Confirm ({count})",
+    "total": "{count, plural, one {# instructor} other {# instructors}}",
+    "shown": "{shown} of {total} instructors"
   },
   "instructorRatesTable": {
     "delete": "Delete rate",

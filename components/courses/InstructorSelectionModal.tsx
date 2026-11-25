@@ -87,6 +87,14 @@ export function InstructorSelectionModal({
           />
         </InputGroup>
 
+        {instructors.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {filtered.length === instructors.length
+              ? tx('total', { count: instructors.length })
+              : tx('shown', { shown: filtered.length, total: instructors.length })}
+          </p>
+        )}
+
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
           {filtered.length === 0 ? (
             <Empty>
