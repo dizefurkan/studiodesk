@@ -77,8 +77,8 @@ export function AttendanceSheet({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const withCredits = useMemo(() => students.filter((s) => s.packageId && s.credits > 0), [students])
-  const withoutCredits = useMemo(() => students.filter((s) => !s.packageId || s.credits <= 0), [students])
+  const withCredits = useMemo(() => students.filter((s) => !!s.packageId), [students])
+  const withoutCredits = useMemo(() => students.filter((s) => !s.packageId), [students])
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase()
@@ -325,8 +325,8 @@ export function AttendanceSheet({
                     >
                       {s.first_name} {s.last_name}
                     </Link>
-                    <p className={cn('text-xs', s.credits <= 1 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
-                      {tx('creditsLeft', { count: s.credits })}
+                    <p className={cn('text-xs', s.credits < 0 ? 'font-medium text-danger' : s.credits <= 1 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                      {s.credits < 0 ? tx('creditsOwed', { count: Math.abs(s.credits) }) : tx('creditsLeft', { count: s.credits })}
                       {(m.note || !m.deductCredit) && (
                         <span className="text-muted-foreground">
                           {!m.deductCredit && ` • ${tx('noCreditTaken')}`}

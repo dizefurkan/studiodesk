@@ -24,6 +24,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { getStudentsWithPackages } from '@/lib/actions/students.actions'
 import { addStudentToCourse } from '@/lib/actions/course-students.actions'
+import { creditBalance } from '@/lib/utils/credits'
+import { toDateString } from '@/lib/i18n/dates'
 
 interface Student {
   id: string
@@ -34,10 +36,24 @@ interface Student {
   student_packages?: Array<{
     id: string
     remaining_credits: number
+    expire_date?: string | null
     package?: {
       dance_type_id: string
     }
   }>
+}
+
+/** Net credits for the course's dance type: unexpired packages plus any debt */
+function balanceOf(s: Student, danceTypeId: string) {
+  return creditBalance(
+    (s.student_packages ?? []).map((sp) => ({
+      remaining_credits: sp.remaining_credits,
+      expire_date: sp.expire_date,
+      dance_type_id: sp.package?.dance_type_id,
+    })),
+    danceTypeId,
+    toDateString()
+  )
 }
 
 interface AddStudentDialogProps {
@@ -102,12 +118,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
 
     // Handle package filter
     if (filterHasPackage) {
-      filtered = filtered.filter((s) =>
-        s.student_packages?.some(
-          (sp) =>
-            sp.package?.dance_type_id === danceTypeId && sp.remaining_credits > 0,
-        ),
-      )
+      filtered = filtered.filter((s) => balanceOf(s, danceTypeId).balance > 0)
     }
 
     setFilteredStudents(filtered)
@@ -161,12 +172,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
     }
   }
 
-  const hasPackageCount = students.filter((s) =>
-    s.student_packages?.some(
-      (sp) =>
-        sp.package?.dance_type_id === danceTypeId && sp.remaining_credits > 0,
-    ),
-  ).length
+  const hasPackageCount = students.filter((s) => balanceOf(s, danceTypeId).balance > 0).length
 
   const allVisibleSelected = filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudents.has(s.id))
   const toggleAllVisible = () => {
@@ -251,9 +257,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
               </TableHeader>
               <TableBody>
                 {filteredStudents.map((student) => {
-                  const pkg = student.student_packages?.find(
-                    (sp) => sp.package?.dance_type_id === danceTypeId && sp.remaining_credits > 0
-                  )
+                  const { hasPackage, balance } = balanceOf(student, danceTypeId)
                   return (
                     <TableRow key={student.id} data-state={selectedStudents.has(student.id) ? 'selected' : undefined}>
                       <TableCell>
@@ -268,10 +272,14 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
                       </TableCell>
                       <TableCell className="text-muted-foreground">{student.email}</TableCell>
                       <TableCell>
-                        {pkg ? (
-                          <Badge className="bg-green-100 text-green-700">{pkg.remaining_credits}</Badge>
-                        ) : (
+                        {!hasPackage ? (
                           <Badge variant="outline">—</Badge>
+                        ) : balance > 0 ? (
+                          <Badge className="bg-green-100 text-green-700">{balance}</Badge>
+                        ) : balance < 0 ? (
+                          <Badge className="bg-danger/10 text-danger">{balance}</Badge>
+                        ) : (
+                          <Badge variant="outline">0</Badge>
                         )}
                       </TableCell>
                     </TableRow>

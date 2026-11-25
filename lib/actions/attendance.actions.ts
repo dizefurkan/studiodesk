@@ -525,7 +525,9 @@ export async function recordBatchAttendance(
         .maybeSingle()
         .overrideTypes<StudentPackage>());
 
-      if (pkg && pkg.remaining_credits > 0) {
+      // No `> 0` guard: a student whose credits ran out may go negative; the debt is
+      // settled by the next package (credits are summed per dance type).
+      if (pkg) {
         const { error: updateError } = await supabase
           .from("student_packages")
           .update({ remaining_credits: pkg.remaining_credits - 1 })

@@ -210,7 +210,7 @@ export async function getStudentEnrolledCourses(studentId: string) {
         id,
         course_id,
         joined_at,
-        courses(
+        courses!inner(
           id, name, day_of_week, start_time, end_time, dance_type_id,
           branches(name),
           dance_types(name),
@@ -219,6 +219,8 @@ export async function getStudentEnrolledCourses(studentId: string) {
       `,
       )
       .eq('student_id', studentId)
+      // Deleted courses (soft delete) are not listed; their page would be a 404
+      .is('courses.deleted_at', null)
       .order('joined_at', { ascending: false })
 
     if (enrollmentError) {

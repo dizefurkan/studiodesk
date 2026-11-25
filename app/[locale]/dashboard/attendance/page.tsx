@@ -331,24 +331,27 @@ async function CourseAttendance({
     .map((s) => {
       // Usable packages: this dance type, credits left, not expired on the lesson day.
       // The credit comes from the package that expires (or was bought) first.
-      const usable = (s.student_packages ?? [])
-        .filter(
-          (p) =>
-            p.packages?.dance_type_id === course.dance_type_id &&
-            p.remaining_credits > 0 &&
-            (!p.expire_date || p.expire_date.slice(0, 10) >= date)
-        )
+      const ofType = (s.student_packages ?? []).filter((p) => p.packages?.dance_type_id === course.dance_type_id)
+      const usable = ofType
+        .filter((p) => p.remaining_credits > 0 && (!p.expire_date || p.expire_date.slice(0, 10) >= date))
         .sort(
           (a, b) =>
             (a.expire_date ?? "9999").localeCompare(b.expire_date ?? "9999") ||
             a.purchase_date.localeCompare(b.purchase_date)
         );
+      // Out of credits: the lesson is put on the most recent package of this type and its
+      // balance goes negative. Without any package of this type there is nothing to charge.
+      const latest = [...ofType].sort((a, b) => b.purchase_date.localeCompare(a.purchase_date))[0];
+      // Balance = usable credits plus any debt (negative packages) of this dance type
+      const balance =
+        usable.reduce((sum, p) => sum + p.remaining_credits, 0) +
+        ofType.reduce((sum, p) => sum + Math.min(p.remaining_credits, 0), 0);
       return {
         id: s.id,
         first_name: s.first_name,
         last_name: s.last_name,
-        credits: usable.reduce((sum, p) => sum + p.remaining_credits, 0),
-        packageId: usable[0]?.id ?? null,
+        credits: balance,
+        packageId: usable[0]?.id ?? latest?.id ?? null,
       };
     })
     .sort((a, b) =>

@@ -46,7 +46,8 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
     : { data: [] }
   const creditsLeft = new Map<string, number>()
   for (const p of packages ?? []) {
-    if (p.expire_date && p.expire_date.slice(0, 10) < today) continue
+    // An expired package no longer counts, but a debt (negative balance) stays
+    if (p.remaining_credits >= 0 && p.expire_date && p.expire_date.slice(0, 10) < today) continue
     creditsLeft.set(p.student_id, (creditsLeft.get(p.student_id) ?? 0) + p.remaining_credits)
   }
 
@@ -149,7 +150,7 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
                     <p
                       className={cn(
                         'tabular-nums',
-                        left === 0 ? 'text-danger' : left <= 1 ? 'text-warning' : 'text-muted-foreground'
+                        left <= 0 ? 'text-danger' : left <= 1 ? 'text-warning' : 'text-muted-foreground'
                       )}
                     >
                       {tx('creditsLeftNow', { count: left })}

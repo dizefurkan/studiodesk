@@ -606,6 +606,7 @@ export async function getStudentsWithPackages(searchQuery?: string) {
         student_packages(
           id, 
           remaining_credits,
+          expire_date,
           package:packages(id, name, dance_type_id)
         )
       `
@@ -909,7 +910,7 @@ export async function getStudentPackages(studentId: string) {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("student_packages")
-      .select("*, packages(name, total_credits, price, dance_types(name)), students!inner(organization_id)")
+      .select("*, packages(name, total_credits, price, dance_type_id, dance_types(name)), students!inner(organization_id)")
       .eq("student_id", studentId)
       .eq("students.organization_id", organization.id)
       .order("created_at", { ascending: false });
@@ -1212,8 +1213,8 @@ export async function updateStudentPackageCredits(
     const beforeCredits = studentPackage.remaining_credits;
     const packageName = studentPackage.package?.name || "Unknown Package";
 
-    // Ensure credits don't exceed total or go below 0
-    const finalCredits = Math.max(0, Math.min(newCreditsAmount, totalCredits));
+    // Credits may not exceed the package total; they can go below 0 (attendance taken on credit)
+    const finalCredits = Math.min(newCreditsAmount, totalCredits);
 
     // Update credits
     const { data, error } = await supabase.from("student_packages")
