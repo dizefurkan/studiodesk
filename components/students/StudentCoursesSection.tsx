@@ -5,7 +5,11 @@ import { useTranslations } from 'next-intl'
 import { ArrowRightLeft, BookOpen, ChevronRight, MoreHorizontal, Plus, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Link, useRouter } from '@/i18n/navigation'
-import { getStudentEnrolledCourses, removeStudentFromCourse } from '@/lib/actions/course-students.actions'
+import {
+  getStudentEnrolledCourses,
+  removeStudentFromCourse,
+  type PastCourse,
+} from '@/lib/actions/course-students.actions'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,6 +24,7 @@ import { useLocaleNames } from '@/hooks/useLocaleNames'
 import { formatTime } from '@/lib/utils/formatTime'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
+import { FormattedDate } from '@/components/common/FormattedDate'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface CourseWithStats {
@@ -43,6 +48,7 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
   const router = useRouter()
   const confirm = useConfirm()
   const [courses, setCourses] = useState<CourseWithStats[] | null>(null)
+  const [past, setPast] = useState<PastCourse[]>([])
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   // null: closed; {}: add a class; { fromCourse }: move out of that class
@@ -53,7 +59,10 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
     getStudentEnrolledCourses(studentId).then((res) => {
       if (cancelled) return
       if (res.error) setError(res.error)
-      else setCourses([...(res.data?.active ?? []), ...(res.data?.completed ?? [])])
+      else {
+        setCourses([...(res.data?.active ?? []), ...(res.data?.completed ?? [])])
+        setPast(res.data?.past ?? [])
+      }
     })
     return () => {
       cancelled = true
@@ -99,6 +108,61 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
     </Button>
   )
 
+  const pastSection = past.length > 0 && (
+    <section className="space-y-2">
+      <h3 className="text-sm font-medium text-muted-foreground">{tx('pastTitle', { count: past.length })}</h3>
+      <Card className="gap-0 divide-y divide-border p-0">
+        {past.map((c) => {
+          const row = (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className={cn('truncate text-sm font-medium', c.courseDeleted && 'text-muted-foreground')}>
+                  {c.courseName}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {[
+                    c.reason === 'moved' && c.movedTo
+                      ? tx('pastMovedTo', { course: c.movedTo.name })
+                      : tx(c.reason === 'course_deleted' ? 'pastCourseDeleted' : c.reason === 'moved' ? 'pastMoved' : 'pastRemoved'),
+                    c.danceTypeName,
+                    c.branchName,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm tabular-nums">{tx('lessons', { count: c.attendanceCount })}</p>
+                <p className="text-xs text-muted-foreground">
+                  {c.joinedAt && (
+                    <>
+                      <FormattedDate value={c.joinedAt} /> –{' '}
+                    </>
+                  )}
+                  <FormattedDate value={c.leftAt} />
+                </p>
+              </div>
+            </>
+          )
+          // A deleted course has no page to open
+          return c.courseDeleted ? (
+            <div key={c.id} className="flex items-center gap-3 px-4 py-3">
+              {row}
+            </div>
+          ) : (
+            <Link
+              key={c.id}
+              href={`/dashboard/courses/${c.courseId}`}
+              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
+            >
+              {row}
+            </Link>
+          )
+        })}
+      </Card>
+    </section>
+  )
+
   if (error) return <Card className="p-6 text-sm text-destructive">{error}</Card>
 
   if (!courses) {
@@ -119,6 +183,7 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
 
   if (courses.length === 0) {
     return (
+      <div className="space-y-4">
       <Card className="items-center gap-2 py-10 text-center">
         <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <BookOpen className="size-5" />
@@ -128,6 +193,8 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
         <div className="mt-2">{addButton}</div>
         {dialogEl}
       </Card>
+      {pastSection}
+      </div>
     )
   }
 
@@ -181,6 +248,7 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
       ))}
     </Card>
     {dialogEl}
+    {pastSection}
     </div>
   )
 }

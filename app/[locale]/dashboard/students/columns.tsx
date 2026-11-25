@@ -48,7 +48,6 @@ export interface Student {
   }>
   packageDetails?: Array<{
     id: string
-    name: string
     danceType: string
     danceTypeId?: string
     remaining: number

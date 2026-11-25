@@ -8,6 +8,8 @@ import { getCurrentUser } from '@/lib/auth/getCurrentUser'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { logOperation } from '@/lib/actions/history.actions'
 import { actionError } from '@/lib/i18n/actionError'
+import { creditBalance } from '@/lib/utils/credits'
+import { toDateString } from '@/lib/i18n/dates'
 
 /**
  * Get all students enrolled in a course
@@ -192,12 +194,80 @@ export async function removeStudentFromCourse(courseId: string, studentId: strin
   }
 }
 
+export type PastCourse = {
+  id: string
+  courseId: string
+  courseName: string
+  /** The course was deleted afterwards: no page to link to */
+  courseDeleted: boolean
+  danceTypeName: string | null
+  branchName: string | null
+  reason: 'removed' | 'moved' | 'course_deleted'
+  movedTo: { id: string; name: string } | null
+  joinedAt: string | null
+  leftAt: string
+  attendanceCount: number
+}
+
+/** Courses the student left (removed, moved, or the course was deleted), latest departure per course. */
+async function getStudentPastCourses(studentId: string, organizationId: string, currentCourseIds: Set<string>) {
+  const admin = createAdminClient()
+  const [{ data: departures, error }, { data: attendances }] = await Promise.all([
+    admin
+      .from('course_student_departures')
+      .select(
+        `id, course_id, joined_at, left_at, reason,
+        course:courses!course_student_departures_course_id_fkey(id, name, deleted_at, dance_types(name), branches(name)),
+        moved_to:courses!course_student_departures_moved_to_course_id_fkey(id, name, deleted_at),
+        students!inner(organization_id)`
+      )
+      .eq('student_id', studentId)
+      .eq('students.organization_id', organizationId)
+      .order('left_at', { ascending: false }),
+    admin.from('attendances').select('course_sessions(course_id)').eq('student_id', studentId),
+  ])
+  if (error) {
+    console.error('Error fetching past courses:', error)
+    return [] as PastCourse[]
+  }
+
+  const lessons = new Map<string, number>()
+  for (const a of attendances ?? []) {
+    const id = a.course_sessions?.course_id
+    if (id) lessons.set(id, (lessons.get(id) ?? 0) + 1)
+  }
+
+  const seen = new Set<string>()
+  const past: PastCourse[] = []
+  for (const d of departures ?? []) {
+    if (!d.course || currentCourseIds.has(d.course_id) || seen.has(d.course_id)) continue
+    seen.add(d.course_id)
+    past.push({
+      id: d.id,
+      courseId: d.course_id,
+      courseName: d.course.name,
+      courseDeleted: !!d.course.deleted_at || d.reason === 'course_deleted',
+      danceTypeName: d.course.dance_types?.name ?? null,
+      branchName: d.course.branches?.name ?? null,
+      reason: d.reason as PastCourse['reason'],
+      movedTo: d.moved_to && !d.moved_to.deleted_at ? { id: d.moved_to.id, name: d.moved_to.name } : null,
+      joinedAt: d.joined_at,
+      leftAt: d.left_at,
+      attendanceCount: lessons.get(d.course_id) ?? 0,
+    })
+  }
+  return past
+}
+
 /**
  * Get all courses a student is enrolled in with attendance stats
  */
 export async function getStudentEnrolledCourses(studentId: string) {
   const user = await getCurrentUser()
   if (!user) return { error: await actionError('notAuthenticated') }
+
+  const organization = await getOrganization()
+  if (!organization) return { error: await actionError('noOrganization') }
 
   try {
     const supabase = await createServerSupabaseClient()
@@ -229,13 +299,13 @@ export async function getStudentEnrolledCourses(studentId: string) {
     }
 
     if (!courseEnrollments || courseEnrollments.length === 0) {
-      return { data: { active: [], completed: [] } }
+      return { data: { active: [], completed: [], past: await getStudentPastCourses(studentId, organization.id, new Set()) } }
     }
 
     // Get student packages to check remaining credits
     const { data: studentPackages, error: packagesError } = await (supabase
       .from('student_packages'))
-      .select('id, remaining_credits, packages(dance_type_id)')
+      .select('id, remaining_credits, expire_date, packages(dance_type_id)')
       .eq('student_id', studentId)
 
     if (packagesError) {
@@ -260,9 +330,15 @@ export async function getStudentEnrolledCourses(studentId: string) {
             ).data?.map((s) => s.id) || [],
           )
 
-        // Find matching package for this course's dance type
-        const matchingPackage = studentPackages?.find(
-          (pkg) => pkg.packages?.dance_type_id === enrollment.courses.dance_type_id
+        // Net credits for this course's dance type (unexpired packages plus any debt)
+        const { balance } = creditBalance(
+          (studentPackages ?? []).map((pkg) => ({
+            remaining_credits: pkg.remaining_credits,
+            expire_date: pkg.expire_date,
+            dance_type_id: pkg.packages?.dance_type_id,
+          })),
+          enrollment.courses.dance_type_id,
+          toDateString()
         )
 
         return {
@@ -276,17 +352,22 @@ export async function getStudentEnrolledCourses(studentId: string) {
           enrolledAt: enrollment.joined_at,
           attendanceCount: attendances?.length || 0,
           attendanceDates: attendances?.map((a) => a.course_sessions?.session_date) || [],
-          remainingCredits: matchingPackage?.remaining_credits || 0,
-          packageDanceTypeId: matchingPackage?.packages?.dance_type_id,
+          remainingCredits: balance,
+          packageDanceTypeId: enrollment.courses.dance_type_id,
         }
       }),
     )
 
-    // Separate into active (remaining_credits > 0) and completed (remaining_credits = 0)
+    // Separate into active (credits left) and completed (none left, or overdrawn)
     const active = coursesWithStats.filter((c) => c.remainingCredits > 0)
-    const completed = coursesWithStats.filter((c) => c.remainingCredits === 0)
+    const completed = coursesWithStats.filter((c) => c.remainingCredits <= 0)
 
-    return { data: { active, completed } }
+    const past = await getStudentPastCourses(
+      studentId,
+      organization.id,
+      new Set(coursesWithStats.map((c) => c.courseId))
+    )
+    return { data: { active, completed, past } }
   } catch (error) {
     console.error('Unexpected error in getStudentEnrolledCourses:', error)
     return { error: await actionError('unexpected') }

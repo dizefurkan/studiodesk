@@ -139,6 +139,7 @@ export async function getStudentAttendanceHistory(studentId: string) {
           course:courses(
             id,
             name,
+            deleted_at,
             dance_types(name),
             branches(name)
           )

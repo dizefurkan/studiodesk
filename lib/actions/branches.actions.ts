@@ -191,6 +191,14 @@ export async function updateBranch(
       return { error: await actionError('branchNotInOrg') }
     }
 
+    // A branch with live courses cannot be deleted: they would stay on the calendar and in attendance
+    const { count: courseCount } = await createAdminClient()
+      .from('courses')
+      .select('id', { count: 'exact', head: true })
+      .eq('branch_id', id)
+      .is('deleted_at', null)
+    if (courseCount) return { error: await actionError('branchHasCourses', { count: courseCount }) }
+
     const updateData: TablesUpdate<'branches'> = {}
     if (input.name !== undefined) updateData.name = input.name
     if (input.address !== undefined) updateData.address = input.address

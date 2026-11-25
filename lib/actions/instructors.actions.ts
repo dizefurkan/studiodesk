@@ -10,6 +10,7 @@ import type { Database } from '@/lib/types/database.types'
 import type { TablesUpdate } from '@/lib/types/database.types'
 import { sanitizeSearch } from '@/lib/utils/search'
 import { actionError } from '@/lib/i18n/actionError'
+import { formatCurrency } from '@/lib/utils/format'
 
 type Instructor = Database['public']['Tables']['instructors']['Row']
 
@@ -71,6 +72,7 @@ export async function getInstructorsForDanceType(danceTypeId?: string) {
         )
       `)
       .eq('organization_id', organization.id)
+      .is('deleted_at', null)
       .in('id', instructorIds)
       .order('created_at', { ascending: false })
 
@@ -136,7 +138,7 @@ export async function getInstructors(
         created_at,
         updated_at,
         branch_instructors(branch_id, branches(id, name)),
-        course_instructors(course_id, courses(id, name)),
+        course_instructors(course_id, courses(id, name, deleted_at)),
         instructor_rates(dance_type_id, branch_id, dance_types(id, name))
       `)
       .eq('organization_id', organization.id)
@@ -164,10 +166,11 @@ export async function getInstructors(
     const enrichedData = data.map((instructor) => ({
       ...instructor,
       branchCount: instructor.branch_instructors?.length || 0,
-      courseCount: instructor.course_instructors?.length || 0,
+      // Deleted courses do not count
+      courseCount: instructor.course_instructors?.filter((ci) => ci.courses && !ci.courses.deleted_at).length || 0,
       danceTypeCount: instructor.instructor_rates?.length || 0,
       branches: instructor.branch_instructors?.filter((bi) => bi.branches).map((bi) => bi.branches) || [],
-      courses: instructor.course_instructors?.filter((ci) => ci.courses).map((ci) => ci.courses) || [],
+      courses: instructor.course_instructors?.filter((ci) => ci.courses && !ci.courses.deleted_at).map((ci) => ci.courses) || [],
       danceTypes: instructor.instructor_rates?.filter((ir) => ir.dance_types).map((ir) => ir.dance_types) || [],
     }))
 
@@ -396,6 +399,26 @@ export async function deleteInstructor(id: string, reason?: string) {
     }
 
     const user_id = user.id
+    // An instructor assigned to live courses cannot be deleted
+    const { count: courseCount } = await createAdminClient()
+      .from('course_instructors')
+      .select('course_id, courses!inner(deleted_at)', { count: 'exact', head: true })
+      .eq('instructor_id', id)
+      .is('courses.deleted_at', null)
+    if (courseCount) return { error: await actionError('instructorHasCourses', { count: courseCount }) }
+
+    // Unpaid pay: a deleted instructor drops off the payout screens, so what they are owed would be lost from view
+    const { data: balanceRows } = await createAdminClient().rpc('instructor_pay_balances', {
+      p_organization_id: organization.id,
+      p_from: '2000-01-01',
+      p_to: '2999-12-31',
+    })
+    const mine = (balanceRows ?? []).find((r) => r.instructor_id === id)
+    const owed = mine ? Number(mine.opening) + Number(mine.earned) + Number(mine.adjustments) - Number(mine.paid) : 0
+    if (owed > 0.005) {
+      return { error: await actionError('instructorHasUnpaid', { amount: formatCurrency(owed, organization.currency ?? 'TRY') }) }
+    }
+
     const updateResult = await supabase.from('instructors')
       .update({
         deleted_at: new Date().toISOString(),

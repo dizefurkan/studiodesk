@@ -12,7 +12,6 @@ interface StudentPopoverProps {
   credits?: number
   packageDetails?: Array<{
     id: string
-    name: string
     danceType: string
     danceTypeId?: string
     remaining: number
@@ -78,7 +77,7 @@ export function StudentPopover({
           {others.map((pkg) => (
             <div key={pkg.id} className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">{pkg.danceType}</span>
-              <span className={cn('font-semibold', pkg.remaining === 0 && 'text-destructive')}>
+              <span className={cn('font-semibold', pkg.remaining <= 0 && 'text-destructive')}>
                 {pkg.remaining}{' '}
                 <span className="text-xs font-normal text-muted-foreground">
                   {t('creditUnit', { count: pkg.remaining })}
@@ -126,9 +125,9 @@ export function StudentPopover({
         <Button
           variant="ghost"
           size="xs"
-          className={cn(triggerClass, total === 0 ? 'text-destructive' : 'text-foreground')}
+          className={cn(triggerClass, total <= 0 ? 'text-destructive' : 'text-foreground')}
         >
-          <Zap className={cn('size-3.5', total === 0 ? 'text-destructive' : 'text-highlight')} />
+          <Zap className={cn('size-3.5', total <= 0 ? 'text-destructive' : 'text-highlight')} />
           <span className="font-semibold">{total}</span>
         </Button>
       </HoverCardTrigger>

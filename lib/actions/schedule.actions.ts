@@ -97,6 +97,7 @@ export async function getSessionsInRange(
     .from('course_sessions')
     .select('id, course_id, session_date, courses!inner(branches!inner(organization_id)), attendances(is_present)')
     .eq('courses.branches.organization_id', organization.id)
+    .is('courses.deleted_at', null)
     .gte('session_date', from)
     .lte('session_date', to)
 

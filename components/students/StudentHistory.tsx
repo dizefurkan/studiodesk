@@ -5,6 +5,7 @@ import { CalendarX2, Check, PackageOpen, X } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 import { formatDay, parseDateOnly } from '@/lib/i18n/dates'
+import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 
 export interface AttendanceHistoryItem {
@@ -19,6 +20,7 @@ export interface AttendanceHistoryItem {
     course?: {
       id: string
       name: string
+      deleted_at?: string | null
       dance_types?: { name: string } | null
       branches?: { name: string } | null
     } | null
@@ -109,7 +111,15 @@ function AttendanceList({ items }: { items: AttendanceHistoryItem[] }) {
                       {ok ? <Check className="size-4" /> : <X className="size-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      {course ? (
+                      {course?.deleted_at ? (
+                        // A deleted course has no page; its lessons stay in the student's history
+                        <p className="flex items-center gap-2 truncate text-sm font-medium text-muted-foreground">
+                          <span className="truncate">{course.name}</span>
+                          <Badge variant="outline" className="shrink-0 font-normal">
+                            {tx('courseDeleted')}
+                          </Badge>
+                        </p>
+                      ) : course ? (
                         <Link href={`/dashboard/courses/${course.id}`} className="block truncate text-sm font-medium hover:underline">
                           {course.name}
                         </Link>

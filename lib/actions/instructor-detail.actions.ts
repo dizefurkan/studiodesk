@@ -33,7 +33,7 @@ export async function getInstructorCourses(instructorId: string) {
       .from('course_instructors'))
       .select(`
         course_id,
-        courses(
+        courses!inner(
           id,
           name,
           start_time,
@@ -44,6 +44,8 @@ export async function getInstructorCourses(instructorId: string) {
         )
       `)
       .eq('instructor_id', instructorId)
+      // Deleted courses are not listed (their page would be a 404)
+      .is('courses.deleted_at', null)
 
     if (error) {
       console.error('Error fetching instructor courses:', error)

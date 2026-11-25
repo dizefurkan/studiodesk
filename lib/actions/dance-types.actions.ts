@@ -186,6 +186,42 @@ export async function updateDanceType(
       return { error: await actionError('danceTypeNotInOrg') }
     }
 
+    // A class type used by live courses cannot be deleted
+    const { count: courseCount } = await createAdminClient()
+      .from('courses')
+      .select('id, branches!inner(organization_id)', { count: 'exact', head: true })
+      .eq('dance_type_id', id)
+      .eq('branches.organization_id', organization.id)
+      .is('deleted_at', null)
+    if (courseCount) return { error: await actionError('danceTypeHasCourses', { count: courseCount }) }
+
+    // Packages of this class type still in the catalogue
+    const { count: packageCount } = await createAdminClient()
+      .from('packages')
+      .select('id', { count: 'exact', head: true })
+      .eq('dance_type_id', id)
+      .eq('organization_id', organization.id)
+      .is('deleted_at', null)
+    if (packageCount) return { error: await actionError('danceTypeHasPackages', { count: packageCount }) }
+
+    // Students who still hold credits (or owe some) on this class type: deleting it would strand them
+    const { data: holders } = await createAdminClient()
+      .from('student_packages')
+      .select('student_id, remaining_credits, expire_date, packages!inner(dance_type_id), students!inner(organization_id, deleted_at)')
+      .eq('packages.dance_type_id', id)
+      .eq('students.organization_id', organization.id)
+      .is('students.deleted_at', null)
+      .neq('remaining_credits', 0)
+    const today = new Date().toISOString().slice(0, 10)
+    const creditHolders = new Set(
+      (holders ?? [])
+        .filter((h) => h.remaining_credits < 0 || !h.expire_date || h.expire_date.slice(0, 10) >= today)
+        .map((h) => h.student_id)
+    )
+    if (creditHolders.size > 0) {
+      return { error: await actionError('danceTypeHasCredits', { count: creditHolders.size }) }
+    }
+
     const updateData: TablesUpdate<'dance_types'> = {}
     if (input.name !== undefined) updateData.name = input.name
     if (input.description !== undefined) updateData.description = input.description

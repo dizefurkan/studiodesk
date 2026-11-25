@@ -165,7 +165,8 @@ export async function getStudentsWithStats(
       const { data: courseData } = await adminSupabase
         .from("courses")
         .select("id")
-        .eq("branch_id", branchId);
+        .eq("branch_id", branchId)
+        .is("deleted_at", null);
 
       const courseIds = (courseData || []).map((c) => c.id);
       console.log("[DEBUG] Found courses for branch:", courseIds);
@@ -323,12 +324,12 @@ export async function getStudentsWithStats(
 
     // Fetch student_packages
     const studentIds = data?.map((s) => s.id) || [];
-    type StudentPackageRow = { id: string; remaining_credits: number; package_id: string; student_id: string };
+    type StudentPackageRow = { id: string; remaining_credits: number; expire_date: string | null; package_id: string; student_id: string };
     let studentPackages: StudentPackageRow[] = [];
     if (studentIds.length > 0) {
       const { data: packagesData } = await adminSupabase
         .from("student_packages")
-        .select("id, remaining_credits, package_id, student_id")
+        .select("id, remaining_credits, expire_date, package_id, student_id")
         .in("student_id", studentIds);
       studentPackages = packagesData || [];
     }
@@ -394,10 +395,23 @@ export async function getStudentsWithStats(
           dance_type_name: packageDanceTypeMap.get(sp.package_id)?.name,
         },
       }));
-      const totalCredits = student_packages.reduce(
-        (sum: number, sp) => sum + (sp.remaining_credits || 0),
-        0
-      );
+      // Credits that matter are per dance type: packages of the same type are summed (what is
+      // left on unexpired packages, plus any debt). Single packages belong on the detail page.
+      const today = todayInTimeZone(organization.timezone);
+      const creditsByType = new Map<string, { danceTypeId?: string; danceType: string; remaining: number }>();
+      for (const sp of student_packages) {
+        const key = sp.packages.dance_type_id ?? "unknown";
+        const entry = creditsByType.get(key) ?? {
+          danceTypeId: sp.packages.dance_type_id,
+          danceType: sp.packages.dance_type_name || "Unknown",
+          remaining: 0,
+        };
+        const expired = !!sp.expire_date && sp.expire_date.slice(0, 10) < today;
+        entry.remaining += sp.remaining_credits < 0 || !expired ? sp.remaining_credits : 0;
+        creditsByType.set(key, entry);
+      }
+      const packageDetails = [...creditsByType.values()].sort((a, b) => a.danceType.localeCompare(b.danceType));
+      const totalCredits = packageDetails.reduce((sum, d) => sum + d.remaining, 0);
       const activeCourses = (student.course_students || [])
         .map((cs) => cs.course)
         .filter(Boolean);
@@ -424,13 +438,7 @@ export async function getStudentsWithStats(
         enrolledCourseIds: courseIds,
         enrolledCourses: activeCourses,
         branchIds: branches,
-        packageDetails: student_packages.map((sp) => ({
-          id: sp.package_id,
-          name: sp.packages?.id || "Unknown Package",
-          danceType: sp.packages?.dance_type_name || "Unknown",
-          danceTypeId: sp.packages?.dance_type_id,
-          remaining: sp.remaining_credits,
-        })),
+        packageDetails: packageDetails.map((d) => ({ id: d.danceTypeId ?? d.danceType, ...d })),
       };
     });
 
@@ -499,6 +507,7 @@ export async function getStudentFilterOptions() {
     const { data: coursesData } = await adminSupabase.from("courses")
       .select("id, name, branch_id, dance_type_id")
       .in("branch_id", (branchesList || [])?.map((b) => b.id) || [])
+      .is("deleted_at", null)
       .order("name");
 
     const coursesList = coursesData;

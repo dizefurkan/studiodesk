@@ -1,5 +1,6 @@
 'use server'
 
+import { unstable_rethrow } from 'next/navigation'
 import { toDateString } from '@/lib/i18n/dates'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -539,6 +540,35 @@ export async function deleteCourse(id: string, reason?: string): Promise<{ succe
       return { error: await actionError('deleteCourseFailed') }
     }
 
+    // The course is gone, so its students leave it: the enrolments move to the departures
+    // list (the student's "Past courses"). Nothing is deleted unless the history was saved.
+    try {
+      const admin = createAdminClient()
+      const { data: enrolments } = await admin
+        .from('course_students')
+        .select('student_id, joined_at')
+        .eq('course_id', id)
+      if (enrolments && enrolments.length > 0) {
+        const { error: departureError } = await admin.from('course_student_departures').insert(
+          enrolments.map((e) => ({
+            course_id: id,
+            student_id: e.student_id,
+            joined_at: e.joined_at,
+            reason: 'course_deleted',
+            left_by: user.id,
+          }))
+        )
+        if (departureError) {
+          console.error('Error saving departures of a deleted course:', departureError)
+        } else {
+          await admin.from('course_students').delete().eq('course_id', id)
+        }
+      }
+    } catch (departureError) {
+      unstable_rethrow(departureError)
+      console.error('Error ending enrolments of a deleted course:', departureError)
+    }
+
     // Log the delete operation
     const beforeObj = {
       name: beforeCourse.name,
@@ -575,6 +605,7 @@ export async function generateCourseSessions(
       .from('courses')
       .select('day_of_week')
       .eq('id', courseId)
+      .is('deleted_at', null)
       .single()
       .overrideTypes<Course>()
 
