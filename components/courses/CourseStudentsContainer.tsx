@@ -11,11 +11,13 @@ interface CourseStudentsContainerProps {
   courseId: string
   courseName: string
   danceTypeId: string
+  /** The course's branch: where package sales from this page are recorded by default */
+  branchId?: string
   /** The course's labels; candidates reload when they change */
   labelIds?: string[]
 }
 
-export function CourseStudentsContainer({ courseId, courseName, danceTypeId, labelIds = [] }: CourseStudentsContainerProps) {
+export function CourseStudentsContainer({ courseId, courseName, danceTypeId, branchId, labelIds = [] }: CourseStudentsContainerProps) {
   const t = useTranslations()
   const [refreshKey, setRefreshKey] = useState(0)
   const [studentCount, setStudentCount] = useState(0)
@@ -50,6 +52,7 @@ export function CourseStudentsContainer({ courseId, courseName, danceTypeId, lab
         courseId={courseId}
         courseName={courseName}
         danceTypeId={danceTypeId}
+        branchId={branchId}
         onStudentsLoaded={setStudentCount}
         onChanged={() => setCandidatesKey((k) => k + 1)}
       />

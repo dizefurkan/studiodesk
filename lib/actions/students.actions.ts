@@ -941,6 +941,8 @@ interface PurchasePackageInput {
   packageId: string;
   price?: number; // Allow override of package price
   paymentMethod?: string;
+  /** Branch whose cash register gets the sale; the organization's first branch when omitted */
+  branchId?: string;
 }
 
 export async function purchasePackage(input: PurchasePackageInput) {
@@ -978,6 +980,29 @@ export async function purchasePackage(input: PurchasePackageInput) {
 
     const price = input.price || packageData.price;
 
+    // Branch of the sale: the chosen one (must belong to this organization), else the first branch
+    let branchId: string | null = null;
+    if (input.branchId) {
+      const { data: chosen } = await supabase
+        .from("branches")
+        .select("id")
+        .eq("id", input.branchId)
+        .eq("organization_id", organization.id)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (!chosen) return { error: await actionError('invalidBranch') };
+      branchId = chosen.id;
+    } else {
+      const { data: branchesData } = await supabase
+        .from("branches")
+        .select("id")
+        .eq("organization_id", organization.id)
+        .is("deleted_at", null)
+        .order("created_at")
+        .limit(1);
+      branchId = branchesData?.[0]?.id ?? null;
+    }
+
     // Create student_packages record
     const { data: studentPackage, error: spError } = await supabase.from("student_packages")
       .insert({
@@ -993,18 +1018,6 @@ export async function purchasePackage(input: PurchasePackageInput) {
       console.error("Error creating student package:", spError);
       return { error: await actionError('createPackageRecordFailed') };
     }
-
-    // Get the first branch for this organization to record transaction
-    const { data: branchesData } = await supabase
-      .from("branches")
-      .select("id")
-      .eq("organization_id", organization.id)
-      .limit(1);
-
-    const branchId =
-      branchesData && Array.isArray(branchesData) && branchesData.length > 0
-        ? branchesData[0].id
-        : null;
 
     // Create cash transaction if we have a branch
     if (branchId) {

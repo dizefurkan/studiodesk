@@ -1413,6 +1413,10 @@
     "markAttendance": "Yoklama al",
     "count": "{count} ders"
   },
+  "purchaseBranch": {
+    "label": "Şube",
+    "hint": "Satış bu şubenin kasasına yazılır."
+  },
   "studentCredits": {
     "title": "Kalan kredi",
     "empty": "Aktif paket yok. Yoklamaya katılabilmesi için paket satın.",
@@ -1502,7 +1506,7 @@
     "readded": "{name} kursa geri eklendi",
     "actions": {
       "move": "Değiştir",
-      "extend": "Uzat",
+      "extend": "Hak ekle",
       "remove": "Çıkar"
     },
     "former": {
@@ -1512,25 +1516,24 @@
       "readd": "Geri ekle"
     },
     "extend": {
-      "title": "Hak uzat",
-      "description": "{name} için paketin bitiş tarihini ileri alın ya da ek ders hakkı tanımlayın.",
-      "noPackage": "Öğrencinin bu ders türünde paketi yok. Önce paket satmanız gerekir.",
-      "sell": "Paket sat",
-      "packageInfo": "{count, plural, one {# kredi} other {# kredi}} · bitiş: {date}",
-      "noEnd": "süresiz",
-      "newEnd": "Yeni bitiş tarihi",
-      "newEndHint": "Hızlı seçimler mevcut bitiş tarihinden (geçmişse bugünden) itibaren sayılır.",
-      "quick": {
-        "7": "+1 hafta",
-        "14": "+2 hafta",
-        "30": "+1 ay"
-      },
-      "pickDate": "Tarih seç",
-      "addCredits": "Ek ders hakkı",
-      "addCreditsHint": "Örneğin iptal edilen bir ders için. Paket boyutunu aşabilir.",
+      "title": "Hak ekle",
+      "description": "{name} için ek ders hakkı tanımlayın ya da yeni paket satın.",
+      "balance": "Kalan kredi",
+      "tabExtend": "Ek ders hakkı",
+      "tabNew": "Yeni paket",
+      "addCredits": "Eklenecek ders hakkı",
+      "addCreditsHint": "Örneğin iptal edilen bir ders için. Ücret alınmaz, paket boyutunu aşabilir.",
+      "noPackageHint": "Öğrencinin bu ders türünde paketi yok. Önce yeni paket satın.",
+      "noCatalog": "Bu ders türü için tanımlı paket yok.",
+      "creditsCount": "{count, plural, one {# kredi} other {# kredi}}",
+      "price": "Fiyat",
+      "priceHint": "Boş bırakırsanız paketin fiyatı alınır.",
+      "total": "Toplam",
       "cancel": "Vazgeç",
-      "save": "Uzat",
-      "saved": "{name} için hak uzatıldı"
+      "save": "Hak ekle",
+      "saved": "{name} için ders hakkı eklendi",
+      "buy": "Paketi sat",
+      "bought": "{name} için paket tanımlandı"
     }
   },
   "attendanceDetail": {

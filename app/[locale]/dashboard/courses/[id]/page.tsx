@@ -125,6 +125,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
             courseId={course.id}
             courseName={course.name}
             danceTypeId={course.dance_type_id}
+            branchId={course.branch_id}
             labelIds={courseLabelIds}
           />
         </TabsContent>

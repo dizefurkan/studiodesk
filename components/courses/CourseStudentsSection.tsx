@@ -17,6 +17,7 @@ import { DataTable } from '@/components/table/data-table'
 import { ColumnHeader } from '@/components/table/column-header'
 import { StudentCourseDialog } from '@/components/students/StudentCourseDialog'
 import { ExtendPackageDialog, type ExtendablePackage } from './ExtendPackageDialog'
+import { creditBalance } from '@/lib/utils/credits'
 import {
   addStudentToCourse,
   getCourseStudents,
@@ -32,6 +33,7 @@ interface CourseStudentsSectionProps {
   courseId: string
   courseName: string
   danceTypeId: string
+  branchId?: string
   /** Called with the number of active students */
   onStudentsLoaded?: (count: number) => void
   /** Called after an enrollment changed (moved, removed, re-added) */
@@ -52,6 +54,7 @@ export function CourseStudentsSection({
   courseId,
   courseName,
   danceTypeId,
+  branchId,
   onStudentsLoaded,
   onChanged,
 }: CourseStudentsSectionProps) {
@@ -101,7 +104,17 @@ export function CourseStudentsSection({
     (s.students?.student_packages ?? []).filter((p) => p.packages?.dance_type_id === danceTypeId)
   const usable = (s: CourseStudent) =>
     typePackages(s).filter((p) => !p.expire_date || p.expire_date.slice(0, 10) >= today)
-  const creditsOf = (s: CourseStudent) => usable(s).reduce((sum, p) => sum + p.remaining_credits, 0)
+  // Net credits for this class's dance type: unexpired packages plus any debt
+  const creditsOf = (s: CourseStudent) =>
+    creditBalance(
+      (s.students?.student_packages ?? []).map((p) => ({
+        remaining_credits: p.remaining_credits,
+        expire_date: p.expire_date,
+        dance_type_id: p.packages?.dance_type_id,
+      })),
+      danceTypeId,
+      today
+    ).balance
 
   /** What one lesson costs: price ÷ lessons of the package credits come from next (else the latest one) */
   const lessonPrice = (s: CourseStudent): number | null => {
@@ -119,7 +132,7 @@ export function CourseStudentsSection({
     return {
       active,
       low: active.filter((s) => creditsOf(s) > 0 && creditsOf(s) <= LOW_CREDITS),
-      empty: active.filter((s) => creditsOf(s) === 0),
+      empty: active.filter((s) => creditsOf(s) <= 0),
       passive: students.filter((s) => s.students?.is_active === false),
       all: students,
     }
@@ -203,7 +216,7 @@ export function CourseStudentsSection({
               variant="secondary"
               className={cn(
                 'tabular-nums',
-                credits === 0 && 'bg-danger/15 text-danger',
+                credits <= 0 && 'bg-danger/15 text-danger',
                 credits > 0 && credits <= LOW_CREDITS && 'bg-warning/15 text-warning'
               )}
             >
@@ -250,6 +263,7 @@ export function CourseStudentsSection({
                     name: p.packages?.name ?? '',
                     remaining: p.remaining_credits,
                     expireDate: p.expire_date?.slice(0, 10) ?? null,
+                    purchaseDate: p.purchase_date ?? null,
                   })),
                 })
               }
@@ -378,6 +392,8 @@ export function CourseStudentsSection({
         <ExtendPackageDialog
           studentName={extending.name}
           studentId={extending.studentId}
+          danceTypeId={danceTypeId}
+          branchId={branchId}
           packages={extending.packages}
           open
           onOpenChange={(o) => !o && setExtending(null)}

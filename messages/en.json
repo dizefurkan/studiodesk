@@ -1413,6 +1413,10 @@
     "markAttendance": "Mark attendance",
     "count": "{count, plural, one {# session} other {# sessions}}"
   },
+  "purchaseBranch": {
+    "label": "Branch",
+    "hint": "The sale is recorded in this branch's cash register."
+  },
   "studentCredits": {
     "title": "Credits left",
     "empty": "No active package. Sell one to take attendance.",
@@ -1502,7 +1506,7 @@
     "readded": "{name} added back to the class",
     "actions": {
       "move": "Change",
-      "extend": "Extend",
+      "extend": "Add lessons",
       "remove": "Remove"
     },
     "former": {
@@ -1512,25 +1516,24 @@
       "readd": "Add back"
     },
     "extend": {
-      "title": "Extend package",
-      "description": "Move the package end date for {name} later, or add extra lessons.",
-      "noPackage": "The student has no package for this class type. Sell one first.",
-      "sell": "Sell a package",
-      "packageInfo": "{count, plural, one {# credit} other {# credits}} · ends {date}",
-      "noEnd": "no end date",
-      "newEnd": "New end date",
-      "newEndHint": "Quick picks count from the current end date (or today if it has passed).",
-      "quick": {
-        "7": "+1 week",
-        "14": "+2 weeks",
-        "30": "+1 month"
-      },
-      "pickDate": "Pick a date",
-      "addCredits": "Extra lessons",
-      "addCreditsHint": "For example for a cancelled class. Can go above the package size.",
+      "title": "Add lessons",
+      "description": "Add extra lessons for {name} or sell a new package.",
+      "balance": "Credits left",
+      "tabExtend": "Extra lessons",
+      "tabNew": "New package",
+      "addCredits": "Lessons to add",
+      "addCreditsHint": "For example for a cancelled lesson. No charge; may exceed the package size.",
+      "noPackageHint": "The student has no package for this class type. Sell a new package first.",
+      "noCatalog": "No package is defined for this class type.",
+      "creditsCount": "{count, plural, one {# credit} other {# credits}}",
+      "price": "Price",
+      "priceHint": "Leave empty to use the package price.",
+      "total": "Total",
       "cancel": "Cancel",
-      "save": "Extend",
-      "saved": "Package extended for {name}"
+      "save": "Add lessons",
+      "saved": "Lessons added for {name}",
+      "buy": "Sell package",
+      "bought": "Package added for {name}"
     }
   },
   "attendanceDetail": {

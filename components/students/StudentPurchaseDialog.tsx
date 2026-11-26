@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { formatCurrency } from '@/lib/utils/format'
 import { purchasePackage } from '@/lib/actions/students.actions'
+import { PurchaseBranchField } from '@/components/packages/PurchaseBranchField'
 import { useTranslations } from 'next-intl'
 
 interface StudentPurchaseDialogProps {
@@ -44,6 +45,7 @@ export function StudentPurchaseDialog({ studentId, packages, currency = 'TRY', d
   const [open, setOpen] = useState(defaultOpen)
   const [selectedPackageId, setSelectedPackageId] = useState('')
   const [customPrice, setCustomPrice] = useState('')
+  const [branchId, setBranchId] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -68,6 +70,7 @@ export function StudentPurchaseDialog({ studentId, packages, currency = 'TRY', d
         studentId,
         packageId: selectedPackageId,
         price: customPrice ? parseFloat(customPrice) : undefined,
+        branchId: branchId || undefined,
       })
       if (result.error) {
         setError(result.error)
@@ -150,6 +153,7 @@ export function StudentPurchaseDialog({ studentId, packages, currency = 'TRY', d
               />
               <FieldDescription>{tx('priceHint')}</FieldDescription>
             </Field>
+            <PurchaseBranchField value={branchId} onChange={setBranchId} disabled={loading} />
             <div className="space-y-2 rounded-lg bg-muted/50 p-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{tx('package')}</span>

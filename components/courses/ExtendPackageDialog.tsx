@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useState, useTransition } from 'react'
+import { useTranslations } from 'next-intl'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
-import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,23 +16,40 @@ import {
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { DatePicker } from '@/components/common/DatePicker'
-import { extendStudentPackage } from '@/lib/actions/students.actions'
-import { addDaysToDateString, parseDateOnly } from '@/lib/i18n/dates'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PurchaseBranchField } from '@/components/packages/PurchaseBranchField'
+import { useOrganizationPrefs } from '@/lib/context/OrganizationPrefsContext'
+import { extendStudentPackage, purchasePackage } from '@/lib/actions/students.actions'
+import { getPackages } from '@/lib/actions/packages.actions'
+import { formatCurrency } from '@/lib/utils/format'
+import { cn } from '@/lib/utils'
 
-export type ExtendablePackage = { id: string; name: string; remaining: number; expireDate: string | null }
+/** One of the student's packages for this class's dance type */
+export type ExtendablePackage = {
+  id: string
+  name: string
+  remaining: number
+  expireDate: string | null
+  purchaseDate?: string | null
+}
 
-const QUICK = [7, 14, 30] as const
+type CatalogPackage = { id: string; name: string; total_credits: number; price: number }
 
 /**
- * Extend a student's package for this class: push the end date out and/or add lessons
- * (e.g. after an illness or a cancelled week). Logged in the package history.
+ * Give a student more of this class's dance type. Their packages of the type are shown as one
+ * total (what matters is the credits per dance type, not how many packages they came in):
+ *  - "Extra lessons": add credits (a cancelled week, a make-up lesson).
+ *  - "New package": sell another package of this type, with an optional price override
+ *    and, when there are several branches, the branch whose cash register gets the sale.
+ * The code picks which package added lessons land on.
  */
 export function ExtendPackageDialog({
   studentName,
   studentId,
+  danceTypeId,
+  branchId: courseBranchId,
   packages,
   open,
   onOpenChange,
@@ -41,37 +57,78 @@ export function ExtendPackageDialog({
 }: {
   studentName: string
   studentId: string
+  danceTypeId: string
+  /** The class's branch: preselected for the sale */
+  branchId?: string
   packages: ExtendablePackage[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onDone: () => void
 }) {
   const t = useTranslations('courseStudents.extend')
-  const locale = useLocale()
+  const { currency } = useOrganizationPrefs()
   const today = format(new Date(), 'yyyy-MM-dd')
-  // Default to the package that ends first (or the only one)
-  const sorted = [...packages].sort((a, b) => (a.expireDate ?? '9999').localeCompare(b.expireDate ?? '9999'))
-  const [packageId, setPackageId] = useState(sorted[0]?.id ?? '')
-  const [expireDate, setExpireDate] = useState<string | null>(null)
-  const [quick, setQuick] = useState('')
-  const [addCredits, setAddCredits] = useState('0')
+
+  // What counts as the student's credits: unexpired packages plus any debt
+  const active = packages.filter(
+    (p) => p.remaining < 0 || (p.remaining > 0 && (!p.expireDate || p.expireDate >= today))
+  )
+  const balance = active.reduce((sum, p) => sum + p.remaining, 0)
+  // Added lessons settle a debt first, otherwise go to the package that ends first (else the newest)
+  const creditTarget =
+    [...active].filter((p) => p.remaining < 0).sort((a, b) => a.remaining - b.remaining)[0] ??
+    [...active].filter((p) => p.remaining > 0).sort((a, b) => (a.expireDate ?? '9999').localeCompare(b.expireDate ?? '9999'))[0] ??
+    [...packages].sort((a, b) => (b.purchaseDate ?? '').localeCompare(a.purchaseDate ?? ''))[0]
+
+  const [tab, setTab] = useState(packages.length === 0 ? 'new' : 'extend')
   const [saving, startSaving] = useTransition()
 
-  const selected = packages.find((p) => p.id === packageId)
-  // Extensions count from the current end date, or from today if it already passed / has none
-  const base = selected?.expireDate && selected.expireDate > today ? selected.expireDate : today
-  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+  // --- extra lessons ---
+  const [addCredits, setAddCredits] = useState('1')
   const credits = Math.max(0, Math.trunc(Number(addCredits) || 0))
-  const canSave = !!selected && (!!expireDate || credits > 0)
 
-  const save = () =>
+  const addLessons = () =>
     startSaving(async () => {
-      const res = await extendStudentPackage({ studentPackageId: packageId, expireDate, addCredits: credits })
-      if (res.error) {
-        toast.error(res.error)
-        return
-      }
+      if (!creditTarget) return
+      const res = await extendStudentPackage({ studentPackageId: creditTarget.id, addCredits: credits })
+      if (res.error) return void toast.error(res.error)
       toast.success(t('saved', { name: studentName }))
+      onOpenChange(false)
+      onDone()
+    })
+
+  // --- new package ---
+  const [catalog, setCatalog] = useState<CatalogPackage[] | null>(null)
+  const [catalogPackageId, setCatalogPackageId] = useState('')
+  const [price, setPrice] = useState('')
+  const [branchId, setBranchId] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    getPackages(undefined, 1, 200).then((res) => {
+      if (cancelled) return
+      setCatalog(
+        (res.data ?? [])
+          .filter((p) => p.dance_type_id === danceTypeId)
+          .map((p) => ({ id: p.id, name: p.name, total_credits: p.total_credits, price: Number(p.price) }))
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [danceTypeId])
+  const chosen = catalog?.find((p) => p.id === catalogPackageId)
+  const total = price ? Number(price) : chosen?.price
+
+  const buy = () =>
+    startSaving(async () => {
+      const res = await purchasePackage({
+        studentId,
+        packageId: catalogPackageId,
+        price: price ? Number(price) : undefined,
+        branchId: branchId || undefined,
+      })
+      if (res.error) return void toast.error(res.error)
+      toast.success(t('bought', { name: studentName }))
       onOpenChange(false)
       onDone()
     })
@@ -84,105 +141,117 @@ export function ExtendPackageDialog({
           <DialogDescription>{t('description', { name: studentName })}</DialogDescription>
         </DialogHeader>
 
-        {packages.length === 0 ? (
-          <div className="space-y-3 py-2 text-sm text-muted-foreground">
-            <p>{t('noPackage')}</p>
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/dashboard/students/${studentId}?purchase=1`}>{t('sell')}</Link>
-            </Button>
-          </div>
-        ) : (
-          <FieldGroup>
-            {packages.length > 1 && (
-              <RadioGroup value={packageId} onValueChange={setPackageId} className="gap-2">
-                {sorted.map((p) => (
-                  <FieldLabel key={p.id} htmlFor={`pkg-${p.id}`}>
-                    <Field orientation="horizontal">
-                      <FieldContent>
-                        <FieldTitle>{p.name}</FieldTitle>
-                        <FieldDescription>
-                          {t('packageInfo', {
-                            count: p.remaining,
-                            date: p.expireDate ? dateFmt.format(parseDateOnly(p.expireDate)) : t('noEnd'),
-                          })}
-                        </FieldDescription>
-                      </FieldContent>
-                      <RadioGroupItem value={p.id} id={`pkg-${p.id}`} />
-                    </Field>
-                  </FieldLabel>
-                ))}
-              </RadioGroup>
-            )}
-            {packages.length === 1 && selected && (
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">{selected.name}</span>{' '}
-                {t('packageInfo', {
-                  count: selected.remaining,
-                  date: selected.expireDate ? dateFmt.format(parseDateOnly(selected.expireDate)) : t('noEnd'),
-                })}
-              </p>
-            )}
+        {/* One total for the dance type, however many packages it is made of */}
+        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3 text-sm">
+          <p className="text-muted-foreground">{t('balance')}</p>
+          <p className={cn('font-display text-3xl font-medium tabular-nums', balance <= 0 && 'text-danger')}>{balance}</p>
+        </div>
 
-            <Field>
-              <FieldLabel htmlFor="extend-date">{t('newEnd')}</FieldLabel>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                value={quick}
-                onValueChange={(v) => {
-                  setQuick(v)
-                  setExpireDate(v ? addDaysToDateString(base, Number(v)) : null)
-                }}
-                className="flex-wrap"
-              >
-                {QUICK.map((d) => (
-                  <ToggleGroupItem key={d} value={String(d)} className="px-3">
-                    {t(`quick.${d}`)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <DatePicker
-                id="extend-date"
-                className="w-full"
-                value={expireDate ? parseDateOnly(expireDate) : undefined}
-                onDateChange={(d) => {
-                  setQuick('')
-                  setExpireDate(format(d, 'yyyy-MM-dd'))
-                }}
-                placeholder={t('pickDate')}
-                disabled={(d) => format(d, 'yyyy-MM-dd') <= today}
-              />
-              <FieldDescription>{t('newEndHint')}</FieldDescription>
-            </Field>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="w-full">
+            <TabsTrigger value="extend">{t('tabExtend')}</TabsTrigger>
+            <TabsTrigger value="new">{t('tabNew')}</TabsTrigger>
+          </TabsList>
 
+          <TabsContent value="extend" className="pt-3">
             <Field>
               <FieldLabel htmlFor="extend-credits">{t('addCredits')}</FieldLabel>
               <Input
                 id="extend-credits"
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={1}
                 max={100}
                 value={addCredits}
                 onChange={(e) => setAddCredits(e.target.value)}
                 className="w-28"
+                disabled={!creditTarget}
               />
-              <FieldDescription>{t('addCreditsHint')}</FieldDescription>
+              <FieldDescription>{creditTarget ? t('addCreditsHint') : t('noPackageHint')}</FieldDescription>
             </Field>
-          </FieldGroup>
-        )}
+            <DialogFooter className="mt-4">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {t('cancel')}
+              </Button>
+              <Button onClick={addLessons} disabled={credits < 1 || !creditTarget || saving}>
+                {saving && <Spinner />} {t('save')}
+              </Button>
+            </DialogFooter>
+          </TabsContent>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t('cancel')}
-          </Button>
-          {packages.length > 0 && (
-            <Button onClick={save} disabled={!canSave || saving}>
-              {saving && <Spinner />} {t('save')}
-            </Button>
-          )}
-        </DialogFooter>
+          <TabsContent value="new" className="pt-3">
+            {catalog === null ? (
+              <div className="flex justify-center py-6">
+                <Spinner />
+              </div>
+            ) : catalog.length === 0 ? (
+              <p className="py-4 text-sm text-muted-foreground">{t('noCatalog')}</p>
+            ) : (
+              <FieldGroup>
+                <RadioGroup
+                  value={catalogPackageId}
+                  onValueChange={(v) => {
+                    setCatalogPackageId(v)
+                    setPrice('')
+                  }}
+                  className="max-h-56 gap-2 overflow-y-auto"
+                >
+                  {catalog.map((p) => (
+                    <FieldLabel key={p.id} htmlFor={`new-pkg-${p.id}`}>
+                      <Field orientation="horizontal">
+                        <FieldContent>
+                          <FieldTitle>{p.name}</FieldTitle>
+                          <FieldDescription>
+                            {t('creditsCount', { count: p.total_credits })} • {formatCurrency(p.price, currency)}
+                          </FieldDescription>
+                        </FieldContent>
+                        <RadioGroupItem value={p.id} id={`new-pkg-${p.id}`} />
+                      </Field>
+                    </FieldLabel>
+                  ))}
+                </RadioGroup>
+
+                {chosen && (
+                  <>
+                    <Field>
+                      <FieldLabel htmlFor="new-pkg-price">{t('price')}</FieldLabel>
+                      <Input
+                        id="new-pkg-price"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        placeholder={String(chosen.price)}
+                        value={price}
+                        onChange={(e) => setPrice(e.target.value)}
+                        className="w-40"
+                      />
+                      <FieldDescription>{t('priceHint')}</FieldDescription>
+                    </Field>
+                    <PurchaseBranchField
+                      value={branchId}
+                      onChange={setBranchId}
+                      defaultBranchId={courseBranchId}
+                      disabled={saving}
+                    />
+                    <Separator />
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold">{t('total')}</span>
+                      <span className="text-lg font-bold text-primary">{formatCurrency(total ?? 0, currency)}</span>
+                    </div>
+                  </>
+                )}
+              </FieldGroup>
+            )}
+            <DialogFooter className="mt-4">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {t('cancel')}
+              </Button>
+              <Button onClick={buy} disabled={!catalogPackageId || saving}>
+                {saving && <Spinner />} {t('buy')}
+              </Button>
+            </DialogFooter>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   )
