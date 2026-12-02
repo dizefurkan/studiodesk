@@ -1673,7 +1673,8 @@
       "instructor_adjustment": "extra pay item",
       "instructor_payout": "instructor payment",
       "instructor_pay_period": "pay period",
-      "payment_card": "payment card"
+      "payment_card": "payment card",
+      "card_collection": "card collection"
     },
     "fields": {
       "name": "Name",
@@ -1913,7 +1914,14 @@
     "updatePaymentCardFailed": "Could not update the card",
     "deletePaymentCardFailed": "Could not delete the card",
     "paymentCardNotFound": "Card not found",
-    "paymentCardHasStudents": "{count, plural, one {# student pays} other {# students pay}} with this card. Change their payment method first."
+    "paymentCardHasStudents": "{count, plural, one {# student pays} other {# students pay}} with this card. Change their payment method first.",
+    "noCardCollectionPermission": "You do not have permission to manage card collections",
+    "fetchCardReceivablesFailed": "Could not load receivables",
+    "collectCardVisitsFailed": "Could not save the collection",
+    "noCardVisitsToCollect": "No visits to collect in this period",
+    "cardCollectionNotFound": "Collection not found",
+    "undoCardCollectionFailed": "Could not undo the collection",
+    "cardVisitCollected": "The card company has already paid for this visit. Undo the collection first."
   },
   "attendanceSheet": {
     "markEveryone": "Mark {count, plural, one {# more student} other {# more students}} before saving.",
@@ -2861,12 +2869,12 @@
     "settlementInstant": "Instant",
     "settlementInstantHint": "Each visit is added to the cash register as income on the day it happens",
     "settlementPeriodic": "Periodic",
-    "settlementPeriodicHint": "Visits build up as a receivable and become income once collected. Coming soon.",
+    "settlementPeriodicHint": "Visits build up as a receivable; mark them collected when the card company pays and they become income",
     "earnings": "Instructor pay",
     "earningsVisit": "At the visit",
     "earningsVisitHint": "Pay is calculated on the day of the visit",
     "earningsCollection": "After collection",
-    "earningsCollectionHint": "Pay is calculated once the card company pays. Coming soon.",
+    "earningsCollectionHint": "Pay is calculated once the card company has paid and the collection is marked",
     "cancel": "Cancel",
     "save": "Save",
     "created": "Card added",
@@ -2875,7 +2883,8 @@
     "deleteTitle": "Delete the \"{name}\" card?",
     "deleteDescription": "Past visits and cash register entries are kept.",
     "deleteAria": "Delete {name}",
-    "empty": "No cards"
+    "empty": "No cards",
+    "receivables": "Receivables"
   },
   "bulkAttendance": {
     "title": "Bulk attendance",
@@ -2909,5 +2918,37 @@
     "saved": "Attendance saved for {count} lessons",
     "saveFailed": "Could not save attendance",
     "failedTitle": "{count} lessons could not be saved"
+  },
+  "cardReceivables": {
+    "title": "Card receivables",
+    "description": "Visits the card company has not paid for yet",
+    "back": "Cards",
+    "card": "Card",
+    "from": "From",
+    "to": "To",
+    "date": "Date",
+    "student": "Student",
+    "course": "Class",
+    "fee": "Fee",
+    "summary": "{count, plural, one {# visit} other {# visits}} • expected {total}",
+    "received": "Amount received ({currency})",
+    "note": "Note",
+    "notePlaceholder": "e.g. payment for Nov 1-14",
+    "lessThanExpected": "{amount} less than expected",
+    "moreThanExpected": "{amount} more than expected",
+    "collect": "Mark collected",
+    "confirmTitle": "Collect {amount} for {count, plural, one {# visit} other {# visits}}?",
+    "confirmDescription": "The amount is added to the cash register as income. You can undo it if needed.",
+    "collected": "Collection saved",
+    "emptyTitle": "No receivables in this period",
+    "emptyDescription": "There are no uncollected visits in the selected date range.",
+    "noPeriodicTitle": "No card with periodic collection",
+    "noPeriodicDescription": "Set a card's collection to \"Periodic\" and its visits will build up here.",
+    "history": "Recent collections",
+    "historyLine": "{count, plural, one {# visit} other {# visits}} • expected {expected}",
+    "undoTitle": "Undo this collection?",
+    "undoDescription": "The cash income is removed and the visits become receivables again.",
+    "undoAria": "Undo collection",
+    "undone": "Collection undone"
   }
 }

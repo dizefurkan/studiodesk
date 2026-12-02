@@ -193,18 +193,14 @@ function PaymentCardForm({
               </Field>
             </FieldLabel>
             <FieldLabel htmlFor="settlement-periodic">
-              <Field orientation="horizontal" data-disabled>
+              <Field orientation="horizontal">
                 <FieldContent>
                   <FieldTitle>{t("settlementPeriodic")}</FieldTitle>
                   <FieldDescription>
                     {t("settlementPeriodicHint")}
                   </FieldDescription>
                 </FieldContent>
-                <RadioGroupItem
-                  value="periodic"
-                  id="settlement-periodic"
-                  disabled
-                />
+                <RadioGroupItem value="periodic" id="settlement-periodic" />
               </Field>
             </FieldLabel>
           </RadioGroup>
@@ -229,18 +225,14 @@ function PaymentCardForm({
               </Field>
             </FieldLabel>
             <FieldLabel htmlFor="earnings-collection">
-              <Field orientation="horizontal" data-disabled>
+              <Field orientation="horizontal">
                 <FieldContent>
                   <FieldTitle>{t("earningsCollection")}</FieldTitle>
                   <FieldDescription>
                     {t("earningsCollectionHint")}
                   </FieldDescription>
                 </FieldContent>
-                <RadioGroupItem
-                  value="collection"
-                  id="earnings-collection"
-                  disabled
-                />
+                <RadioGroupItem value="collection" id="earnings-collection" />
               </Field>
             </FieldLabel>
           </RadioGroup>

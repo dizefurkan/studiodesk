@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Edit2, Plus, Trash2 } from 'lucide-react'
+import { Edit2, Plus, Trash2, Wallet } from 'lucide-react'
+import { Link } from '@/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/common/ConfirmProvider'
@@ -88,10 +89,22 @@ export function PaymentCardsClient({ cards }: { cards: PaymentCard[] }) {
       <Plus /> {t('addNew')}
     </Button>
   )
+  const headerAction = (
+    <div className="flex flex-wrap gap-2">
+      {cards.some((c) => c.settlement_mode === 'periodic') && (
+        <Button variant="outline" asChild>
+          <Link href="/dashboard/payment-cards/receivables">
+            <Wallet /> {t('receivables')}
+          </Link>
+        </Button>
+      )}
+      {createAction}
+    </div>
+  )
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title={t('title')} description={t('description')} action={cards.length > 0 ? createAction : undefined} />
+      <PageHeader title={t('title')} description={t('description')} action={cards.length > 0 ? headerAction : undefined} />
       {cards.length > 0 ? (
         <DataTable<PaymentCard, unknown>
           columns={columns}

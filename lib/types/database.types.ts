@@ -18,6 +18,8 @@ export type Database = {
         Row: {
           created_at: string
           card_scanned: boolean
+          card_receivable: boolean
+          card_collection_id: string | null
           deduct_credits: boolean
           id: string
           is_present: boolean
@@ -33,6 +35,8 @@ export type Database = {
         Insert: {
           created_at?: string
           card_scanned?: boolean
+          card_receivable?: boolean
+          card_collection_id?: string | null
           deduct_credits?: boolean
           id?: string
           is_present?: boolean
@@ -48,6 +52,8 @@ export type Database = {
         Update: {
           created_at?: string
           card_scanned?: boolean
+          card_receivable?: boolean
+          card_collection_id?: string | null
           deduct_credits?: boolean
           id?: string
           is_present?: boolean
@@ -61,6 +67,13 @@ export type Database = {
           visit_fee?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "attendances_card_collection_id_fkey"
+            columns: ["card_collection_id"]
+            isOneToOne: false
+            referencedRelation: "card_collections"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "attendances_payment_card_id_fkey"
             columns: ["payment_card_id"]
@@ -191,9 +204,60 @@ export type Database = {
           },
         ]
       }
+      card_collections: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          id: string
+          note: string | null
+          organization_id: string
+          payment_card_id: string
+          period_from: string
+          period_to: string
+          received_amount: number
+          expected_amount: number
+          visit_count: number
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          organization_id: string
+          payment_card_id: string
+          period_from: string
+          period_to: string
+          received_amount: number
+          expected_amount: number
+          visit_count: number
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          organization_id?: string
+          payment_card_id?: string
+          period_from?: string
+          period_to?: string
+          received_amount?: number
+          expected_amount?: number
+          visit_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_collections_payment_card_id_fkey"
+            columns: ["payment_card_id"]
+            isOneToOne: false
+            referencedRelation: "payment_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_transactions: {
         Row: {
           attendance_id: string | null
+          card_collection_id: string | null
           category: string
           amount: number
           branch_id: string
@@ -206,6 +270,7 @@ export type Database = {
         }
         Insert: {
           attendance_id?: string | null
+          card_collection_id?: string | null
           category?: string
           amount: number
           branch_id: string
@@ -218,6 +283,7 @@ export type Database = {
         }
         Update: {
           attendance_id?: string | null
+          card_collection_id?: string | null
           category?: string
           amount?: number
           branch_id?: string
@@ -229,6 +295,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cash_transactions_card_collection_id_fkey"
+            columns: ["card_collection_id"]
+            isOneToOne: false
+            referencedRelation: "card_collections"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cash_transactions_attendance_id_fkey"
             columns: ["attendance_id"]

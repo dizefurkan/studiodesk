@@ -1673,7 +1673,8 @@
       "instructor_adjustment": "hakediş ek kalemi",
       "instructor_payout": "eğitmen ödemesi",
       "instructor_pay_period": "hakediş dönemi",
-      "payment_card": "ödeme kartı"
+      "payment_card": "ödeme kartı",
+      "card_collection": "kart tahsilatı"
     },
     "fields": {
       "name": "Ad",
@@ -1913,7 +1914,14 @@
     "updatePaymentCardFailed": "Kart güncellenemedi",
     "deletePaymentCardFailed": "Kart silinemedi",
     "paymentCardNotFound": "Kart bulunamadı",
-    "paymentCardHasStudents": "Bu kartla ödeme yapan {count, plural, one {# öğrenci} other {# öğrenci}} var. Önce ödeme yöntemlerini değiştirin."
+    "paymentCardHasStudents": "Bu kartla ödeme yapan {count, plural, one {# öğrenci} other {# öğrenci}} var. Önce ödeme yöntemlerini değiştirin.",
+    "noCardCollectionPermission": "Kart tahsilatlarını yönetme yetkiniz yok",
+    "fetchCardReceivablesFailed": "Alacaklar yüklenemedi",
+    "collectCardVisitsFailed": "Tahsilat kaydedilemedi",
+    "noCardVisitsToCollect": "Bu dönemde tahsil edilecek ziyaret yok",
+    "cardCollectionNotFound": "Tahsilat bulunamadı",
+    "undoCardCollectionFailed": "Tahsilat geri alınamadı",
+    "cardVisitCollected": "Bu ziyaret için kart şirketinden tahsilat yapılmış. Önce tahsilatı geri alın."
   },
   "attendanceSheet": {
     "markEveryone": "Kaydetmeden önce {count} öğrenciyi daha işaretleyin.",
@@ -2861,12 +2869,12 @@
     "settlementInstant": "Anında",
     "settlementInstantHint": "Her ziyaret yapıldığı gün gelir olarak kasaya yazılır",
     "settlementPeriodic": "Dönemsel",
-    "settlementPeriodicHint": "Ziyaretler alacak olarak birikir, tahsil edilince gelire geçer. Çok yakında.",
+    "settlementPeriodicHint": "Ziyaretler alacak olarak birikir, kart şirketi ödeyince tahsil edildi diye işaretlersiniz ve gelire geçer",
     "earnings": "Eğitmen hakedişi",
     "earningsVisit": "Ziyaret anında",
     "earningsVisitHint": "Hakediş ziyaretin yapıldığı gün hesaplanır",
     "earningsCollection": "Tahsilattan sonra",
-    "earningsCollectionHint": "Hakediş kart şirketi ödeyince hesaplanır. Çok yakında.",
+    "earningsCollectionHint": "Hakediş kart şirketi ödeyip tahsilat işaretlenince hesaplanır",
     "cancel": "İptal",
     "save": "Kaydet",
     "created": "Kart eklendi",
@@ -2875,7 +2883,8 @@
     "deleteTitle": "\"{name}\" kartı silinsin mi?",
     "deleteDescription": "Geçmiş ziyaretler ve kasa kayıtları korunur.",
     "deleteAria": "{name} kartını sil",
-    "empty": "Kart yok"
+    "empty": "Kart yok",
+    "receivables": "Alacaklar"
   },
   "bulkAttendance": {
     "title": "Toplu yoklama",
@@ -2909,5 +2918,37 @@
     "saved": "{count} dersin yoklaması kaydedildi",
     "saveFailed": "Yoklamalar kaydedilemedi",
     "failedTitle": "{count} ders kaydedilemedi"
+  },
+  "cardReceivables": {
+    "title": "Kart alacakları",
+    "description": "Kart şirketinin henüz ödemediği ziyaretler",
+    "back": "Kartlar",
+    "card": "Kart",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "date": "Tarih",
+    "student": "Öğrenci",
+    "course": "Ders",
+    "fee": "Ücret",
+    "summary": "{count, plural, one {# ziyaret} other {# ziyaret}} • beklenen {total}",
+    "received": "Alınan tutar ({currency})",
+    "note": "Not",
+    "notePlaceholder": "Örn. 1-14 Kasım ödemesi",
+    "lessThanExpected": "Beklenenden {amount} eksik",
+    "moreThanExpected": "Beklenenden {amount} fazla",
+    "collect": "Tahsil edildi",
+    "confirmTitle": "{count, plural, one {# ziyaret} other {# ziyaret}} için {amount} tahsil edilsin mi?",
+    "confirmDescription": "Tutar kasaya gelir olarak yazılır. Gerekirse geri alabilirsiniz.",
+    "collected": "Tahsilat kaydedildi",
+    "emptyTitle": "Bu dönemde alacak yok",
+    "emptyDescription": "Seçtiğiniz tarih aralığında tahsil edilmemiş ziyaret bulunmuyor.",
+    "noPeriodicTitle": "Dönemsel tahsilatlı kart yok",
+    "noPeriodicDescription": "Bir kartın tahsilat şeklini \"Dönemsel\" yaparsanız ziyaretleri burada birikir.",
+    "history": "Son tahsilatlar",
+    "historyLine": "{count, plural, one {# ziyaret} other {# ziyaret}} • beklenen {expected}",
+    "undoTitle": "Tahsilat geri alınsın mı?",
+    "undoDescription": "Kasadaki gelir silinir ve ziyaretler yeniden alacak olur.",
+    "undoAria": "Tahsilatı geri al",
+    "undone": "Tahsilat geri alındı"
   }
 }

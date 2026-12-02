@@ -31,10 +31,13 @@ export async function removeAttendance(
     // Fetch before state for logging
     const { data: beforeAttendance } = (await supabase
       .from("attendances")
-      .select("id, session_id, student_id, student_package_id, studio_id, deduct_credits")
+      .select("id, session_id, student_id, student_package_id, studio_id, deduct_credits, card_collection_id")
       .eq("id", attendanceId)
       .maybeSingle()
       .overrideTypes<Attendance>());
+
+    // A visit the card company already paid for stays: undo the collection first
+    if (beforeAttendance?.card_collection_id) return { error: await actionError('cardVisitCollected') };
 
     // Get the current credit count (a card visit has no package)
     const { data: pkg } = studentPackageId
@@ -511,6 +514,7 @@ export async function recordBatchAttendance(
           payment_card_id: card.id,
           visit_fee: card.visit_fee,
           card_scanned: billable,
+          card_receivable: billable && card.settlement_mode === "periodic",
           studio_id: studioId || null,
           is_present: a.status === "geldi",
           deduct_credits: billable, // "took a credit" = billable visit, for earnings and reports
@@ -799,9 +803,10 @@ export async function undoSessionAttendance(
 
     const { data: records, error: recordsError } = await admin
       .from("attendances")
-      .select("id, student_package_id, deduct_credits")
+      .select("id, student_package_id, deduct_credits, card_collection_id")
       .eq("session_id", sessionId);
     if (recordsError) return { error: await actionError('undoAttendanceFailed') };
+    if ((records ?? []).some((r) => r.card_collection_id)) return { error: await actionError('cardVisitCollected') };
 
     // Give the credits back (one per record that took one)
     const refunds = new Map<string, number>();
