@@ -34,6 +34,7 @@ export interface Student {
   is_active?: boolean
   labels?: Array<{ id: string; name: string }>
   totalRemainingCredits: number
+  paymentCard?: { id: string; name: string } | null
   enrolledCoursesCount: number
   student_packages?: Array<{
     id: string
@@ -140,14 +141,23 @@ export function getStudentColumns({
     columns.push({
       accessorKey: 'totalRemainingCredits',
       header: () => <ColumnHeader k="credits" />,
-      cell: ({ row }) => (
-        <StudentPopover
-          type="credits"
-          credits={row.original.totalRemainingCredits}
-          packageDetails={row.original.packageDetails}
-          filteredDanceTypeId={filteredDanceTypeId}
-        />
-      ),
+      cell: ({ row }) => {
+        const card = row.original.paymentCard
+        const hasPackages = (row.original.packageDetails ?? []).length > 0
+        return (
+          <div className="flex flex-wrap items-center gap-2">
+            {card && <Badge variant="secondary">{card.name}</Badge>}
+            {(!card || hasPackages) && (
+              <StudentPopover
+                type="credits"
+                credits={row.original.totalRemainingCredits}
+                packageDetails={row.original.packageDetails}
+                filteredDanceTypeId={filteredDanceTypeId}
+              />
+            )}
+          </div>
+        )
+      },
     })
   }
 

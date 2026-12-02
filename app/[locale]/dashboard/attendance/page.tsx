@@ -30,6 +30,7 @@ import {
 import { AttendanceDateNav } from "@/components/attendance/AttendanceDateNav";
 import { SessionSummary } from "@/components/attendance/SessionSummary";
 import { LessonRow } from "@/components/attendance/LessonRow";
+import { buildSheetStudent } from "@/lib/attendance/sheetStudent";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -139,7 +140,14 @@ async function AttendanceOverview({ date: requestedDate }: { date?: string }) {
       <PageHeader
         title={t("attendance.title")}
         description={tx("overviewHint")}
-        action={<AttendanceDateNav date={day} lessonDays={lessonDays} />}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline">
+              <Link href="/dashboard/attendance/bulk">{tx("bulkEntry")}</Link>
+            </Button>
+            <AttendanceDateNav date={day} lessonDays={lessonDays} />
+          </div>
+        }
       />
 
       <section className="space-y-2">
@@ -308,7 +316,7 @@ async function CourseAttendance({
       supabase
         .from("course_students")
         .select(
-          "students(id, first_name, last_name, deleted_at, is_active, student_packages(id, remaining_credits, expire_date, purchase_date, packages(dance_type_id)))"
+          "students(id, first_name, last_name, deleted_at, is_active, payment_cards(id, name, visit_fee, count_scanned_absent, deleted_at), student_packages(id, remaining_credits, expire_date, purchase_date, packages(dance_type_id)))"
         )
         .eq("course_id", courseId),
       supabase
@@ -328,32 +336,7 @@ async function CourseAttendance({
     .map((cs) => cs.students)
     // Passive students are left out of the sheet (their enrolment is kept)
     .filter((s): s is NonNullable<typeof s> => s !== null && !s.deleted_at && s.is_active)
-    .map((s) => {
-      // Usable packages: this dance type, credits left, not expired on the lesson day.
-      // The credit comes from the package that expires (or was bought) first.
-      const ofType = (s.student_packages ?? []).filter((p) => p.packages?.dance_type_id === course.dance_type_id)
-      const usable = ofType
-        .filter((p) => p.remaining_credits > 0 && (!p.expire_date || p.expire_date.slice(0, 10) >= date))
-        .sort(
-          (a, b) =>
-            (a.expire_date ?? "9999").localeCompare(b.expire_date ?? "9999") ||
-            a.purchase_date.localeCompare(b.purchase_date)
-        );
-      // Out of credits: the lesson is put on the most recent package of this type and its
-      // balance goes negative. Without any package of this type there is nothing to charge.
-      const latest = [...ofType].sort((a, b) => b.purchase_date.localeCompare(a.purchase_date))[0];
-      // Balance = usable credits plus any debt (negative packages) of this dance type
-      const balance =
-        usable.reduce((sum, p) => sum + p.remaining_credits, 0) +
-        ofType.reduce((sum, p) => sum + Math.min(p.remaining_credits, 0), 0);
-      return {
-        id: s.id,
-        first_name: s.first_name,
-        last_name: s.last_name,
-        credits: balance,
-        packageId: usable[0]?.id ?? latest?.id ?? null,
-      };
-    })
+    .map((s) => buildSheetStudent(s, course.dance_type_id, date))
     .sort((a, b) =>
       `${a.first_name} ${a.last_name}`.localeCompare(
         `${b.first_name} ${b.last_name}`,

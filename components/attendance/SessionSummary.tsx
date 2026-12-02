@@ -21,7 +21,7 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
     .from('course_sessions')
     .select(
       `id, notes, course_id, course:courses(dance_type_id),
-       attendances(id, is_present, notes, deduct_credits, student_package:student_packages(packages(price, total_credits)), student:students(id, first_name, last_name), studio:studios(id, name)),
+       attendances(id, is_present, notes, deduct_credits, payment_card_id, visit_fee, card_scanned, student_package:student_packages(packages(price, total_credits)), student:students(id, first_name, last_name), studio:studios(id, name)),
        session_instructors(instructor:instructors(id, first_name, last_name))`
     )
     .eq('id', sessionId)
@@ -144,18 +144,27 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
               {(() => {
                 const left = r.student?.id ? (creditsLeft.get(r.student.id) ?? 0) : 0
                 const pkg = r.student_package?.packages
-                const value = pkg && pkg.total_credits ? Number(pkg.price) / pkg.total_credits : null
+                // A card visit is worth the card's fee that day; a package lesson its share of the package
+                const value = r.payment_card_id
+                  ? Number(r.visit_fee ?? 0)
+                  : pkg && pkg.total_credits
+                    ? Number(pkg.price) / pkg.total_credits
+                    : null
                 return (
                   <>
-                    <p
-                      className={cn(
-                        'tabular-nums',
-                        left <= 0 ? 'text-danger' : left <= 1 ? 'text-warning' : 'text-muted-foreground'
-                      )}
-                    >
-                      {tx('creditsLeftNow', { count: left })}
-                    </p>
-                    {r.is_present && r.deduct_credits && value !== null && (
+                    {r.payment_card_id ? (
+                      <p className="text-muted-foreground">{tx('cardVisitShort')}</p>
+                    ) : (
+                      <p
+                        className={cn(
+                          'tabular-nums',
+                          left <= 0 ? 'text-danger' : left <= 1 ? 'text-warning' : 'text-muted-foreground'
+                        )}
+                      >
+                        {tx('creditsLeftNow', { count: left })}
+                      </p>
+                    )}
+                    {r.deduct_credits && (r.is_present || r.card_scanned) && value !== null && (
                       <p className="tabular-nums text-muted-foreground">
                         {tx('lessonValue', { price: formatCurrency(value, currency) })}
                       </p>
@@ -166,7 +175,7 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
             </div>
             {!r.deduct_credits && (
               <Badge variant="secondary" className="shrink-0">
-                {tx('noCreditTaken')}
+                {r.payment_card_id ? tx('cardNotBilled') : tx('noCreditTaken')}
               </Badge>
             )}
           </div>

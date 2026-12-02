@@ -17,41 +17,57 @@ export type Database = {
       attendances: {
         Row: {
           created_at: string
+          card_scanned: boolean
           deduct_credits: boolean
           id: string
           is_present: boolean
           notes: string | null
+          payment_card_id: string | null
           session_id: string
           student_id: string
-          student_package_id: string
+          student_package_id: string | null
           studio_id: string | null
           updated_at: string
+          visit_fee: number | null
         }
         Insert: {
           created_at?: string
+          card_scanned?: boolean
           deduct_credits?: boolean
           id?: string
           is_present?: boolean
           notes?: string | null
+          payment_card_id?: string | null
           session_id: string
           student_id: string
-          student_package_id: string
+          student_package_id?: string | null
           studio_id?: string | null
           updated_at?: string
+          visit_fee?: number | null
         }
         Update: {
           created_at?: string
+          card_scanned?: boolean
           deduct_credits?: boolean
           id?: string
           is_present?: boolean
           notes?: string | null
+          payment_card_id?: string | null
           session_id?: string
           student_id?: string
-          student_package_id?: string
+          student_package_id?: string | null
           studio_id?: string | null
           updated_at?: string
+          visit_fee?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "attendances_payment_card_id_fkey"
+            columns: ["payment_card_id"]
+            isOneToOne: false
+            referencedRelation: "payment_cards"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "attendances_session_id_fkey"
             columns: ["session_id"]
@@ -177,6 +193,7 @@ export type Database = {
       }
       cash_transactions: {
         Row: {
+          attendance_id: string | null
           category: string
           amount: number
           branch_id: string
@@ -188,6 +205,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          attendance_id?: string | null
           category?: string
           amount: number
           branch_id: string
@@ -199,6 +217,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attendance_id?: string | null
           category?: string
           amount?: number
           branch_id?: string
@@ -210,6 +229,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cash_transactions_attendance_id_fkey"
+            columns: ["attendance_id"]
+            isOneToOne: false
+            referencedRelation: "attendances"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cash_transactions_branch_id_fkey"
             columns: ["branch_id"]
@@ -1407,6 +1433,56 @@ export type Database = {
           },
         ]
       }
+      payment_cards: {
+        Row: {
+          count_scanned_absent: boolean
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          earnings_timing: string
+          id: string
+          name: string
+          organization_id: string
+          settlement_mode: string
+          updated_at: string
+          visit_fee: number
+        }
+        Insert: {
+          count_scanned_absent?: boolean
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          earnings_timing?: string
+          id?: string
+          name: string
+          organization_id: string
+          settlement_mode?: string
+          updated_at?: string
+          visit_fee: number
+        }
+        Update: {
+          count_scanned_absent?: boolean
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          earnings_timing?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          settlement_mode?: string
+          updated_at?: string
+          visit_fee?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_cards_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_admins: {
         Row: {
           created_at: string
@@ -1581,6 +1657,7 @@ export type Database = {
           messages_opt_out: boolean
           notes: string | null
           organization_id: string
+          payment_card_id: string | null
           phone: string | null
           status_changed_at: string | null
           updated_at: string
@@ -1599,6 +1676,7 @@ export type Database = {
           messages_opt_out?: boolean
           notes?: string | null
           organization_id: string
+          payment_card_id?: string | null
           phone?: string | null
           status_changed_at?: string | null
           updated_at?: string
@@ -1617,11 +1695,19 @@ export type Database = {
           messages_opt_out?: boolean
           notes?: string | null
           organization_id?: string
+          payment_card_id?: string | null
           phone?: string | null
           status_changed_at?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "students_payment_card_id_fkey"
+            columns: ["payment_card_id"]
+            isOneToOne: false
+            referencedRelation: "payment_cards"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "students_deleted_by_fkey"
             columns: ["deleted_by"]

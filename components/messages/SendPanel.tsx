@@ -102,7 +102,10 @@ export function SendPanel({
       studio: studioName,
     })
 
-  const sendable = recipients.filter((r) => r.phone && !r.optOut)
+  // Card students have nothing to renew, so payment reminders skip them
+  const isPaymentReminder = templates.find((x) => x.id === templateId)?.category === 'payment_reminder'
+  const skippedForCard = (r: Recipient) => r.paysWithCard && isPaymentReminder
+  const sendable = recipients.filter((r) => r.phone && !r.optOut && !skippedForCard(r))
   const nextUp = sendable.find((r) => !sent.has(r.id))
 
   const markSent = (r: Recipient, text: string) => {
@@ -293,7 +296,13 @@ export function SendPanel({
             <ul className="divide-y divide-border">
               {recipients.map((r) => {
                 const text = render(r)
-                const disabledReason = r.optOut ? t('send.optedOut') : !r.phone ? t('send.noPhone') : null
+                const disabledReason = r.optOut
+                  ? t('send.optedOut')
+                  : skippedForCard(r)
+                    ? t('send.cardPayer')
+                    : !r.phone
+                      ? t('send.noPhone')
+                      : null
                 const isSent = sent.has(r.id)
                 return (
                   <li key={r.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
@@ -302,7 +311,9 @@ export function SendPanel({
                         <span className="font-medium">
                           {r.firstName} {r.lastName}
                         </span>
-                        <Badge variant="secondary">{t('send.credits', { count: r.credits })}</Badge>
+                        <Badge variant="secondary">
+                          {r.paysWithCard ? t('send.card') : t('send.credits', { count: r.credits })}
+                        </Badge>
                         {r.expiringSoon && r.expires && (
                           <Badge variant="outline">
                             {t('send.expires', { date: dateFmt.format(new Date(`${r.expires}T00:00:00`)) })}

@@ -275,6 +275,7 @@ export async function getStudentsWithStats(
         created_at,
         is_active,
         birth_date,
+        payment_cards(id, name),
         student_labels(label_id, labels(id, name)),
         course_students(
           course_id,
@@ -432,6 +433,8 @@ export async function getStudentsWithStats(
           .filter((l): l is { id: string; name: string } => !!l)
           .sort((a, b) => a.name.localeCompare(b.name)),
         student_packages,
+        // The card the student pays per visit with (null = packages)
+        paymentCard: student.payment_cards ?? null,
         totalRemainingCredits: totalCredits,
         enrolledCoursesCount: activeCourses.length,
         enrolledCourseNames: courseNames,
@@ -683,6 +686,22 @@ function validBirthDate(value: string | null | undefined): string | null {
   return value;
 }
 
+/** A card of this organization (not deleted), or null for "pays with packages". */
+async function resolvePaymentCardId(
+  organizationId: string,
+  cardId: string | null | undefined
+): Promise<{ id: string | null; invalid?: boolean }> {
+  if (!cardId) return { id: null };
+  const { data } = await createAdminClient()
+    .from("payment_cards")
+    .select("id")
+    .eq("id", cardId)
+    .eq("organization_id", organizationId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  return data ? { id: data.id } : { id: null, invalid: true };
+}
+
 interface CreateStudentInput {
   firstName: string;
   lastName: string;
@@ -691,6 +710,8 @@ interface CreateStudentInput {
   notes?: string;
   messagesOptOut?: boolean;
   birthDate?: string | null;
+  /** The card the student pays with per visit; empty = packages */
+  paymentCardId?: string | null;
 }
 
 export async function createStudent(input: CreateStudentInput) {
@@ -701,6 +722,9 @@ export async function createStudent(input: CreateStudentInput) {
   if (!organization) return { error: await actionError('noOrganization') };
 
   try {
+    const card = await resolvePaymentCardId(organization.id, input.paymentCardId);
+    if (card.invalid) return { error: await actionError('paymentCardNotFound') };
+
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase
       .from("students")
@@ -713,6 +737,7 @@ export async function createStudent(input: CreateStudentInput) {
         notes: input.notes || null,
         messages_opt_out: input.messagesOptOut ?? false,
         birth_date: validBirthDate(input.birthDate),
+        payment_card_id: card.id,
       })
       .select()
       .single();
@@ -755,6 +780,8 @@ interface UpdateStudentInput {
   notes?: string | null;
   messagesOptOut?: boolean;
   birthDate?: string | null;
+  /** null = packages */
+  paymentCardId?: string | null;
 }
 
 export async function updateStudent(id: string, input: UpdateStudentInput) {
@@ -770,7 +797,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
     // Get before state for history log
     const { data: beforeStudent } = await supabase
       .from("students")
-      .select("first_name, last_name, email, phone, notes, messages_opt_out, birth_date")
+      .select("first_name, last_name, email, phone, notes, messages_opt_out, birth_date, payment_card_id")
       .eq("id", id)
       .eq("organization_id", organization.id)
       .single();
@@ -789,6 +816,11 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
     if (input.notes !== undefined) updateData.notes = input.notes;
     if (input.messagesOptOut !== undefined) updateData.messages_opt_out = input.messagesOptOut;
     if (input.birthDate !== undefined) updateData.birth_date = validBirthDate(input.birthDate);
+    if (input.paymentCardId !== undefined) {
+      const card = await resolvePaymentCardId(organization.id, input.paymentCardId);
+      if (card.invalid) return { error: await actionError('paymentCardNotFound') };
+      updateData.payment_card_id = card.id;
+    }
 
     const { data, error } = await supabase.from("students")
       .update(updateData)
@@ -810,6 +842,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
       phone: beforeStudent.phone,
       notes: beforeStudent.notes,
       birthDate: beforeStudent.birth_date,
+      paymentCardId: beforeStudent.payment_card_id,
     };
     const afterObj = {
       firstName: data.first_name,
@@ -818,6 +851,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
       phone: data.phone,
       notes: data.notes,
       birthDate: data.birth_date,
+      paymentCardId: data.payment_card_id,
     };
     const changes = getChanges(beforeObj, afterObj);
 

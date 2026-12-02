@@ -191,14 +191,6 @@ export async function updateBranch(
       return { error: await actionError('branchNotInOrg') }
     }
 
-    // A branch with live courses cannot be deleted: they would stay on the calendar and in attendance
-    const { count: courseCount } = await createAdminClient()
-      .from('courses')
-      .select('id', { count: 'exact', head: true })
-      .eq('branch_id', id)
-      .is('deleted_at', null)
-    if (courseCount) return { error: await actionError('branchHasCourses', { count: courseCount }) }
-
     const updateData: TablesUpdate<'branches'> = {}
     if (input.name !== undefined) updateData.name = input.name
     if (input.address !== undefined) updateData.address = input.address
@@ -268,6 +260,14 @@ export async function deleteBranch(id: string, reason?: string): Promise<{ succe
     if (!beforeBranch) {
       return { error: await actionError('branchNotInOrg') }
     }
+
+    // A branch with live courses cannot be deleted: they would stay on the calendar and in attendance
+    const { count: courseCount } = await createAdminClient()
+      .from('courses')
+      .select('id', { count: 'exact', head: true })
+      .eq('branch_id', id)
+      .is('deleted_at', null)
+    if (courseCount) return { error: await actionError('branchHasCourses', { count: courseCount }) }
 
     const user_id = user.id
     const updateResult = await supabase.from('branches')

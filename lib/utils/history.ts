@@ -22,6 +22,7 @@ export type HistoryEntity =
   | "branch"
   | "package"
   | "dance_type"
+  | "payment_card"
   | "attendance"
   | "cash_register"
   | "instructor_rate"

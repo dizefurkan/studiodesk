@@ -11,6 +11,7 @@ import {
   BookOpen,
   Calendar,
   ClipboardCheck,
+  CreditCard,
   Home,
   MapPin,
   MessageCircle,
@@ -68,6 +69,7 @@ export function Sidebar() {
     { label: t('packages'), icon: Package, href: '/dashboard/packages' },
     { label: t('branches'), icon: MapPin, href: '/dashboard/branches' },
     { label: t('danceTypes'), icon: Music2, href: '/dashboard/dance-types' },
+    { label: t('paymentCards'), icon: CreditCard, href: '/dashboard/payment-cards' },
     { label: t('settings'), icon: Settings, href: '/dashboard/settings', also: ['/dashboard/history'] },
   ]
 

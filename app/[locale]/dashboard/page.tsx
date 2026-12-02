@@ -71,6 +71,8 @@ export default async function DashboardPage() {
       .eq('students.organization_id', orgId)
       .is('students.deleted_at', null)
       .eq('students.is_active', true)
+      // Card students pay per visit: nothing to renew
+      .is('students.payment_card_id', null)
       .lte('remaining_credits', 1)
       .order('remaining_credits'),
     getSetupProgress(orgId),

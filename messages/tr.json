@@ -162,7 +162,9 @@
     "profit": "Kâr",
     "margin": "Marj",
     "channel": "Kanal",
-    "message": "Mesaj"
+    "message": "Mesaj",
+    "visitFee": "Ziyaret ücreti",
+    "terms": "Anlaşma"
   },
   "auth": {
     "login": "Giriş Yap",
@@ -1015,6 +1017,10 @@
     "instructorRates": {
       "title": "Henüz eğitmen oranı yok",
       "description": "Eğitmenlerin şube ve ders türüne göre ne kadar kazandığını belirleyin."
+    },
+    "paymentCards": {
+      "title": "Henüz kart yok",
+      "description": "Benefit gibi her gelişte okuttuğu kartla ders alan öğrencileriniz varsa kartı ve ziyaret başı ücretini ekleyin."
     }
   },
   "instructorEarnings": {
@@ -1239,7 +1245,11 @@
     "birthDate": "Doğum tarihi",
     "birthDatePlaceholder": "Tarih seç",
     "birthDateHint": "İsteğe bağlı. Doğum gününde kutlama mesajı göndermek için kullanılır.",
-    "clearBirthDate": "Doğum tarihini temizle"
+    "clearBirthDate": "Doğum tarihini temizle",
+    "paymentMethod": "Ödeme yöntemi",
+    "paymentPackages": "Paket",
+    "paymentCardOption": "{name} ({fee} / ziyaret)",
+    "paymentMethodHint": "Kart seçilirse öğrenci paket almadan derse gelir; ödeme hatırlatması gönderilmez. İstediğiniz zaman değiştirebilirsiniz."
   },
   "branchForm": {
     "name": "Şube adı",
@@ -1662,7 +1672,8 @@
       "instructor_earning": "eğitmen hakedişi",
       "instructor_adjustment": "hakediş ek kalemi",
       "instructor_payout": "eğitmen ödemesi",
-      "instructor_pay_period": "hakediş dönemi"
+      "instructor_pay_period": "hakediş dönemi",
+      "payment_card": "ödeme kartı"
     },
     "fields": {
       "name": "Ad",
@@ -1896,7 +1907,13 @@
     "extendDatePast": "Yeni bitiş tarihi bugünden sonra olmalıdır",
     "extendPackageFailed": "Paket uzatılamadı",
     "invalidStudio": "Seçilen salon bu şubeye ait değil",
-    "descriptionRequired": "\"Diğer\" kategorisi için açıklama girin (en az 3 karakter)"
+    "descriptionRequired": "\"Diğer\" kategorisi için açıklama girin (en az 3 karakter)",
+    "fetchPaymentCardsFailed": "Kartlar yüklenemedi",
+    "createPaymentCardFailed": "Kart oluşturulamadı",
+    "updatePaymentCardFailed": "Kart güncellenemedi",
+    "deletePaymentCardFailed": "Kart silinemedi",
+    "paymentCardNotFound": "Kart bulunamadı",
+    "paymentCardHasStudents": "Bu kartla ödeme yapan {count, plural, one {# öğrenci} other {# öğrenci}} var. Önce ödeme yöntemlerini değiştirin."
   },
   "attendanceSheet": {
     "markEveryone": "Kaydetmeden önce {count} öğrenciyi daha işaretleyin.",
@@ -1960,7 +1977,12 @@
     "creditsLeftNow": "{count, plural, one {Kalan # kredi} other {Kalan # kredi}}",
     "lessonValue": "Ders değeri {price}",
     "payTotalInline": "toplam {total}",
-    "courseDetails": "Kurs detayı"
+    "courseDetails": "Kurs detayı",
+    "cardVisit": "Kart: {name} • {fee} / ziyaret",
+    "cardScanned": "Kart okutuldu ({fee} faturalanır)",
+    "cardVisitShort": "Kartla",
+    "cardNotBilled": "Faturalanmadı",
+    "bulkEntry": "Toplu yoklama"
   },
   "home": {
     "greeting": "Merhaba, {name}",
@@ -2021,7 +2043,8 @@
     "settings": "Ayarlar",
     "instructorPayouts": "Ödemeler",
     "courseProfitability": "Kârlılık",
-    "messages": "Mesajlar"
+    "messages": "Mesajlar",
+    "paymentCards": "Kartlar"
   },
   "detailTabs": {
     "courses": "Kurslar",
@@ -2669,7 +2692,9 @@
       "noLabels": "Henüz etiket yok. Ayarlar > Etiketler'den ekleyebilirsiniz.",
       "pickLabel": "Öğrencileri görmek için bir etiket seçin.",
       "noInviteRecipients": "Bu kursla aynı etikete sahip, kursta olmayan aktif öğrenci yok. Kursa ve öğrencilere etiket eklediğinizden emin olun.",
-      "noBirthdays": "Bugün doğum günü olan aktif öğrenci yok."
+      "noBirthdays": "Bugün doğum günü olan aktif öğrenci yok.",
+      "cardPayer": "Kartla geliyor",
+      "card": "Kart"
     },
     "templates": {
       "new": "Yeni şablon",
@@ -2813,6 +2838,76 @@
     "marketing": "Reklam ve tanıtım",
     "tax": "Vergi ve muhasebe",
     "maintenance": "Bakım ve onarım",
-    "other": "Diğer"
+    "other": "Diğer",
+    "card_visit": "Kart ziyareti"
+  },
+  "paymentCards": {
+    "title": "Ödeme kartları",
+    "description": "Öğrencilerin her gelişte okuttuğu kartlar ve anlaşma koşulları",
+    "addNew": "Kart ekle",
+    "addTitle": "Kart ekle",
+    "editTitle": "Kartı düzenle",
+    "dialogDescription": "Kart şirketiyle yaptığınız anlaşmaya göre ayarlayın. Ücret değişirse geçmiş ziyaretler eski ücretiyle kalır.",
+    "name": "Kart adı",
+    "namePlaceholder": "Örn. Benefit",
+    "nameMin": "Kart adı en az 2 karakter olmalı",
+    "visitFee": "Ziyaret başı ücret ({currency})",
+    "visitFeeHint": "Öğrenci derse geldiğinde kart şirketinden alacağınız tutar",
+    "feeInvalid": "Geçerli bir tutar girin",
+    "countScannedAbsent": "Derse gelmese de okutulan kartı say",
+    "countScannedAbsentHint": "Kartını bırakan ve gelmeyen öğrenciler için yoklamada \"Kart okutuldu\" seçeneği çıkar",
+    "countsScannedAbsent": "Gelmeyen okutma sayılır",
+    "settlement": "Tahsilat şekli",
+    "settlementInstant": "Anında",
+    "settlementInstantHint": "Her ziyaret yapıldığı gün gelir olarak kasaya yazılır",
+    "settlementPeriodic": "Dönemsel",
+    "settlementPeriodicHint": "Ziyaretler alacak olarak birikir, tahsil edilince gelire geçer. Çok yakında.",
+    "earnings": "Eğitmen hakedişi",
+    "earningsVisit": "Ziyaret anında",
+    "earningsVisitHint": "Hakediş ziyaretin yapıldığı gün hesaplanır",
+    "earningsCollection": "Tahsilattan sonra",
+    "earningsCollectionHint": "Hakediş kart şirketi ödeyince hesaplanır. Çok yakında.",
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "created": "Kart eklendi",
+    "updated": "Kart güncellendi",
+    "deleted": "Kart silindi",
+    "deleteTitle": "\"{name}\" kartı silinsin mi?",
+    "deleteDescription": "Geçmiş ziyaretler ve kasa kayıtları korunur.",
+    "deleteAria": "{name} kartını sil",
+    "empty": "Kart yok"
+  },
+  "bulkAttendance": {
+    "title": "Toplu yoklama",
+    "description": "Dönemdeki tüm dersleri tek ekranda alın. Herkes geldi olarak başlar, yalnızca gelmeyenleri ve yapılmayan dersleri işaretleyin.",
+    "back": "Yoklama",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "last7": "Son 7 gün",
+    "last14": "Son 14 gün",
+    "last30": "Son 30 gün",
+    "emptyTitle": "Bu dönemde yoklaması alınacak ders yok",
+    "emptyDescription": "Tüm dersler için yoklama alınmış ya da bu tarihlerde ders yok. Başka bir dönem seçebilirsiniz.",
+    "summary": "{present} geldi • {absent} gelmedi",
+    "notHeld": "Yapılmadı",
+    "exceptionsHint": "Gelmeyenleri işaretleyin, diğerleri geldi sayılır.",
+    "lessonNotHeld": "Ders yapılmadı",
+    "lessonWasHeld": "Ders yapıldı",
+    "present": "Geldi",
+    "absent": "Gelmedi",
+    "creditsLeft": "{count, plural, one {# kredi kaldı} other {# kredi kaldı}}",
+    "creditsOwed": "{count, plural, one {# kredi borcu var} other {# kredi borcu var}}",
+    "noPackage": "Bu ders türünde paketi yok",
+    "cardLine": "Kart: {name} • {fee} / ziyaret",
+    "takeCredit": "Gelmedi ama kredi düşülsün",
+    "cardScanned": "Kart okutuldu ({fee} faturalanır)",
+    "unpayable": "{count, plural, one {# öğrencinin paketi ya da kartı olmadığı için kayıt alınmaz} other {# öğrencinin paketi ya da kartı olmadığı için kayıt alınmaz}}",
+    "totals": "{lessons} ders • {records} kayıt • {absent} gelmedi",
+    "save": "Yoklamaları kaydet",
+    "confirmTitle": "{lessons} dersin yoklaması kaydedilsin mi? ({records} kayıt)",
+    "confirmDescription": "Krediler düşülür, kart ziyaretleri kasaya yazılır ve eğitmen hakedişleri hesaplanır. Bir dersi sonradan o dersin yoklama sayfasından geri alabilirsiniz.",
+    "saved": "{count} dersin yoklaması kaydedildi",
+    "saveFailed": "Yoklamalar kaydedilemedi",
+    "failedTitle": "{count} ders kaydedilemedi"
   }
 }

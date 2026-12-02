@@ -12,6 +12,10 @@ import { Input } from '@/components/ui/input'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { useOrganizationPrefs } from '@/lib/context/OrganizationPrefsContext'
+import { formatCurrency } from '@/lib/utils/format'
+import type { PaymentCard } from '@/lib/actions/payment-cards.actions'
 import { createStudent, updateStudent } from '@/lib/actions/students.actions'
 import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/components/common/DatePicker'
@@ -34,14 +38,18 @@ function createStudentSchema(t: ReturnType<typeof useTranslations>) {
     notes: z.string().optional(),
     messagesOptOut: z.boolean(),
     birthDate: z.string(),
+    paymentCardId: z.string(),
   })
 }
 
 interface StudentFormProps {
   student?: Student
+  /** The studio's payment cards; the payment method field only shows when there are some */
+  paymentCards?: Pick<PaymentCard, 'id' | 'name' | 'visit_fee'>[]
 }
 
-export function StudentForm({ student }: StudentFormProps) {
+export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
+  const { currency } = useOrganizationPrefs()
   const tx = useTranslations('studentForm')
   const tf = useTranslations('forms')
   const t = useTranslations()
@@ -61,6 +69,7 @@ export function StudentForm({ student }: StudentFormProps) {
       notes: student?.notes || '',
       messagesOptOut: student?.messages_opt_out ?? false,
       birthDate: student?.birth_date ?? '',
+      paymentCardId: student?.payment_card_id ?? '',
     },
   })
 
@@ -78,6 +87,7 @@ export function StudentForm({ student }: StudentFormProps) {
             notes: data.notes || null,
             messagesOptOut: data.messagesOptOut,
             birthDate: data.birthDate || null,
+            paymentCardId: data.paymentCardId || null,
           })
         : await createStudent({
             firstName: data.firstName,
@@ -87,6 +97,7 @@ export function StudentForm({ student }: StudentFormProps) {
             notes: data.notes,
             messagesOptOut: data.messagesOptOut,
             birthDate: data.birthDate || null,
+            paymentCardId: data.paymentCardId || null,
           })
 
       if (result.error) {
@@ -212,6 +223,30 @@ export function StudentForm({ student }: StudentFormProps) {
                 </FormItem>
               )}
             />
+
+            {paymentCards.length > 0 && (
+              <FormField
+                control={form.control}
+                name="paymentCardId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel htmlFor="payment-method">{tx('paymentMethod')}</FormLabel>
+                    <FormControl>
+                      <NativeSelect id="payment-method" className="w-full sm:w-72" disabled={isLoading} {...field}>
+                        <NativeSelectOption value="">{tx('paymentPackages')}</NativeSelectOption>
+                        {paymentCards.map((c) => (
+                          <NativeSelectOption key={c.id} value={c.id}>
+                            {tx('paymentCardOption', { name: c.name, fee: formatCurrency(Number(c.visit_fee), currency) })}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    </FormControl>
+                    <FieldDescription>{tx('paymentMethodHint')}</FieldDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}

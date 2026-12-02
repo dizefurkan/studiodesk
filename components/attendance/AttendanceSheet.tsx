@@ -7,6 +7,8 @@ import { Check, ChevronDown, MessageSquare, Search, UserRoundPlus, X } from 'luc
 import { Link, useRouter } from '@/i18n/navigation'
 import { recordBatchAttendance } from '@/lib/actions/attendance.actions'
 import { cn } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils/format'
+import { useOrganizationPrefs } from '@/lib/context/OrganizationPrefsContext'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -25,6 +27,8 @@ export interface SheetStudent extends Person {
   credits: number
   /** Package the credit is taken from (null = no usable package) */
   packageId: string | null
+  /** Set when the student pays per visit with a card (no package needed) */
+  card: { id: string; name: string; visitFee: number; countScannedAbsent: boolean } | null
 }
 
 type Status = 'present' | 'absent'
@@ -33,6 +37,8 @@ interface Mark {
   status?: Status
   note: string
   deductCredit: boolean
+  /** Card students who were absent: the card was scanned anyway */
+  cardScanned: boolean
 }
 
 interface AttendanceSheetProps {
@@ -65,6 +71,7 @@ export function AttendanceSheet({
 }: AttendanceSheetProps) {
   const tx = useTranslations('attendanceSheet')
   const router = useRouter()
+  const { currency } = useOrganizationPrefs()
 
   const [marks, setMarks] = useState<Record<string, Mark>>({})
   const [openNotes, setOpenNotes] = useState<Set<string>>(new Set())
@@ -77,8 +84,8 @@ export function AttendanceSheet({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const withCredits = useMemo(() => students.filter((s) => !!s.packageId), [students])
-  const withoutCredits = useMemo(() => students.filter((s) => !s.packageId), [students])
+  const withCredits = useMemo(() => students.filter((s) => !!s.packageId || !!s.card), [students])
+  const withoutCredits = useMemo(() => students.filter((s) => !s.packageId && !s.card), [students])
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase()
@@ -86,14 +93,14 @@ export function AttendanceSheet({
     return withCredits.filter((s) => `${s.first_name} ${s.last_name}`.toLocaleLowerCase().includes(q))
   }, [withCredits, query])
 
-  const markOf = (id: string): Mark => marks[id] ?? { note: '', deductCredit: true }
+  const markOf = (id: string): Mark => marks[id] ?? { note: '', deductCredit: true, cardScanned: false }
   const update = (id: string, patch: Partial<Mark>) =>
     setMarks((prev) => ({ ...prev, [id]: { ...markOf(id), ...patch } }))
 
   const setAll = (status: Status) =>
     setMarks((prev) => {
       const next = { ...prev }
-      for (const s of withCredits) next[s.id] = { ...(prev[s.id] ?? { note: '', deductCredit: true }), status }
+      for (const s of withCredits) next[s.id] = { ...(prev[s.id] ?? { note: '', deductCredit: true, cardScanned: false }), status }
       return next
     })
 
@@ -130,6 +137,7 @@ export function AttendanceSheet({
           status: m.status === 'present' ? ('geldi' as const) : ('gelmedi' as const),
           notes: m.note.trim() || undefined,
           deductCredits: m.deductCredit,
+          cardScanned: m.cardScanned,
         }
       })
       const result = await recordBatchAttendance(
@@ -325,20 +333,27 @@ export function AttendanceSheet({
                     >
                       {s.first_name} {s.last_name}
                     </Link>
-                    <p className={cn('text-xs', s.credits < 0 ? 'font-medium text-danger' : s.credits <= 1 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
-                      {s.credits < 0 ? tx('creditsOwed', { count: Math.abs(s.credits) }) : tx('creditsLeft', { count: s.credits })}
-                      {(m.note || !m.deductCredit) && (
-                        <span className="text-muted-foreground">
-                          {!m.deductCredit && ` • ${tx('noCreditTaken')}`}
-                          {m.note && ` • ${m.note}`}
-                        </span>
-                      )}
-                    </p>
+                    {s.card ? (
+                      <p className="text-xs text-muted-foreground">
+                        {tx('cardVisit', { name: s.card.name, fee: formatCurrency(s.card.visitFee, currency) })}
+                        {m.note && ` • ${m.note}`}
+                      </p>
+                    ) : (
+                      <p className={cn('text-xs', s.credits < 0 ? 'font-medium text-danger' : s.credits <= 1 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                        {s.credits < 0 ? tx('creditsOwed', { count: Math.abs(s.credits) }) : tx('creditsLeft', { count: s.credits })}
+                        {(m.note || !m.deductCredit) && (
+                          <span className="text-muted-foreground">
+                            {!m.deductCredit && ` • ${tx('noCreditTaken')}`}
+                            {m.note && ` • ${m.note}`}
+                          </span>
+                        )}
+                      </p>
+                    )}
                   </div>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className={cn('shrink-0', (notesOpen || m.note || !m.deductCredit) && 'text-primary')}
+                    className={cn('shrink-0', (notesOpen || m.note || (!s.card && !m.deductCredit)) && 'text-primary')}
                     onClick={() => toggleNote(s.id)}
                     aria-label={tx('moreOptions')}
                     aria-expanded={notesOpen}
@@ -373,6 +388,13 @@ export function AttendanceSheet({
                   </ToggleGroup>
                 </div>
 
+                {s.card?.countScannedAbsent && m.status === 'absent' && (
+                  <Label className="mt-3 flex items-center gap-2 text-sm font-normal">
+                    <Switch checked={m.cardScanned} onCheckedChange={(v) => update(s.id, { cardScanned: v })} />
+                    {tx('cardScanned', { fee: formatCurrency(s.card.visitFee, currency) })}
+                  </Label>
+                )}
+
                 {notesOpen && (
                   <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
                     <Input
@@ -381,10 +403,12 @@ export function AttendanceSheet({
                       placeholder={tx('notePlaceholder')}
                       className="sm:flex-1"
                     />
-                    <Label className="flex items-center gap-2 text-sm font-normal">
-                      <Switch checked={m.deductCredit} onCheckedChange={(v) => update(s.id, { deductCredit: v })} />
-                      {tx('takeCredit')}
-                    </Label>
+                    {!s.card && (
+                      <Label className="flex items-center gap-2 text-sm font-normal">
+                        <Switch checked={m.deductCredit} onCheckedChange={(v) => update(s.id, { deductCredit: v })} />
+                        {tx('takeCredit')}
+                      </Label>
+                    )}
                   </div>
                 )}
               </div>

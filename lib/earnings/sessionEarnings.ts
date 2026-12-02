@@ -170,7 +170,7 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
       admin.from('course_instructors').select('instructor_id').eq('course_id', session.course_id),
       admin
         .from('attendances')
-        .select('student_id, student_package_id, is_present, deduct_credits, students(first_name, last_name)')
+        .select('student_id, student_package_id, visit_fee, is_present, deduct_credits, students(first_name, last_name)')
         .eq('session_id', sessionId),
       admin.from('instructor_earnings').select('id, instructor_id, amount, is_manual').eq('session_id', sessionId),
       admin
@@ -182,8 +182,13 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
     ])
 
   const credited = (attendances ?? []).filter((a) => a.deduct_credits)
-  const values = await lessonValues(admin, [...new Set(credited.map((a) => a.student_package_id))])
-  const lessonTotal = round2(credited.reduce((sum, a) => sum + (values.get(a.student_package_id) ?? 0), 0))
+  const values = await lessonValues(admin, [
+    ...new Set(credited.flatMap((a) => (a.student_package_id ? [a.student_package_id] : []))),
+  ])
+  // A package lesson is worth its share of what was paid; a card visit, the card's fee that day
+  const valueOf = (a: (typeof credited)[number]) =>
+    a.student_package_id ? (values.get(a.student_package_id) ?? 0) : Number(a.visit_fee ?? 0)
+  const lessonTotal = round2(credited.reduce((sum, a) => sum + valueOf(a), 0))
   const presentCount = (attendances ?? []).filter((a) => a.is_present).length
   const hours = lessonHours(course.start_time, course.end_time)
   const students = (attendances ?? []).map((a) => ({
@@ -191,7 +196,7 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
     name: a.students ? `${a.students.first_name} ${a.students.last_name}` : '',
     present: a.is_present,
     credit: a.deduct_credits,
-    value: a.deduct_credits ? round2(values.get(a.student_package_id) ?? 0) : 0,
+    value: a.deduct_credits ? round2(valueOf(a)) : 0,
   }))
 
   const instructorIds = (sessionInstructors ?? []).map((i) => i.instructor_id)

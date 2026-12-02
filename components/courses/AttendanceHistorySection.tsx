@@ -150,6 +150,8 @@ type HistoryRecord = ActionData<typeof getCourseAttendanceHistory>[number]
 
 /** Value of one lesson for a student: package price / credits, when a credit was taken. */
 function lessonPrice(att: HistoryRecord['attendances'][number]): number | null {
+  // A billable card visit is worth the card's fee that day
+  if (att.payment_card_id) return att.deduct_credits ? Number(att.visit_fee ?? 0) : null
   const pkg = att.student_package?.packages
   if (!att.is_present || !att.deduct_credits || !pkg?.total_credits) return null
   return Number(pkg.price) / pkg.total_credits

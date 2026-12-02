@@ -162,7 +162,9 @@
     "profit": "Profit",
     "margin": "Margin",
     "channel": "Channel",
-    "message": "Message"
+    "message": "Message",
+    "visitFee": "Visit fee",
+    "terms": "Terms"
   },
   "auth": {
     "login": "Login",
@@ -1015,6 +1017,10 @@
     "instructorRates": {
       "title": "No instructor rates yet",
       "description": "Set what each instructor earns per branch and class type."
+    },
+    "paymentCards": {
+      "title": "No cards yet",
+      "description": "If some students attend by scanning a card on every visit (like Benefit), add the card and its fee per visit."
     }
   },
   "instructorEarnings": {
@@ -1239,7 +1245,11 @@
     "birthDate": "Date of birth",
     "birthDatePlaceholder": "Pick a date",
     "birthDateHint": "Optional. Used to send a greeting on their birthday.",
-    "clearBirthDate": "Clear date of birth"
+    "clearBirthDate": "Clear date of birth",
+    "paymentMethod": "Payment method",
+    "paymentPackages": "Packages",
+    "paymentCardOption": "{name} ({fee} / visit)",
+    "paymentMethodHint": "With a card the student attends without buying a package and gets no payment reminders. You can change it any time."
   },
   "branchForm": {
     "name": "Branch name",
@@ -1662,7 +1672,8 @@
       "instructor_earning": "instructor earning",
       "instructor_adjustment": "extra pay item",
       "instructor_payout": "instructor payment",
-      "instructor_pay_period": "pay period"
+      "instructor_pay_period": "pay period",
+      "payment_card": "payment card"
     },
     "fields": {
       "name": "Name",
@@ -1896,7 +1907,13 @@
     "extendDatePast": "The new end date must be after today",
     "extendPackageFailed": "Couldn't extend the package",
     "invalidStudio": "The selected room doesn't belong to this branch",
-    "descriptionRequired": "Enter a description for \"Other\" (at least 3 characters)"
+    "descriptionRequired": "Enter a description for \"Other\" (at least 3 characters)",
+    "fetchPaymentCardsFailed": "Could not load cards",
+    "createPaymentCardFailed": "Could not create the card",
+    "updatePaymentCardFailed": "Could not update the card",
+    "deletePaymentCardFailed": "Could not delete the card",
+    "paymentCardNotFound": "Card not found",
+    "paymentCardHasStudents": "{count, plural, one {# student pays} other {# students pay}} with this card. Change their payment method first."
   },
   "attendanceSheet": {
     "markEveryone": "Mark {count, plural, one {# more student} other {# more students}} before saving.",
@@ -1960,7 +1977,12 @@
     "creditsLeftNow": "{count, plural, one {# credit left} other {# credits left}}",
     "lessonValue": "Lesson value {price}",
     "payTotalInline": "total {total}",
-    "courseDetails": "Course details"
+    "courseDetails": "Course details",
+    "cardVisit": "Card: {name} • {fee} / visit",
+    "cardScanned": "Card scanned ({fee} is billed)",
+    "cardVisitShort": "By card",
+    "cardNotBilled": "Not billed",
+    "bulkEntry": "Bulk attendance"
   },
   "home": {
     "greeting": "Hi, {name}",
@@ -2021,7 +2043,8 @@
     "settings": "Settings",
     "instructorPayouts": "Payments",
     "courseProfitability": "Profitability",
-    "messages": "Messages"
+    "messages": "Messages",
+    "paymentCards": "Cards"
   },
   "detailTabs": {
     "courses": "Courses",
@@ -2669,7 +2692,9 @@
       "noLabels": "No labels yet. Add them in Settings > Labels.",
       "pickLabel": "Select a label to see its students.",
       "noInviteRecipients": "No active students with this class's labels outside the class. Make sure the class and the students have labels.",
-      "noBirthdays": "No active students have a birthday today."
+      "noBirthdays": "No active students have a birthday today.",
+      "cardPayer": "Pays by card",
+      "card": "Card"
     },
     "templates": {
       "new": "New template",
@@ -2813,6 +2838,76 @@
     "marketing": "Advertising",
     "tax": "Tax and accounting",
     "maintenance": "Maintenance and repairs",
-    "other": "Other"
+    "other": "Other",
+    "card_visit": "Card visit"
+  },
+  "paymentCards": {
+    "title": "Payment cards",
+    "description": "Cards students scan on every visit, and the terms of each agreement",
+    "addNew": "Add card",
+    "addTitle": "Add card",
+    "editTitle": "Edit card",
+    "dialogDescription": "Set it up as in your agreement with the card company. If the fee changes, past visits keep their old fee.",
+    "name": "Card name",
+    "namePlaceholder": "e.g. Benefit",
+    "nameMin": "Card name must be at least 2 characters",
+    "visitFee": "Fee per visit ({currency})",
+    "visitFeeHint": "What you receive from the card company when a student attends",
+    "feeInvalid": "Enter a valid amount",
+    "countScannedAbsent": "Count scanned cards even if the student is absent",
+    "countScannedAbsentHint": "Attendance shows a \"Card scanned\" option for absent students who left their card",
+    "countsScannedAbsent": "Scanned absences count",
+    "settlement": "Collection",
+    "settlementInstant": "Instant",
+    "settlementInstantHint": "Each visit is added to the cash register as income on the day it happens",
+    "settlementPeriodic": "Periodic",
+    "settlementPeriodicHint": "Visits build up as a receivable and become income once collected. Coming soon.",
+    "earnings": "Instructor pay",
+    "earningsVisit": "At the visit",
+    "earningsVisitHint": "Pay is calculated on the day of the visit",
+    "earningsCollection": "After collection",
+    "earningsCollectionHint": "Pay is calculated once the card company pays. Coming soon.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "created": "Card added",
+    "updated": "Card updated",
+    "deleted": "Card deleted",
+    "deleteTitle": "Delete the \"{name}\" card?",
+    "deleteDescription": "Past visits and cash register entries are kept.",
+    "deleteAria": "Delete {name}",
+    "empty": "No cards"
+  },
+  "bulkAttendance": {
+    "title": "Bulk attendance",
+    "description": "Take all lessons of a period on one screen. Everyone starts as present; just mark who was absent and which lessons were not held.",
+    "back": "Attendance",
+    "from": "From",
+    "to": "To",
+    "last7": "Last 7 days",
+    "last14": "Last 14 days",
+    "last30": "Last 30 days",
+    "emptyTitle": "No lessons to take attendance for in this period",
+    "emptyDescription": "Attendance was taken for every lesson, or there were no lessons on these dates. Try another period.",
+    "summary": "{present} present • {absent} absent",
+    "notHeld": "Not held",
+    "exceptionsHint": "Mark the absent students; everyone else counts as present.",
+    "lessonNotHeld": "Lesson not held",
+    "lessonWasHeld": "Lesson was held",
+    "present": "Present",
+    "absent": "Absent",
+    "creditsLeft": "{count, plural, one {# credit left} other {# credits left}}",
+    "creditsOwed": "{count, plural, one {owes # credit} other {owes # credits}}",
+    "noPackage": "No package for this class type",
+    "cardLine": "Card: {name} • {fee} / visit",
+    "takeCredit": "Absent, but take a credit",
+    "cardScanned": "Card scanned ({fee} is billed)",
+    "unpayable": "{count, plural, one {# student has no package or card, so no record is made} other {# students have no package or card, so no record is made}}",
+    "totals": "{lessons} lessons • {records} records • {absent} absent",
+    "save": "Save attendance",
+    "confirmTitle": "Save attendance for {lessons} lessons? ({records} records)",
+    "confirmDescription": "Credits are taken, card visits go to the cash register and instructor pay is calculated. You can undo a lesson later from its attendance page.",
+    "saved": "Attendance saved for {count} lessons",
+    "saveFailed": "Could not save attendance",
+    "failedTitle": "{count} lessons could not be saved"
   }
 }

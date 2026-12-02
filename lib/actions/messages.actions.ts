@@ -231,7 +231,7 @@ export async function getMessageRecipients(input: { audience: string; courseId?:
     const { data: students, error } = await admin
       .from('students')
       .select(
-        'id, first_name, last_name, phone, messages_opt_out, birth_date, student_packages(remaining_credits, expire_date, purchase_date, packages(name))'
+        'id, first_name, last_name, phone, messages_opt_out, birth_date, payment_card_id, student_packages(remaining_credits, expire_date, purchase_date, packages(name))'
       )
       .eq('organization_id', access.organizationId)
       .is('deleted_at', null)
@@ -262,6 +262,8 @@ export async function getMessageRecipients(input: { audience: string; courseId?:
           phone: normalizePhone(s.phone),
           rawPhone: s.phone,
           optOut: s.messages_opt_out,
+          // Pays per visit with a card: no credits to run out, so no payment reminders
+          paysWithCard: !!s.payment_card_id,
           credits,
           packageName: pkg?.packages?.name ?? null,
           expires,
@@ -269,7 +271,11 @@ export async function getMessageRecipients(input: { audience: string; courseId?:
         }
       })
       .filter((r) =>
-        audience === 'low_credits' ? r.credits <= 1 : audience === 'expiring' ? r.expiringSoon : true
+        audience === 'low_credits'
+          ? !r.paysWithCard && r.credits <= 1
+          : audience === 'expiring'
+            ? !r.paysWithCard && r.expiringSoon
+            : true
       )
 
     return { data: rows }
