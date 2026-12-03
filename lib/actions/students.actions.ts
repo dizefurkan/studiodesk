@@ -12,7 +12,7 @@ import type { Database } from "@/lib/types/database.types";
 import { sanitizeSearch } from '@/lib/utils/search'
 import { actionError } from '@/lib/i18n/actionError'
 import { todayInTimeZone } from '@/lib/i18n/dates'
-import { matchesCreditFilter, usableCredits, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
+import { matchesCreditFilter, matchesPaymentFilter, usableCredits, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
 
 type Student = Database["public"]["Tables"]["students"]["Row"];
 type StudentInsert = Database["public"]["Tables"]["students"]["Insert"];
@@ -61,6 +61,8 @@ export interface StudentListFilters {
   labelId?: string
   /** Students holding this package with credits left (or owed) on it */
   packageId?: string
+  /** Payment method: a card id, any card, or packages */
+  payment?: string
   /** On the selected class type when there is one, otherwise across all of them */
   credit?: CreditFilter
   /** Default: newest first */
@@ -75,7 +77,7 @@ export async function getStudentsWithStats(
   pageSize: number = 10,
   filters: StudentListFilters = {}
 ) {
-  const { danceTypeId, branchId, courseId, labelId, packageId, credit, sort, status = 'active' } = filters
+  const { danceTypeId, branchId, courseId, labelId, packageId, payment, credit, sort, status = 'active' } = filters
   const user = await getCurrentUser();
   if (!user) return { error: await actionError('notAuthenticated'), data: [], totalCount: 0 };
 
@@ -168,6 +170,7 @@ export async function getStudentsWithStats(
 
       for (const row of rows ?? []) {
         if (filteredStudentIds !== null && !(filteredStudentIds as Set<string>).has(row.id)) continue;
+        if (payment && !matchesPaymentFilter(row.payment_cards?.id, payment)) continue;
         const owned = row.student_packages ?? [];
         if (packageId && !owned.some((p) => p.package_id === packageId && usableCredits(p, today) !== 0)) continue;
         const counted = danceTypeId ? owned.filter((p) => p.packages?.dance_type_id === danceTypeId) : owned;
@@ -403,6 +406,13 @@ export async function getStudentFilterOptions() {
       name: p.dance_types?.name ? `${p.name} • ${p.dance_types.name}` : p.name,
     }));
 
+    const { data: cardsList } = await adminSupabase
+      .from("payment_cards")
+      .select("id, name")
+      .eq("organization_id", organization.id)
+      .is("deleted_at", null)
+      .order("name");
+
     // Get branches list
     const { data: branchesData } = await adminSupabase.from("branches")
       .select("id, name")
@@ -490,6 +500,7 @@ export async function getStudentFilterOptions() {
       branches,
       courses,
       packages,
+      cards: cardsList || [],
     };
   } catch (error) {
     console.error("Error fetching filter options:", error);
@@ -499,6 +510,7 @@ export async function getStudentFilterOptions() {
       branches: [],
       courses: [],
       packages: [],
+      cards: [],
     };
   }
 }

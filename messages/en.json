@@ -320,7 +320,12 @@
     },
     "sortCreditsAsc": "Sort by credits: fewest first",
     "sortCreditsDesc": "Sort by credits: most first",
-    "sortDefault": "Remove credit sorting"
+    "sortDefault": "Remove credit sorting",
+    "paymentFilter": {
+      "label": "Payment method",
+      "anyCard": "All cards",
+      "packages": "Packages"
+    }
   },
   "instructors": {
     "title": "Instructors",

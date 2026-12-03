@@ -8,8 +8,8 @@ import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { parseCreditFilter, parseCreditSort } from '@/lib/students/listOptions'
-
-const PAGE_SIZE = 10
+import { cookies } from 'next/headers'
+import { pageSizeCookie, parsePageSize } from '@/lib/table/pageSize'
 
 export default async function StudentsPage({
   searchParams,
@@ -30,18 +30,22 @@ export default async function StudentsPage({
   const branchId = str('branch')
   const labelId = str('label')
   const packageId = str('package')
+  const payment = str('payment')
   const credit = parseCreditFilter(params.credit)
   const sort = parseCreditSort(params.sort)
   const status: StudentStatusFilter =
     params.status === 'passive' || params.status === 'all' ? params.status : 'active'
 
+  const pageSize = parsePageSize((await cookies()).get(pageSizeCookie('students'))?.value)
+
   // Fetch students with backend pagination and filters
-  const result = await getStudentsWithStats(searchQuery, page, PAGE_SIZE, {
+  const result = await getStudentsWithStats(searchQuery, page, pageSize, {
     danceTypeId,
     branchId,
     courseId,
     labelId,
     packageId,
+    payment,
     credit,
     sort,
     status,
@@ -56,10 +60,11 @@ export default async function StudentsPage({
   const branches = filterOptions.branches || []
   const courses = filterOptions.courses || []
   const packages = filterOptions.packages || []
+  const cards = filterOptions.cards || []
   const labels = (await getLabels()).data
 
   // Check if any filters are active
-  const hasActiveFilters = searchQuery || credit || packageId || danceTypeId || courseId || branchId || labelId
+  const hasActiveFilters = searchQuery || credit || packageId || payment || danceTypeId || courseId || branchId || labelId
 
   // Any student at all (active or passive) shows the table; the empty state is for a new studio
   const hasRecords =
@@ -92,6 +97,8 @@ export default async function StudentsPage({
             searchQuery={searchQuery}
             packages={packages}
             packageId={packageId}
+            cards={cards}
+            payment={payment}
             credit={credit}
             sort={sort}
             danceTypeId={danceTypeId}
@@ -100,7 +107,7 @@ export default async function StudentsPage({
             filteredDanceTypeId={danceTypeId}
             currentPage={page}
             totalCount={totalCount}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             status={status}
             statusCounts={statusCounts}
           />

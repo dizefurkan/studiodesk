@@ -14,6 +14,16 @@ export const parseCreditFilter = (value: unknown): CreditFilter | undefined =>
 
 export const parseCreditSort = (value: unknown): CreditSort | undefined => CREDIT_SORTS.find((s) => s === value)
 
+/** Payment method filter: a card id, or one of these */
+export const PAYMENT_ANY_CARD = 'anyCard'
+export const PAYMENT_PACKAGES = 'packages'
+
+export function matchesPaymentFilter(cardId: string | undefined, filter: string): boolean {
+  if (filter === PAYMENT_ANY_CARD) return !!cardId
+  if (filter === PAYMENT_PACKAGES) return !cardId
+  return cardId === filter
+}
+
 type PackageCredits = { remaining_credits: number; expire_date: string | null }
 
 /** What is left to use: unexpired credits, or the debt (which does not expire) */

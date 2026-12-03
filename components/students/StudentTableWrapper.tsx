@@ -10,7 +10,8 @@ import { deleteStudent } from '@/lib/actions/students.actions'
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { StudentStatusFilter } from '@/lib/actions/students.actions'
-import { CREDIT_FILTERS, LOW_CREDITS, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
+import { savePageSize } from '@/lib/table/pageSize'
+import { CREDIT_FILTERS, LOW_CREDITS, PAYMENT_ANY_CARD, PAYMENT_PACKAGES, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
 
 interface StudentTableWrapperProps {
   students: Student[]
@@ -21,6 +22,8 @@ interface StudentTableWrapperProps {
   labelId?: string
   packages?: Array<{ id: string; name: string }>
   packageId?: string
+  cards?: Array<{ id: string; name: string }>
+  payment?: string
   credit?: CreditFilter
   sort?: CreditSort
   searchQuery?: string
@@ -44,6 +47,8 @@ export function StudentTableWrapper({
   labelId,
   packages = [],
   packageId,
+  cards = [],
+  payment,
   credit,
   sort,
   searchQuery,
@@ -66,6 +71,7 @@ export function StudentTableWrapper({
     course: courseId || '',
     label: labelId || '',
     package: packageId || '',
+    payment: payment || '',
     credit: credit || '',
   })
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -129,6 +135,13 @@ export function StudentTableWrapper({
 
   const handlePageChange = (newPage: number) => pushList({ page: newPage })
 
+  const handlePageSizeChange = (size: number) => {
+    savePageSize('students', size)
+    // Back to page 1; refresh because the URL may not change while the page size did
+    pushList({})
+    router.refresh()
+  }
+
   const handleFilterChange = (filterId: string, value: FilterValue) => {
     const next = { ...filterValues, [filterId]: typeof value === 'string' ? value : '' }
     setFilterValues(next)
@@ -147,6 +160,21 @@ export function StudentTableWrapper({
 
   // Define filters
   const filters: FilterConfig[] = [
+    // Only for studios that accept cards
+    ...(cards.length > 0
+      ? [
+          {
+            id: 'payment',
+            label: t('students.paymentFilter.label'),
+            type: 'select' as const,
+            options: [
+              ...cards.map((c) => ({ label: c.name, value: c.id })),
+              ...(cards.length > 1 ? [{ label: t('students.paymentFilter.anyCard'), value: PAYMENT_ANY_CARD }] : []),
+              { label: t('students.paymentFilter.packages'), value: PAYMENT_PACKAGES },
+            ],
+          },
+        ]
+      : []),
     {
       id: 'credit',
       label: t('students.creditFilter.label'),
@@ -237,6 +265,7 @@ export function StudentTableWrapper({
         totalItems={totalCount}
         pageSize={pageSize}
         onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
         emptyMessage={status === 'passive' ? t('studentStatus.noPassive') : t('students.noStudents')}
       />
 

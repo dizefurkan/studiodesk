@@ -320,7 +320,12 @@
     },
     "sortCreditsAsc": "Krediye göre sırala: azdan çoğa",
     "sortCreditsDesc": "Krediye göre sırala: çoktan aza",
-    "sortDefault": "Kredi sıralamasını kaldır"
+    "sortDefault": "Kredi sıralamasını kaldır",
+    "paymentFilter": {
+      "label": "Ödeme yöntemi",
+      "anyCard": "Tüm kartlar",
+      "packages": "Paket"
+    }
   },
   "instructors": {
     "title": "Eğitmenler",
