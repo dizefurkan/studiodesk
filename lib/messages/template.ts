@@ -3,7 +3,7 @@
  * Placeholders are stored as `{token}` and filled per student when sending.
  */
 
-export const MESSAGE_CATEGORIES = ['payment_reminder', 'event', 'announcement', 'birthday', 'class_invite', 'other'] as const
+export const MESSAGE_CATEGORIES = ['payment_reminder', 'event', 'announcement', 'birthday', 'class_invite', 'lead_followup', 'other'] as const
 export type MessageCategory = (typeof MESSAGE_CATEGORIES)[number]
 
 export const MESSAGE_CHANNELS = ['whatsapp', 'sms'] as const

@@ -20,6 +20,8 @@ import { StudentStatusButton } from '@/components/students/StudentStatusButton'
 import { StudentCoursesSection } from '@/components/students/StudentCoursesSection'
 import { StudentHistory, type AttendanceHistoryItem, type PackageHistoryItem } from '@/components/students/StudentHistory'
 import { ActivityTimelineWrapper } from '@/components/history/ActivityTimelineWrapper'
+import { StudentPaymentPromises } from '@/components/crm/StudentPaymentPromises'
+import { getCrmOptions, getStudentPaymentPromises } from '@/lib/actions/crm.actions'
 
 export default async function StudentDetailPage({
   params,
@@ -42,7 +44,7 @@ export default async function StudentDetailPage({
   const organization = await getOrganization()
   const currency = organization?.currency || 'TRY'
 
-  const [packagesResult, availablePackagesResult, attendanceResult, packageHistoryResult, entityHistory, labelsResult, studentLabels] =
+  const [packagesResult, availablePackagesResult, attendanceResult, packageHistoryResult, entityHistory, labelsResult, studentLabels, promisesResult, crmOptions] =
     await Promise.all([
       getStudentPackages(id),
       getPackages(),
@@ -51,6 +53,9 @@ export default async function StudentDetailPage({
       getEntityHistory('student', id, 20),
       getLabels(),
       getStudentLabelIds(id),
+      // Payment promises: empty for instructors (no CRM access)
+      getStudentPaymentPromises(id),
+      getCrmOptions(),
     ])
   const tb = await getTranslations('birthdays')
   const today = todayInTimeZone(organization?.timezone)
@@ -198,6 +203,15 @@ export default async function StudentDetailPage({
               <StudentPurchaseDialog studentId={id} packages={availablePackagesResult.data || []} currency={currency} />
             }
           />
+
+          {promisesResult.data && crmOptions.data && (
+            <StudentPaymentPromises
+              studentId={id}
+              studentName={`${student.first_name} ${student.last_name}`}
+              promises={promisesResult.data}
+              options={crmOptions.data}
+            />
+          )}
 
           <Card className="gap-0 p-0">
             <dl className="grid grid-cols-2 divide-x divide-border">

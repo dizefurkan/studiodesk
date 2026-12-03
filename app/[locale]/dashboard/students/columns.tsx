@@ -28,7 +28,7 @@ export interface Student {
   id: string
   first_name: string
   last_name: string
-  email: string
+  email: string | null
   phone?: string | null
   created_at: string
   is_active?: boolean
@@ -113,7 +113,7 @@ export function getStudentColumns({
       accessorKey: 'email',
       header: () => <ColumnHeader k="email" />,
       cell: ({ row }) => (
-        <span className="text-muted-foreground truncate">{row.original.email}</span>
+        <span className="text-muted-foreground truncate">{row.original.email ?? '—'}</span>
       ),
     })
   }

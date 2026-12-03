@@ -1,12 +1,13 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowRight, Cake, Check, ClipboardCheck, MessageCircle, UserPlus } from 'lucide-react'
+import { ArrowRight, Cake, CalendarClock, Check, ClipboardCheck, MessageCircle, UserPlus } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { getCurrentUserProfile } from '@/lib/auth/getCurrentUser'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getScheduleCourses, getSessionsInRange } from '@/lib/actions/schedule.actions'
 import { getHistoryLogs } from '@/lib/actions/history.actions'
-import { addDaysToDateString, formatDay, lastOccurrence, parseDateOnly, todayInTimeZone } from '@/lib/i18n/dates'
+import { addDaysToDateString, formatDay, lastOccurrence, parseDateOnly, startOfDayInTimeZone, todayInTimeZone } from '@/lib/i18n/dates'
+import { getDueLeadReminders } from '@/lib/actions/crm.actions'
 import { formatCurrency } from '@/lib/utils/format'
 import { daysUntilBirthday, nextBirthday, turningAge } from '@/lib/students/birthday'
 import { cn } from '@/lib/utils'
@@ -49,6 +50,7 @@ export default async function DashboardPage() {
     setup,
     recent,
     { data: withBirthdays },
+    { data: dueFollowUps },
   ] = await Promise.all([
     getCurrentUserProfile(),
     getScheduleCourses(),
@@ -84,7 +86,10 @@ export default async function DashboardPage() {
       .is('deleted_at', null)
       .eq('is_active', true)
       .not('birth_date', 'is', null),
+    // Lead follow-ups due today or earlier (empty for instructors)
+    getDueLeadReminders(startOfDayInTimeZone(addDaysToDateString(today, 1), organization.timezone)),
   ])
+  const startOfToday = startOfDayInTimeZone(today, organization.timezone)
 
   // Lessons today and attendance still to take this week
   const todayDow = todayDate.getDay()
@@ -272,6 +277,37 @@ export default async function DashboardPage() {
           )}
         </Card>
       </div>
+
+      {dueFollowUps.length > 0 && (
+        <Card className="gap-0 pb-0">
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2">
+              <CalendarClock className="size-4" /> {t('crm.home.title')}
+            </CardTitle>
+            <CardAction>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/dashboard/crm">
+                  {t('crm.home.seeAll')} <ArrowRight />
+                </Link>
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <div className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+            {dueFollowUps.slice(0, 9).map((r) => (
+              <div key={r.id} className="min-w-0 px-4 py-2.5">
+                <Link href={`/dashboard/crm/${r.leadId}`} className="block truncate text-sm font-medium hover:text-primary">
+                  {r.leadName}
+                </Link>
+                <p className="truncate text-xs text-muted-foreground">
+                  {r.dueAt < startOfToday && <span className="font-medium text-danger">{t('crm.home.overdue')} · </span>}
+                  {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: organization.timezone || undefined }).format(new Date(r.dueAt))}
+                  {r.note && <> · {r.note}</>}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {birthdays.length > 0 && (
         <Card className="gap-0 pb-0">

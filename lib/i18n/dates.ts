@@ -66,3 +66,29 @@ export function lastOccurrence(dayOfWeek: number, onOrBefore: string): string {
   const d = parseDateOnly(onOrBefore)
   return addDaysToDateString(onOrBefore, -((d.getDay() - dayOfWeek + 7) % 7))
 }
+
+/**
+ * The instant a calendar day ("YYYY-MM-DD") starts in an IANA time zone, as an ISO string.
+ * For server code that compares timestamps with the organization's day boundaries.
+ */
+export function startOfDayInTimeZone(value: string, timeZone?: string | null): string {
+  const utcMidnight = new Date(`${value.slice(0, 10)}T00:00:00Z`)
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timeZone || undefined,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(utcMidnight)
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+    const zoned = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'))
+    // zoned - utc = the zone's offset at that moment
+    return new Date(utcMidnight.getTime() - (zoned - utcMidnight.getTime())).toISOString()
+  } catch {
+    return utcMidnight.toISOString()
+  }
+}

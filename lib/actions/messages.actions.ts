@@ -22,6 +22,7 @@ const DEFAULT_TEMPLATES = [
   { key: 'announcement', category: 'announcement' },
   { key: 'birthday', category: 'birthday' },
   { key: 'classInvite', category: 'class_invite' },
+  { key: 'leadFollowup', category: 'lead_followup' },
 ] as const
 
 async function messageAccess() {

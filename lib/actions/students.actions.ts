@@ -706,7 +706,8 @@ async function resolvePaymentCardId(
 interface CreateStudentInput {
   firstName: string;
   lastName: string;
-  email: string;
+  /** Optional: empty = no e-mail */
+  email?: string | null;
   phone?: string;
   notes?: string;
   messagesOptOut?: boolean;
@@ -733,7 +734,7 @@ export async function createStudent(input: CreateStudentInput) {
         organization_id: organization.id,
         first_name: input.firstName,
         last_name: input.lastName,
-        email: input.email,
+        email: input.email?.trim() || null,
         phone: input.phone || null,
         notes: input.notes || null,
         messages_opt_out: input.messagesOptOut ?? false,
@@ -776,7 +777,7 @@ export async function createStudent(input: CreateStudentInput) {
 interface UpdateStudentInput {
   firstName?: string;
   lastName?: string;
-  email?: string;
+  email?: string | null;
   phone?: string | null;
   notes?: string | null;
   messagesOptOut?: boolean;
@@ -812,7 +813,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
     const updateData: StudentUpdate = {};
     if (input.firstName !== undefined) updateData.first_name = input.firstName;
     if (input.lastName !== undefined) updateData.last_name = input.lastName;
-    if (input.email !== undefined) updateData.email = input.email;
+    if (input.email !== undefined) updateData.email = input.email?.trim() || null;
     if (input.phone !== undefined) updateData.phone = input.phone;
     if (input.notes !== undefined) updateData.notes = input.notes;
     if (input.messagesOptOut !== undefined) updateData.messages_opt_out = input.messagesOptOut;

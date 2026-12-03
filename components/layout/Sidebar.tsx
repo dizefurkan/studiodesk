@@ -19,6 +19,7 @@ import {
   Package,
   Settings,
   UserCheck,
+  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -50,6 +51,7 @@ export function Sidebar() {
     { label: t('attendance'), icon: ClipboardCheck, href: '/dashboard/attendance' },
     { label: t('calendar'), icon: Calendar, href: '/dashboard/calendar' },
     { label: t('students'), icon: Users, href: '/dashboard/students' },
+    { label: t('crm'), icon: UserPlus, href: '/dashboard/crm' },
     { label: t('courses'), icon: BookOpen, href: '/dashboard/courses' },
     {
       label: t('instructors'),

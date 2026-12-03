@@ -1198,6 +1198,263 @@ export type Database = {
           },
         ]
       }
+      lead_activities: {
+        Row: {
+          body: string | null
+          created_at: string
+          created_by: string | null
+          data: Json | null
+          id: string
+          lead_id: string
+          organization_id: string
+          type: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          created_by?: string | null
+          data?: Json | null
+          id?: string
+          lead_id: string
+          organization_id: string
+          type: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          created_by?: string | null
+          data?: Json | null
+          id?: string
+          lead_id?: string
+          organization_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_activities_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_group_members: {
+        Row: {
+          created_at: string
+          group_id: string
+          lead_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          lead_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          lead_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "lead_group_members_group_id_fkey"; columns: ["group_id"]; isOneToOne: false; referencedRelation: "lead_groups"; referencedColumns: ["id"] },
+          { foreignKeyName: "lead_group_members_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
+        ]
+      }
+      lead_groups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "lead_groups_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+        ]
+      }
+      lead_reminders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          due_at: string
+          id: string
+          lead_id: string
+          note: string | null
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_at: string
+          id?: string
+          lead_id: string
+          note?: string | null
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_at?: string
+          id?: string
+          lead_id?: string
+          note?: string | null
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_reminders_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_reminders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          branch_id: string | null
+          converted_at: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          email: string | null
+          first_name: string
+          id: string
+          instagram: string | null
+          interested_course_id: string | null
+          interested_dance_type_id: string | null
+          last_contact_at: string | null
+          last_name: string | null
+          lost_reason: string | null
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          phone_key: string | null
+          referred_by_student_id: string | null
+          source: string
+          source_detail: string | null
+          status: string
+          status_changed_at: string
+          student_id: string | null
+          trial_attended: boolean | null
+          trial_course_id: string | null
+          trial_date: string | null
+          updated_at: string
+        }
+        Insert: {
+          branch_id?: string | null
+          converted_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          email?: string | null
+          first_name: string
+          id?: string
+          instagram?: string | null
+          interested_course_id?: string | null
+          interested_dance_type_id?: string | null
+          last_contact_at?: string | null
+          last_name?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          phone_key?: never
+          referred_by_student_id?: string | null
+          source?: string
+          source_detail?: string | null
+          status?: string
+          status_changed_at?: string
+          student_id?: string | null
+          trial_attended?: boolean | null
+          trial_course_id?: string | null
+          trial_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string | null
+          converted_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          email?: string | null
+          first_name?: string
+          id?: string
+          instagram?: string | null
+          interested_course_id?: string | null
+          interested_dance_type_id?: string | null
+          last_contact_at?: string | null
+          last_name?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          phone_key?: never
+          referred_by_student_id?: string | null
+          source?: string
+          source_detail?: string | null
+          status?: string
+          status_changed_at?: string
+          student_id?: string | null
+          trial_attended?: boolean | null
+          trial_course_id?: string | null
+          trial_date?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "leads_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_deleted_by_fkey"; columns: ["deleted_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_interested_course_id_fkey"; columns: ["interested_course_id"]; isOneToOne: false; referencedRelation: "courses"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_interested_dance_type_id_fkey"; columns: ["interested_dance_type_id"]; isOneToOne: false; referencedRelation: "dance_types"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_referred_by_student_id_fkey"; columns: ["referred_by_student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_trial_course_id_fkey"; columns: ["trial_course_id"]; isOneToOne: false; referencedRelation: "courses"; referencedColumns: ["id"] },
+        ]
+      }
       message_logs: {
         Row: {
           body: string
@@ -1205,6 +1462,7 @@ export type Database = {
           created_at: string
           error: string | null
           id: string
+          lead_id: string | null
           organization_id: string
           provider: string | null
           provider_message_id: string | null
@@ -1221,6 +1479,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           id?: string
+          lead_id?: string | null
           organization_id: string
           provider?: string | null
           provider_message_id?: string | null
@@ -1237,6 +1496,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           id?: string
+          lead_id?: string | null
           organization_id?: string
           provider?: string | null
           provider_message_id?: string | null
@@ -1248,6 +1508,7 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          { foreignKeyName: "message_logs_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
           {
             foreignKeyName: "message_logs_organization_id_fkey"
             columns: ["organization_id"]
@@ -1556,6 +1817,67 @@ export type Database = {
           },
         ]
       }
+      payment_promises: {
+        Row: {
+          amount: number | null
+          branch_id: string | null
+          created_at: string
+          created_by: string | null
+          due_date: string
+          id: string
+          lead_id: string | null
+          note: string | null
+          organization_id: string
+          package_id: string | null
+          paid_at: string | null
+          status: string
+          student_id: string | null
+          student_package_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          due_date: string
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          organization_id: string
+          package_id?: string | null
+          paid_at?: string | null
+          status?: string
+          student_id?: string | null
+          student_package_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          due_date?: string
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          organization_id?: string
+          package_id?: string | null
+          paid_at?: string | null
+          status?: string
+          student_id?: string | null
+          student_package_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "payment_promises_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_promises_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_promises_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_promises_package_id_fkey"; columns: ["package_id"]; isOneToOne: false; referencedRelation: "packages"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_promises_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] },
+          { foreignKeyName: "payment_promises_student_package_id_fkey"; columns: ["student_package_id"]; isOneToOne: false; referencedRelation: "student_packages"; referencedColumns: ["id"] },
+        ]
+      }
       platform_admins: {
         Row: {
           created_at: string
@@ -1721,7 +2043,7 @@ export type Database = {
           deleted_at: string | null
           deleted_by: string | null
           deleted_reason: string | null
-          email: string
+          email: string | null
           first_name: string
           id: string
           is_active: boolean
@@ -1732,6 +2054,7 @@ export type Database = {
           organization_id: string
           payment_card_id: string | null
           phone: string | null
+          phone_key: string | null
           status_changed_at: string | null
           updated_at: string
         }
@@ -1740,7 +2063,7 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_reason?: string | null
-          email: string
+          email?: string | null
           first_name: string
           id?: string
           is_active?: boolean
@@ -1751,6 +2074,7 @@ export type Database = {
           organization_id: string
           payment_card_id?: string | null
           phone?: string | null
+          phone_key?: never
           status_changed_at?: string | null
           updated_at?: string
         }
@@ -1759,7 +2083,7 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_reason?: string | null
-          email?: string
+          email?: string | null
           first_name?: string
           id?: string
           is_active?: boolean
@@ -1770,6 +2094,7 @@ export type Database = {
           organization_id?: string
           payment_card_id?: string | null
           phone?: string | null
+          phone_key?: never
           status_changed_at?: string | null
           updated_at?: string
         }

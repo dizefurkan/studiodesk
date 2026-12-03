@@ -31,7 +31,7 @@ interface Student {
   id: string
   first_name: string
   last_name: string
-  email: string
+  email: string | null
   phone?: string | null
   payment_cards?: { id: string; name: string } | null
   student_packages?: Array<{
@@ -116,7 +116,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
         (s) =>
           s.first_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           s.last_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          s.email.toLowerCase().includes(searchQuery.toLowerCase()),
+          (s.email ?? '').toLowerCase().includes(searchQuery.toLowerCase()),
       )
     }
 
@@ -274,7 +274,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
                       <TableCell className="font-medium">
                         {student.first_name} {student.last_name}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{student.email}</TableCell>
+                      <TableCell className="text-muted-foreground">{student.email ?? '—'}</TableCell>
                       <TableCell>
                         {student.payment_cards ? (
                           <Badge variant="secondary">{student.payment_cards.name}</Badge>

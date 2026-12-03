@@ -33,7 +33,8 @@ function createStudentSchema(t: ReturnType<typeof useTranslations>) {
   return z.object({
     firstName: z.string().min(2, t('validation.firstNameMinLength')),
     lastName: z.string().min(2, t('validation.lastNameMinLength')),
-    email: z.string().email(t('validation.invalidEmail')),
+    // Optional: students who came from Instagram / WhatsApp often have none
+    email: z.union([z.literal(''), z.string().trim().email(t('validation.invalidEmail'))]),
     phone: z.string().optional(),
     notes: z.string().optional(),
     messagesOptOut: z.boolean(),
@@ -82,7 +83,7 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
         ? await updateStudent(student.id, {
             firstName: data.firstName,
             lastName: data.lastName,
-            email: data.email,
+            email: data.email || null,
             phone: data.phone || null,
             notes: data.notes || null,
             messagesOptOut: data.messagesOptOut,
@@ -92,7 +93,7 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
         : await createStudent({
             firstName: data.firstName,
             lastName: data.lastName,
-            email: data.email,
+            email: data.email || null,
             phone: data.phone,
             notes: data.notes,
             messagesOptOut: data.messagesOptOut,
@@ -165,7 +166,7 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('auth.email')}</FormLabel>
+                  <FormLabel>{tf('emailOptional')}</FormLabel>
                   <FormControl>
                     <Input placeholder={tf('emailPlaceholder')} type="email" disabled={isLoading} {...field} />
                   </FormControl>
