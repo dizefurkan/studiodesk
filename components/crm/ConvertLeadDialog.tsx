@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useRouter } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -42,15 +42,15 @@ export function ConvertLeadDialog({
 }) {
   const t = useTranslations('crm.convertDialog')
   return (
-    <Dialog open={!!target} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={!!target} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {target && <ConvertForm target={target} options={options} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -233,14 +233,14 @@ function ConvertForm({ target, options, onClose }: { target: ConvertTarget; opti
           </Select>
         </Field>
       </FieldGroup>
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={pending}>
           {t('cancel')}
         </Button>
         <Button onClick={submit} disabled={pending}>
           {pending && <Spinner />} {t('confirm')}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

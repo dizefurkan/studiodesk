@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -41,15 +41,15 @@ export function CollectPromiseDialog({
 }) {
   const t = useTranslations('crm.collectDialog')
   return (
-    <Dialog open={!!promise} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('title', { name: promise?.name ?? '' })}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={!!promise} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('title', { name: promise?.name ?? '' })}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {promise && <CollectForm promise={promise} options={options} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -130,14 +130,14 @@ function CollectForm({ promise, options, onClose }: { promise: CollectTarget; op
           </Field>
         )}
       </FieldGroup>
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={pending}>
           {t('cancel')}
         </Button>
         <Button onClick={submit} disabled={pending}>
           {pending && <Spinner />} {t('confirm')}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

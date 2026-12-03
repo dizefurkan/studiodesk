@@ -28,6 +28,11 @@ import { GroupsManagerDialog } from './GroupsManagerDialog'
 import { ImportLeadsDialog } from './ImportLeadsDialog'
 import { PerformancePanel } from './PerformancePanel'
 import { LeadsBoard } from './LeadsBoard'
+import { LeadActionSheet } from './LeadActionSheet'
+import { LeadCard } from './LeadCard'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { SlidersHorizontal } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -105,6 +110,17 @@ export function CrmClient({
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null)
   const [convertTarget, setConvertTarget] = useState<ConvertTarget | null>(null)
   const [collectTarget, setCollectTarget] = useState<CollectTarget | null>(null)
+  const [menuLead, setMenuLead] = useState<CrmLead | null>(null)
+  const convertFor = (l: CrmLead) =>
+    setConvertTarget({
+      id: l.id,
+      firstName: l.firstName,
+      lastName: l.lastName,
+      email: l.email,
+      phone: l.phone,
+      branchId: l.branchId,
+      courseId: l.courseId,
+    })
   const statusChanger = useLeadStatusChanger()
 
   // Summary numbers
@@ -145,13 +161,33 @@ export function CrmClient({
     </Button>
   )
   const headerActions = (
-    <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => setGroupsOpen(true)}>
-        <Users /> {t('groups.manage')}
-      </Button>
-      {importButton}
-      {addButton}
-    </div>
+    <>
+      <div className="hidden flex-wrap gap-2 md:flex">
+        <Button variant="outline" onClick={() => setGroupsOpen(true)}>
+          <Users /> {t('groups.manage')}
+        </Button>
+        {importButton}
+        {addButton}
+      </div>
+      {/* Phone: the extra actions in a menu, "add" as the floating button */}
+      <div className="absolute top-0 right-0 md:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label={t('mobile.more')}>
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setGroupsOpen(true)}>
+              <Users /> {t('groups.manage')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+              <Upload /> {t('import.open')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </>
   )
 
   const summary: { key: string; label: string; value: string; hint?: string; icon: typeof AlarmClock; tone?: string; tab: Tab }[] = [
@@ -177,8 +213,18 @@ export function CrmClient({
   ]
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="relative space-y-4 pb-20 md:space-y-6 md:pb-0">
       <PageHeader title={t('title')} description={t('description')} action={leads.length > 0 ? headerActions : undefined} />
+      {leads.length > 0 && (
+        <Button
+          onClick={() => setAddOpen(true)}
+          size="icon"
+          className="fixed right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:hidden"
+          aria-label={t('addLead')}
+        >
+          <Plus className="size-6" />
+        </Button>
+      )}
 
       {leads.length === 0 ? (
         <EmptyState
@@ -193,11 +239,11 @@ export function CrmClient({
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
             {summary.map((s) => (
-              <button key={s.key} type="button" onClick={() => setTab(s.tab)} className="text-left">
-                <Card className="gap-1 py-4 transition-colors hover:bg-muted/50">
-                  <CardHeader className="px-4">
+              <button key={s.key} type="button" onClick={() => setTab(s.tab)} className="min-w-[9.5rem] shrink-0 text-left sm:min-w-0">
+                <Card className="h-full gap-1 py-3 transition-colors hover:bg-muted/50 sm:py-4">
+                  <CardHeader className="px-3 sm:px-4">
                     <CardDescription className="flex items-center gap-1.5">
                       <s.icon className="size-4" /> {s.label}
                     </CardDescription>
@@ -210,7 +256,7 @@ export function CrmClient({
           </div>
 
           <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-            <TabsList>
+            <TabsList className="w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-fit">
               <TabsTrigger value="leads">{t('tabs.leads')}</TabsTrigger>
               <TabsTrigger value="followUps">
                 {t('tabs.followUps')}
@@ -232,18 +278,9 @@ export function CrmClient({
                 leads={leads}
                 options={overview.options}
                 onMessage={(l) => setMessageTarget(messageFor(l))}
-                onConvert={(l) =>
-                  setConvertTarget({
-                    id: l.id,
-                    firstName: l.firstName,
-                    lastName: l.lastName,
-                    email: l.email,
-                    phone: l.phone,
-                    branchId: l.branchId,
-                    courseId: l.courseId,
-                  })
-                }
+                onConvert={convertFor}
                 onStatus={statusChanger.change}
+                onMenu={setMenuLead}
               />
             </TabsContent>
 
@@ -300,6 +337,13 @@ export function CrmClient({
       />
       <ConvertLeadDialog target={convertTarget} onOpenChange={(o) => !o && setConvertTarget(null)} options={options} />
       <CollectPromiseDialog promise={collectTarget} onOpenChange={(o) => !o && setCollectTarget(null)} options={options} />
+      <LeadActionSheet
+        lead={menuLead}
+        onOpenChange={(o) => !o && setMenuLead(null)}
+        onMessage={(l) => setMessageTarget(messageFor(l))}
+        onConvert={convertFor}
+        onStatus={statusChanger.change}
+      />
       {statusChanger.dialog}
     </div>
   )
@@ -315,13 +359,17 @@ function LeadsTable({
   onMessage,
   onConvert,
   onStatus,
+  onMenu,
 }: {
   leads: CrmLead[]
   options: CrmOverview['options']
   onMessage: (lead: CrmLead) => void
   onConvert: (lead: CrmLead) => void
   onStatus: (leadIds: string | string[], status: LeadStatus) => void
+  onMenu: (lead: CrmLead) => void
 }) {
+  const mobile = useIsMobile()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const t = useTranslations('crm')
   const ts = useTranslations('crm.source')
   const dateLocale = useDateFnsLocale()
@@ -537,55 +585,17 @@ function LeadsTable({
   const statusChips: StatusFilter[] = ['open', ...LEAD_STATUSES, 'all']
   const coursesForBranch = options.courses.filter((c) => branch === ALL || c.branchId === branch)
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
-        {view === 'list' ? (
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          value={status}
-          onValueChange={(v) => v && setStatus(v as StatusFilter)}
-          className="flex-wrap justify-start"
-        >
-          {statusChips.map((s) => (
-            <ToggleGroupItem key={s} value={s} className="gap-1.5 px-3">
-              {s === 'open' || s === 'all' ? t(`statusFilter.${s}`) : t(`status.${s}`)}
-              <span className="text-xs text-muted-foreground tabular-nums">{counts[s] ?? 0}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('view.boardHint')}</p>
-        )}
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          value={view}
-          onValueChange={(v) => v && setView(v as View)}
-          aria-label={t('view.label')}
-        >
-          <ToggleGroupItem value="list" className="gap-1.5 px-3" aria-label={t('view.list')}>
-            <List /> {t('view.list')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="board" className="gap-1.5 px-3" aria-label={t('view.board')}>
-            <Columns3 /> {t('view.board')}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('filters.searchPlaceholder')}
-          aria-label={t('filters.searchPlaceholder')}
-          className="sm:max-w-xs"
-        />
+  const activeFilters = [source, branch, course, group].filter((v) => v !== ALL).length
+  const clearFilters = () => {
+    setSource(ALL)
+    setBranch(ALL)
+    setCourse(ALL)
+    setGroup(ALL)
+  }
+  const filterSelects = (
+    <>
         <Select value={source} onValueChange={setSource}>
-          <SelectTrigger className="sm:w-44" aria-label={t('filters.source')}>
+          <SelectTrigger className="w-full md:w-44" aria-label={t('filters.source')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -605,7 +615,7 @@ function LeadsTable({
               setCourse(ALL)
             }}
           >
-            <SelectTrigger className="sm:w-44" aria-label={t('filters.branch')}>
+            <SelectTrigger className="w-full md:w-44" aria-label={t('filters.branch')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -620,7 +630,7 @@ function LeadsTable({
         )}
         {coursesForBranch.length > 0 && (
           <Select value={course} onValueChange={setCourse}>
-            <SelectTrigger className="sm:w-52" aria-label={t('filters.course')}>
+            <SelectTrigger className="w-full md:w-52" aria-label={t('filters.course')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -635,7 +645,7 @@ function LeadsTable({
         )}
         {options.groups.length > 0 && (
           <Select value={group} onValueChange={setGroup}>
-            <SelectTrigger className="sm:w-48" aria-label={t('filters.group')}>
+            <SelectTrigger className="w-full md:w-48" aria-label={t('filters.group')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -648,9 +658,92 @@ function LeadsTable({
             </SelectContent>
           </Select>
         )}
+    </>
+  )
+
+  return (
+    <div className="space-y-3">
+      {/* Search, filters (a sheet on phones) and the list / board switch */}
+      <div className="flex flex-wrap items-start gap-2">
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('filters.searchPlaceholder')}
+          aria-label={t('filters.searchPlaceholder')}
+          className="min-w-0 flex-1 md:max-w-xs md:flex-none"
+        />
+        {mobile ? (
+          <Button variant="outline" size="icon" className="relative shrink-0" onClick={() => setFiltersOpen(true)} aria-label={t('filters.open')}>
+            <SlidersHorizontal />
+            {activeFilters > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-highlight text-[10px] font-semibold text-highlight-foreground">
+                {activeFilters}
+              </span>
+            )}
+          </Button>
+        ) : (
+          filterSelects
+        )}
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={view}
+          onValueChange={(v) => v && setView(v as View)}
+          aria-label={t('view.label')}
+          className="shrink-0 md:ml-auto"
+        >
+          <ToggleGroupItem value="list" className="gap-1.5 px-3" aria-label={t('view.list')}>
+            <List /> <span className="hidden sm:inline">{t('view.list')}</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="board" className="gap-1.5 px-3" aria-label={t('view.board')}>
+            <Columns3 /> <span className="hidden sm:inline">{t('view.board')}</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
-      {view === 'list' && selectedVisible.length > 0 && (
+      {view === 'list' ? (
+        <div className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            value={status}
+            onValueChange={(v) => v && setStatus(v as StatusFilter)}
+            className="w-max flex-nowrap justify-start md:w-auto md:flex-wrap"
+          >
+            {statusChips.map((s) => (
+              <ToggleGroupItem key={s} value={s} className="gap-1.5 px-3 whitespace-nowrap">
+                {s === 'open' || s === 'all' ? t(`statusFilter.${s}`) : t(`status.${s}`)}
+                <span className="text-xs text-muted-foreground tabular-nums">{counts[s] ?? 0}</span>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      ) : (
+        !mobile && <p className="text-sm text-muted-foreground">{t('view.boardHint')}</p>
+      )}
+
+      {mobile && (
+        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <SheetContent side="bottom" className="gap-4 rounded-t-2xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div aria-hidden className="mx-auto mt-1 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+            <SheetHeader className="p-0 pr-8 text-left">
+              <SheetTitle>{t('filters.title')}</SheetTitle>
+            </SheetHeader>
+            <div className="grid gap-3">{filterSelects}</div>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={clearFilters} disabled={activeFilters === 0}>
+                {t('filters.clear')}
+              </Button>
+              <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
+                {t('filters.show', { count: view === 'list' ? filtered.length : matching.length })}
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {view === 'list' && !mobile && selectedVisible.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm">
           <span className="font-medium">{t('bulk.selected', { count: selectedVisible.length })}</span>
           <DropdownMenu>
@@ -711,7 +804,21 @@ function LeadsTable({
       )}
 
       {view === 'board' ? (
-        <LeadsBoard leads={matching} onStatus={(id, s) => onStatus(id, s)} onConvert={onConvert} />
+        <LeadsBoard
+          leads={matching}
+          onStatus={(id, s) => onStatus(id, s)}
+          onConvert={onConvert}
+          onMessage={onMessage}
+          onMenu={onMenu}
+        />
+      ) : mobile ? (
+        <div className="space-y-2">
+          {filtered.length === 0 ? (
+            <p className="rounded-xl border py-10 text-center text-sm text-muted-foreground">{t('filters.noMatch')}</p>
+          ) : (
+            filtered.map((l) => <LeadCard key={l.id} lead={l} onMessage={onMessage} onMenu={onMenu} />)
+          )}
+        </div>
       ) : (
         <SelectionContext.Provider value={selection}>
           <DataTable<CrmLead, unknown>
@@ -818,7 +925,7 @@ function FollowUps({ reminders, onMessage }: { reminders: CrmOverview['reminders
             </h3>
             <ItemGroup className="gap-2">
               {g.items.map((r) => (
-                <Item key={r.id} variant="outline" size="sm">
+                <Item key={r.id} variant="outline" size="sm" className="flex-wrap">
                   <ItemContent>
                     <ItemTitle>
                       <Link href={`/dashboard/crm/${r.leadId}`} className="hover:underline">
@@ -831,7 +938,7 @@ function FollowUps({ reminders, onMessage }: { reminders: CrmOverview['reminders
                       {r.note && <> · {r.note}</>}
                     </ItemDescription>
                   </ItemContent>
-                  <ItemActions>
+                  <ItemActions className="w-full justify-end sm:w-auto">
                     {r.phone && (
                       <>
                         <Button size="icon" variant="ghost" asChild aria-label={t('call')}>
@@ -881,6 +988,7 @@ function PromisesTable({
   const { run } = useServerAction()
   const locale = useLocale()
   const total = promises.reduce((sum, p) => sum + Number(p.amount ?? 0), 0)
+  const mobile = useIsMobile()
 
   const cancel = async (p: CrmPromise) => {
     if (!(await confirm({ title: t('cancelTitle', { name: p.name }), description: t('cancelDescription'), destructive: true }))) return
@@ -967,6 +1075,38 @@ function PromisesTable({
       <p className="text-sm text-muted-foreground">
         {t('total')}: <span className="font-semibold text-foreground tabular-nums">{formatCurrency(total, currency)}</span>
       </p>
+      {mobile ? (
+        <div className="space-y-2">
+          {promises.map((p) => {
+            const late = p.dueDate < todayStr
+            const [y, m, d] = p.dueDate.split('-').map(Number)
+            return (
+              <article key={p.id} className="rounded-xl border bg-card p-3 shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={p.leadId ? `/dashboard/crm/${p.leadId}` : `/dashboard/students/${p.studentId}`} className="min-w-0 font-medium">
+                    <span className="block truncate">{p.name}</span>
+                  </Link>
+                  <span className="shrink-0 font-semibold tabular-nums">
+                    {p.amount != null ? formatCurrency(Number(p.amount), currency) : '—'}
+                  </span>
+                </div>
+                <p className={cn('mt-0.5 text-xs tabular-nums', late ? 'font-medium text-danger' : 'text-muted-foreground')}>
+                  {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d))}
+                  {late && <> · {t('overdue')}</>} · {p.packageName ?? t('noPackage')} · {p.studentId ? t('studentBadge') : t('leadBadge')}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" className="flex-1" onClick={() => onCollect(p)}>
+                    {t('collect')}
+                  </Button>
+                  <Button size="sm" variant="outline" className="text-destructive" onClick={() => cancel(p)}>
+                    {t('cancel')}
+                  </Button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      ) : (
       <DataTable<CrmPromise, unknown>
         columns={columns}
         data={promises}
@@ -975,6 +1115,7 @@ function PromisesTable({
         enableFilters={false}
         emptyMessage={t('emptyTitle')}
       />
+      )}
     </div>
   )
 }

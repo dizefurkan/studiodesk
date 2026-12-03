@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
@@ -38,15 +38,15 @@ export function ReminderDialog({
 }) {
   const t = useTranslations('crm.reminderDialog')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {open && <ReminderForm leadId={leadId} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -94,14 +94,14 @@ function ReminderForm({ leadId, onClose }: { leadId: string; onClose: () => void
           <Input id="reminder-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('notePlaceholder')} />
         </Field>
       </FieldGroup>
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={pending}>
           {t('cancel')}
         </Button>
         <Button onClick={submit} disabled={pending}>
           {pending && <Spinner />} {t('save')}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

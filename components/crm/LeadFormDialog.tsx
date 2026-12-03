@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { Link, useRouter } from '@/i18n/navigation'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -47,15 +47,15 @@ export function LeadFormDialog({
 }) {
   const t = useTranslations('crm.form')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{lead ? t('titleEdit') : t('titleAdd')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{lead ? t('titleEdit') : t('titleAdd')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {open && <LeadForm options={options} lead={lead} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -368,7 +368,7 @@ function LeadForm({ options, lead, onClose }: { options: CrmOptions; lead?: Lead
         </Alert>
       )}
 
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={pending}>
           {t('cancel')}
         </Button>
@@ -381,7 +381,7 @@ function LeadForm({ options, lead, onClose }: { options: CrmOptions; lead?: Lead
             {pending && <Spinner />} {t('save')}
           </Button>
         )}
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

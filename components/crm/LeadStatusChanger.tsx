@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useRouter } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
@@ -69,12 +69,12 @@ function LostReasonDialog({
 }) {
   const t = useTranslations('crm.lostDialog')
   return (
-    <Dialog open={!!leadIds} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{leadIds && leadIds.length > 1 ? t('titleMany', { count: leadIds.length }) : t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={!!leadIds} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{leadIds && leadIds.length > 1 ? t('titleMany', { count: leadIds.length }) : t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {leadIds && (
           <LostReasonForm
             leadIds={leadIds}
@@ -84,8 +84,8 @@ function LostReasonDialog({
             onDone={onDone}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -139,14 +139,14 @@ function LostReasonForm({ leadIds, onClose, onDone }: { leadIds: string[]; onClo
           <Textarea id="lost-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </FieldGroup>
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={pending}>
           {t('cancel')}
         </Button>
         <Button onClick={submit} disabled={pending}>
           {pending && <Spinner />} {t('save')}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

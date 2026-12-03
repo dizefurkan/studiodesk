@@ -138,7 +138,7 @@ export function LeadDetailClient({
   )
 
   const actions = (
-    <>
+    <div className="hidden md:contents">
       {lead.phone && (
         <>
           <Button variant="outline" asChild>
@@ -177,11 +177,76 @@ export function LeadDetailClient({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </>
+    </div>
+  )
+
+  const focusComposer = () => {
+    const box = document.getElementById('lead-composer-body') as HTMLTextAreaElement | null
+    box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    box?.focus({ preventScroll: true })
+  }
+
+  // Phone: the actions sit in a bar above the home indicator, one thumb away
+  const mobileBar = (
+    <nav
+      aria-label={t('detail.more')}
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t bg-background/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+    >
+      <Button variant="ghost" className="h-auto flex-col gap-0.5 py-1.5 text-xs" asChild={!!lead.phone} disabled={!lead.phone}>
+        {lead.phone ? (
+          <a href={`tel:${lead.phone}`}>
+            <Phone /> {t('row.call')}
+          </a>
+        ) : (
+          <span>
+            <Phone /> {t('row.call')}
+          </span>
+        )}
+      </Button>
+      <Button variant="ghost" className="h-auto flex-col gap-0.5 py-1.5 text-xs" disabled={!lead.phone} onClick={() => setMessageOpen(true)}>
+        <MessageCircle /> {t('row.whatsapp')}
+      </Button>
+      <Button variant="ghost" className="h-auto flex-col gap-0.5 py-1.5 text-xs" onClick={focusComposer}>
+        <NotebookPen /> {t('mobile.log')}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="h-auto flex-col gap-0.5 py-1.5 text-xs">
+            <MoreHorizontal /> {t('mobile.more')}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" side="top" className="w-56">
+          {!isStudent && (
+            <DropdownMenuItem onSelect={() => convert(null)}>
+              <UserCheck /> {t('detail.convert')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setReminderOpen(true)}>
+            <CalendarClock /> {t('detail.addReminder')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setPromiseDialog({ open: true })}>
+            <Wallet /> {t('detail.promisesTitle')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+            <Edit2 /> {t('detail.edit')}
+          </DropdownMenuItem>
+          {!isStudent && (
+            <DropdownMenuItem onSelect={() => setMergeOpen(true)}>
+              <GitMerge /> {t('detail.merge')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={remove}>
+            <Trash2 /> {t('detail.delete')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </nav>
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24 md:pb-0">
+      {mobileBar}
       <DetailHeader backHref="/dashboard/crm" backLabel={t('detail.back')} title={name} meta={meta} actions={actions} />
 
       {lead.student && (
@@ -202,20 +267,22 @@ export function LeadDetailClient({
                 <CardTitle>{t('detail.statusTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
+                <div className="-mx-6 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
                 <ToggleGroup
                   type="single"
                   variant="outline"
                   size="sm"
                   value={lead.status}
                   onValueChange={(v) => v && v !== lead.status && statusChanger.change(lead.id, v as LeadStatus)}
-                  className="flex-wrap justify-start"
+                  className="w-max flex-nowrap justify-start md:w-auto md:flex-wrap"
                 >
                   {LEAD_STATUSES.filter((s) => s !== 'won').map((s) => (
-                    <ToggleGroupItem key={s} value={s} className="px-3">
+                    <ToggleGroupItem key={s} value={s} className="px-3 whitespace-nowrap">
                       {t(`status.${s}`)}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
+                </div>
                 {lead.status === 'lost' && lead.lostReason && (
                   <p className="text-sm text-muted-foreground">
                     {t('detail.lostBecause', { reason: tl(lead.lostReason as Parameters<typeof tl>[0]) })}
@@ -393,6 +460,7 @@ function ActivityComposer({ leadId }: { leadId: string }) {
           })}
         </ToggleGroup>
         <Textarea
+          id="lead-composer-body"
           rows={3}
           value={body}
           onChange={(e) => setBody(e.target.value)}

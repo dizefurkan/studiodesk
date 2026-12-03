@@ -8,7 +8,7 @@ import { useRouter } from '@/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
@@ -35,15 +35,15 @@ export function ImportLeadsDialog({
 }) {
   const t = useTranslations('crm.import')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {open && <ImportFlow options={options} onClose={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -121,14 +121,14 @@ function ImportFlow({ options, onClose }: { options: CrmOptions; onClose: () => 
             <FieldDescription>{t('pasteHint')}</FieldDescription>
           </Field>
         </FieldGroup>
-        <DialogFooter>
+        <ResponsiveDialogFooter>
           <Button variant="outline" onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button onClick={preview} disabled={busy || !text.trim()}>
             {busy && <Spinner />} {t('preview')}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </>
     )
   }
@@ -254,14 +254,14 @@ function ImportFlow({ options, onClose }: { options: CrmOptions; onClose: () => 
         </Table>
       </div>
 
-      <DialogFooter className="sm:justify-between">
+      <ResponsiveDialogFooter className="sm:justify-between">
         <Button variant="ghost" onClick={() => setRows(null)} disabled={busy}>
           <ArrowLeft /> {t('back')}
         </Button>
         <Button onClick={submit} disabled={busy || chosen.length === 0}>
           {busy ? <Spinner /> : <Upload />} {t('importCount', { count: chosen.length })}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

@@ -6,7 +6,7 @@ import { MessageCircle, MessageSquareText } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRouter } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/components/common/ResponsiveDialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -39,17 +39,17 @@ export function LeadMessageDialog({
 }) {
   const t = useTranslations('crm.messageDialog')
   return (
-    <Dialog open={!!target} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('title', { name: target?.firstName ?? '' })}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open={!!target} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{t('title', { name: target?.firstName ?? '' })}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {target && (
           <MessageForm target={target} templates={templates} studioName={studioName} onClose={() => onOpenChange(false)} />
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -129,14 +129,14 @@ function MessageForm({
           <Textarea id="lead-msg-body" rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
         </Field>
       </FieldGroup>
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button variant="outline" onClick={() => open('sms')} disabled={!body.trim()}>
           <MessageSquareText /> {t('sms')}
         </Button>
         <Button onClick={() => open('whatsapp')} disabled={!body.trim()}>
           <MessageCircle /> {t('whatsapp')}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </>
   )
 }

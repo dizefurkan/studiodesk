@@ -3073,7 +3073,11 @@
       "allCourses": "All classes",
       "noMatch": "No leads match these filters",
       "group": "Group",
-      "allGroups": "All groups"
+      "allGroups": "All groups",
+      "open": "Filters",
+      "title": "Filters",
+      "clear": "Clear",
+      "show": "{count, plural, one {Show # lead} other {Show # leads}}"
     },
     "row": {
       "actions": "Actions",
@@ -3340,7 +3344,8 @@
     },
     "board": {
       "followUp": "Follow-up: {date}",
-      "showMore": "Show {count} more"
+      "showMore": "Show {count} more",
+      "empty": "No leads at this stage"
     },
     "groups": {
       "manage": "Groups",
@@ -3424,6 +3429,12 @@
       "wonCount": "· {won} enrolled",
       "trend": "Last 6 months",
       "trendHint": "New leads and enrolments per month (independent of the period filter)"
+    },
+    "mobile": {
+      "more": "More",
+      "moveTo": "Move to {status}",
+      "moveAny": "Move to",
+      "log": "Log"
     }
   },
   "paymentPromises": {

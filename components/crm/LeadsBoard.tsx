@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { LeadCard } from './LeadCard'
 import { useLocale, useTranslations } from 'next-intl'
 import { MoreHorizontal } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
@@ -24,7 +26,110 @@ const PAGE = 30
  * The pipeline as columns. Drag a card to another column to change its status (desktop), or
  * use the card's menu (touch). Dropping on "Enrolled" opens the convert dialog.
  */
-export function LeadsBoard({
+export function LeadsBoard(props: {
+  leads: CrmLead[]
+  onStatus: (leadId: string, status: LeadStatus) => void
+  onConvert: (lead: CrmLead) => void
+  onMessage: (lead: CrmLead) => void
+  onMenu: (lead: CrmLead) => void
+}) {
+  const mobile = useIsMobile()
+  return mobile ? <MobileBoard {...props} /> : <DesktopBoard {...props} />
+}
+
+/**
+ * Phone board (Trello mobile): one column per screen width, swiped sideways and snapping into
+ * place; the stage strip on top shows the counts and jumps to a column. Cards move with the
+ * action sheet ("next stage" is one tap).
+ */
+function MobileBoard({
+  leads,
+  onMessage,
+  onMenu,
+}: {
+  leads: CrmLead[]
+  onMessage: (lead: CrmLead) => void
+  onMenu: (lead: CrmLead) => void
+}) {
+  const t = useTranslations('crm')
+  const scroller = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const [shown, setShown] = useState<Record<string, number>>({})
+
+  const jump = (i: number) => {
+    const el = scroller.current?.children[i] as HTMLElement | undefined
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+  }
+
+  return (
+    <div className="-mx-3 space-y-2">
+      <div ref={strip} className="flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+        {LEAD_STATUSES.map((s, i) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => jump(i)}
+            className={cn(
+              'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap',
+              active === i ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-foreground'
+            )}
+          >
+            {t(`status.${s}`)}
+            <span className={cn('tabular-nums', active === i ? 'opacity-80' : 'text-muted-foreground')}>
+              {leads.filter((l) => l.status === s).length}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div
+        ref={scroller}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          const width = (el.children[0] as HTMLElement | undefined)?.offsetWidth ?? el.clientWidth
+          const index = Math.min(LEAD_STATUSES.length - 1, Math.round(el.scrollLeft / (width + 12)))
+          if (index !== active) {
+            setActive(index)
+            // Keep the active stage visible in the strip while swiping
+            const pill = strip.current?.children[index] as HTMLElement | undefined
+            pill?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
+          }
+        }}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 pb-2 [scrollbar-width:none]"
+      >
+        {LEAD_STATUSES.map((status) => {
+          const column = leads.filter((l) => l.status === status)
+          const limit = shown[status] ?? PAGE
+          return (
+            <section
+              key={status}
+              aria-label={t(`status.${status}`)}
+              className="flex w-[85vw] max-w-sm shrink-0 snap-start flex-col rounded-xl bg-muted/50 p-2"
+            >
+              <header className="flex items-center justify-between px-1 pb-2">
+                <h3 className="text-sm font-semibold">{t(`status.${status}`)}</h3>
+                <span className="text-xs text-muted-foreground tabular-nums">{column.length}</span>
+              </header>
+              <div className="flex min-h-32 flex-col gap-2">
+                {column.length === 0 && <p className="py-8 text-center text-xs text-muted-foreground">{t('board.empty')}</p>}
+                {column.slice(0, limit).map((l) => (
+                  <LeadCard key={l.id} lead={l} showStatus={false} onMessage={onMessage} onMenu={onMenu} />
+                ))}
+                {column.length > limit && (
+                  <Button variant="ghost" size="sm" onClick={() => setShown((s) => ({ ...s, [status]: limit + PAGE }))}>
+                    {t('board.showMore', { count: column.length - limit })}
+                  </Button>
+                )}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function DesktopBoard({
   leads,
   onStatus,
   onConvert,

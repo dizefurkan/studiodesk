@@ -3073,7 +3073,11 @@
       "allCourses": "Tüm dersler",
       "noMatch": "Bu filtrelerle aday yok",
       "group": "Grup",
-      "allGroups": "Tüm gruplar"
+      "allGroups": "Tüm gruplar",
+      "open": "Filtreler",
+      "title": "Filtreler",
+      "clear": "Temizle",
+      "show": "{count, plural, one {# adayı göster} other {# adayı göster}}"
     },
     "row": {
       "actions": "İşlemler",
@@ -3340,7 +3344,8 @@
     },
     "board": {
       "followUp": "Takip: {date}",
-      "showMore": "{count} tane daha göster"
+      "showMore": "{count} tane daha göster",
+      "empty": "Bu aşamada aday yok"
     },
     "groups": {
       "manage": "Gruplar",
@@ -3424,6 +3429,12 @@
       "wonCount": "· {won} kayıt",
       "trend": "Son 6 ay",
       "trendHint": "Ay ay yeni aday ve kayıt (dönem filtresinden bağımsız)"
+    },
+    "mobile": {
+      "more": "Diğer",
+      "moveTo": "{status} aşamasına taşı",
+      "moveAny": "Taşı",
+      "log": "Görüşme"
     }
   },
   "paymentPromises": {
