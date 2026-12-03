@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Switch } from '@/components/ui/switch'
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
@@ -40,6 +41,7 @@ export function PaymentPromiseDialog({
   studentId,
   promise,
   defaultBranchId,
+  students,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -48,6 +50,8 @@ export function PaymentPromiseDialog({
   studentId?: string
   promise?: PromiseFormValue
   defaultBranchId?: string | null
+  /** Offer a student picker (used where the dialog isn't opened for one person) */
+  students?: { id: string; name: string }[]
 }) {
   const t = useTranslations('crm.promiseDialog')
   return (
@@ -64,6 +68,7 @@ export function PaymentPromiseDialog({
             studentId={studentId}
             promise={promise}
             defaultBranchId={defaultBranchId}
+            students={students}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -78,6 +83,7 @@ function PromiseForm({
   studentId,
   promise,
   defaultBranchId,
+  students,
   onClose,
 }: {
   options: Options
@@ -85,6 +91,7 @@ function PromiseForm({
   studentId?: string
   promise?: PromiseFormValue
   defaultBranchId?: string | null
+  students?: { id: string; name: string }[]
   onClose: () => void
 }) {
   const t = useTranslations('crm.promiseDialog')
@@ -98,8 +105,21 @@ function PromiseForm({
   )
   const [note, setNote] = useState(promise?.note ?? '')
   const selected = options.packages.find((p) => p.id === packageId)
+  const [pickedStudent, setPickedStudent] = useState('')
+  const [giveCredits, setGiveCredits] = useState(true)
+  const pickStudent = !!students && !promise && !studentId && !leadId
+  // A new promise of a student can give the lessons right away; the money comes on the date
+  const canGiveCredits = !promise && !leadId && (!!studentId || pickStudent)
 
   const submit = () => {
+    if (pickStudent && !pickedStudent) {
+      toast.error(t('studentRequired'))
+      return
+    }
+    if (canGiveCredits && giveCredits && !packageId) {
+      toast.error(t('packageRequired'))
+      return
+    }
     if (!dueDate) {
       toast.error(t('dateRequired'))
       return
@@ -114,7 +134,8 @@ function PromiseForm({
         savePaymentPromise(
           {
             leadId,
-            studentId,
+            studentId: pickStudent ? pickedStudent : studentId,
+            giveCredits: canGiveCredits && giveCredits,
             dueDate,
             amount: value,
             packageId: packageId || null,
@@ -130,6 +151,23 @@ function PromiseForm({
   return (
     <>
       <FieldGroup>
+        {pickStudent && (
+          <Field>
+            <FieldLabel htmlFor="promise-student">{t('student')}</FieldLabel>
+            <Select value={pickedStudent} onValueChange={setPickedStudent}>
+              <SelectTrigger id="promise-student" className="w-full">
+                <SelectValue placeholder={t('studentPlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {students?.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
         <Field>
           <FieldLabel htmlFor="promise-date">{t('dueDate')}</FieldLabel>
           <DatePicker id="promise-date" value={dateOnlyToDate(dueDate)} onDateChange={(d) => setDueDate(toDateString(d))} />
@@ -150,6 +188,15 @@ function PromiseForm({
             </SelectContent>
           </Select>
         </Field>
+        {canGiveCredits && (
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="promise-credits">{t('giveCredits')}</FieldLabel>
+              <FieldDescription>{t('giveCreditsHint')}</FieldDescription>
+            </FieldContent>
+            <Switch id="promise-credits" checked={giveCredits} onCheckedChange={setGiveCredits} />
+          </Field>
+        )}
         <Field>
           <FieldLabel htmlFor="promise-amount">{t('amount', { currency })}</FieldLabel>
           <Input

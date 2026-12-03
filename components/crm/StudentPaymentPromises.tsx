@@ -91,7 +91,7 @@ export function StudentPaymentPromises({
                     <Button
                       size="sm"
                       onClick={() =>
-                        setCollect({ id: p.id, name: studentName, amount: p.amount, packageId: p.packageId, branchId: p.branchId })
+                        setCollect({ id: p.id, name: studentName, amount: p.amount, packageId: p.packageId, branchId: p.branchId, onCredit: p.onCredit })
                       }
                     >
                       {tp('collect')}

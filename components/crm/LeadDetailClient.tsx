@@ -268,7 +268,7 @@ export function LeadDetailClient({
             onEdit={(p) => setPromiseDialog({ open: true, promise: p })}
             onCollect={(p) => {
               if (lead.student) {
-                setCollectTarget({ id: p.id, name, amount: p.amount, packageId: p.packageId, branchId: p.branchId })
+                setCollectTarget({ id: p.id, name, amount: p.amount, packageId: p.packageId, branchId: p.branchId, onCredit: p.onCredit })
               } else {
                 convert({ id: p.id, packageId: p.packageId, amount: p.amount, branchId: p.branchId })
               }

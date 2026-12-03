@@ -14,7 +14,9 @@ import { Switch } from '@/components/ui/switch'
 import { convertLead } from '@/lib/actions/crm.actions'
 import { useOrganizationPrefs } from '@/lib/context/OrganizationPrefsContext'
 import { formatCurrency } from '@/lib/utils/format'
-import { NONE, type CrmOptions } from './types'
+import { NONE, dateOnlyToDate, type CrmOptions } from './types'
+import { DatePicker } from '@/components/common/DatePicker'
+import { toDateString } from '@/lib/i18n/dates'
 
 export type ConvertTarget = {
   id: string
@@ -72,6 +74,8 @@ function ConvertForm({ target, options, onClose }: { target: ConvertTarget; opti
     promise?.branchId ?? target.branchId ?? (options.branches.length === 1 ? options.branches[0].id : '')
   )
   const [courseId, setCourseId] = useState(target.courseId ?? '')
+  const [payLater, setPayLater] = useState(false)
+  const [payDate, setPayDate] = useState('')
   const courses = options.courses.filter((c) => !branchId || c.branchId === branchId)
 
   const submit = async () => {
@@ -82,6 +86,7 @@ function ConvertForm({ target, options, onClose }: { target: ConvertTarget; opti
       if (!branchId) return void toast.error(t('branchRequired'))
       priceValue = Number(price.replace(',', '.'))
       if (price.trim() === '' || !Number.isFinite(priceValue) || priceValue < 0) return void toast.error(t('amountInvalid'))
+      if (payLater && !payDate) return void toast.error(t('payDateRequired'))
     }
     setPending(true)
     const res = await convertLead(target.id, {
@@ -94,6 +99,7 @@ function ConvertForm({ target, options, onClose }: { target: ConvertTarget; opti
       branchId: branchId || null,
       courseId: courseId || null,
       promiseId: sell ? (promise?.id ?? null) : null,
+      payLaterDate: sell && payLater ? payDate : null,
     })
     setPending(false)
     if (res.error || !res.data) {
@@ -192,6 +198,22 @@ function ConvertForm({ target, options, onClose }: { target: ConvertTarget; opti
               </Field>
             )}
           </div>
+        )}
+
+        {sell && (
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="convert-later">{t('payLater')}</FieldLabel>
+              <FieldDescription>{t('payLaterHint')}</FieldDescription>
+            </FieldContent>
+            <Switch id="convert-later" checked={payLater} onCheckedChange={setPayLater} />
+          </Field>
+        )}
+        {sell && payLater && (
+          <Field>
+            <FieldLabel htmlFor="convert-pay-date">{t('payDate')}</FieldLabel>
+            <DatePicker id="convert-pay-date" value={dateOnlyToDate(payDate)} onDateChange={(d) => setPayDate(toDateString(d))} />
+          </Field>
         )}
 
         <Field>

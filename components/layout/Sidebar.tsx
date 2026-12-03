@@ -22,7 +22,7 @@ import {
   UserPlus,
   Users,
   Wallet,
-  type LucideIcon,
+  type LucideIcon, HandCoins
 } from 'lucide-react'
 
 type NavLink = {
@@ -65,6 +65,7 @@ export function Sidebar() {
       ],
     },
     { label: t('cashRegister'), icon: Wallet, href: '/dashboard/cash-register' },
+    { label: t('paymentPromises'), icon: HandCoins, href: '/dashboard/payment-promises' },
     { label: t('messages'), icon: MessageCircle, href: '/dashboard/messages' },
   ]
   const setup: NavLink[] = [

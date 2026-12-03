@@ -263,7 +263,7 @@ export function CrmClient({
                 todayStr={todayStr}
                 onCollect={(p) => {
                   if (p.studentId) {
-                    setCollectTarget({ id: p.id, name: p.name, amount: p.amount, packageId: p.packageId, branchId: p.branchId })
+                    setCollectTarget({ id: p.id, name: p.name, amount: p.amount, packageId: p.packageId, branchId: p.branchId, onCredit: p.onCredit })
                     return
                   }
                   const l = p.leadId ? leadById.get(p.leadId) : undefined

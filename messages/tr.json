@@ -2089,7 +2089,8 @@
     "courseProfitability": "Kârlılık",
     "messages": "Mesajlar",
     "paymentCards": "Kartlar",
-    "crm": "Adaylar"
+    "crm": "Adaylar",
+    "paymentPromises": "Ödeme sözleri"
   },
   "detailTabs": {
     "courses": "Kurslar",
@@ -3186,7 +3187,13 @@
       "save": "Kaydet",
       "saved": "Ödeme sözü kaydedildi",
       "dateRequired": "Lütfen bir tarih seçin",
-      "amountInvalid": "Lütfen geçerli bir tutar girin"
+      "amountInvalid": "Lütfen geçerli bir tutar girin",
+      "student": "Öğrenci",
+      "studentPlaceholder": "Öğrenci seç",
+      "studentRequired": "Lütfen bir öğrenci seçin",
+      "packageRequired": "Lütfen bir paket seçin",
+      "giveCredits": "Dersleri şimdi tanımla",
+      "giveCreditsHint": "Paket borçlu olarak eklenir ve öğrenci derse girebilir. Kasaya gelir, tahsil edince yazılır. Paketi ayrıca eklemeyin."
     },
     "collectDialog": {
       "title": "Ödemeyi al: {name}",
@@ -3226,7 +3233,11 @@
       "lastNameRequired": "Lütfen ad ve soyadı girin",
       "packageRequired": "Lütfen bir paket seçin",
       "branchRequired": "Lütfen bir şube seçin",
-      "amountInvalid": "Lütfen geçerli bir tutar girin"
+      "amountInvalid": "Lütfen geçerli bir tutar girin",
+      "payLater": "Ödemeyi sonra alacağım",
+      "payLaterHint": "Dersler şimdi tanımlanır, tutar ödeme sözü olarak kaydedilir ve kasaya henüz yazılmaz.",
+      "payDate": "Ödeme tarihi",
+      "payDateRequired": "Lütfen ödeme tarihini seçin"
     },
     "mergeDialog": {
       "title": "Mevcut öğrenciyle birleştir",
@@ -3414,5 +3425,20 @@
       "trend": "Son 6 ay",
       "trendHint": "Ay ay yeni aday ve kayıt (dönem filtresinden bağımsız)"
     }
+  },
+  "paymentPromises": {
+    "title": "Ödeme sözleri",
+    "description": "Ödemesini sonra yapacak öğrenci ve adaylar",
+    "add": "Ödeme sözü ekle",
+    "noAccess": "Bu sayfayı görme yetkiniz yok",
+    "emptyTitle": "Bekleyen ödeme yok",
+    "emptyDescription": "Derse şimdi başlayıp sonra ödeyecek öğrencileri buradan ekleyin.",
+    "summary": "{count, plural, one {# bekleyen ödeme} other {# bekleyen ödeme}} • toplam {total}",
+    "openLead": "Kayıt et",
+    "cancelOnCredit": "Tanımlanan paketten hiç ders kullanılmadıysa paket de silinir. Kullanıldıysa paket öğrencide kalır.",
+    "homeTitle": "Ödeme sözleri",
+    "homeDescription": "Gecikenler ve önümüzdeki 7 gün",
+    "seeAll": "Tümü ({count})",
+    "today": "Bugün"
   }
 }

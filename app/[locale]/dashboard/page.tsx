@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowRight, Cake, CalendarClock, Check, ClipboardCheck, MessageCircle, UserPlus } from 'lucide-react'
+import { ArrowRight, Cake, CalendarClock, Check, ClipboardCheck, HandCoins, MessageCircle, UserPlus } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { getCurrentUserProfile } from '@/lib/auth/getCurrentUser'
@@ -7,7 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getScheduleCourses, getSessionsInRange } from '@/lib/actions/schedule.actions'
 import { getHistoryLogs } from '@/lib/actions/history.actions'
 import { addDaysToDateString, formatDay, lastOccurrence, parseDateOnly, startOfDayInTimeZone, todayInTimeZone } from '@/lib/i18n/dates'
-import { getDueLeadReminders } from '@/lib/actions/crm.actions'
+import { getDueLeadReminders, getOpenPaymentPromises } from '@/lib/actions/crm.actions'
 import { formatCurrency } from '@/lib/utils/format'
 import { daysUntilBirthday, nextBirthday, turningAge } from '@/lib/students/birthday'
 import { cn } from '@/lib/utils'
@@ -51,6 +51,7 @@ export default async function DashboardPage() {
     recent,
     { data: withBirthdays },
     { data: dueFollowUps },
+    { data: duePromises },
   ] = await Promise.all([
     getCurrentUserProfile(),
     getScheduleCourses(),
@@ -88,6 +89,8 @@ export default async function DashboardPage() {
       .not('birth_date', 'is', null),
     // Lead follow-ups due today or earlier (empty for instructors)
     getDueLeadReminders(startOfDayInTimeZone(addDaysToDateString(today, 1), organization.timezone)),
+    // Payment promises overdue or due within a week (empty for instructors)
+    getOpenPaymentPromises(addDaysToDateString(today, 7)),
   ])
   const startOfToday = startOfDayInTimeZone(today, organization.timezone)
 
@@ -277,6 +280,42 @@ export default async function DashboardPage() {
           )}
         </Card>
       </div>
+
+      {duePromises.length > 0 && (
+        <Card className="gap-0 pb-0">
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2">
+              <HandCoins className="size-4" /> {t('paymentPromises.homeTitle')}
+            </CardTitle>
+            <CardDescription>{t('paymentPromises.homeDescription')}</CardDescription>
+            <CardAction>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/dashboard/payment-promises">
+                  {t('paymentPromises.seeAll', { count: duePromises.length })} <ArrowRight />
+                </Link>
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <div className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+            {duePromises.slice(0, 9).map((p) => (
+              <div key={p.id} className="min-w-0 px-4 py-2.5">
+                <Link
+                  href={p.studentId ? `/dashboard/students/${p.studentId}` : `/dashboard/crm/${p.leadId}`}
+                  className="block truncate text-sm font-medium hover:text-primary"
+                >
+                  {p.name}
+                </Link>
+                <p className="truncate text-xs text-muted-foreground">
+                  {p.dueDate < today && <span className="font-medium text-danger">{t('crm.home.overdue')} · </span>}
+                  {p.dueDate === today && <span className="font-medium text-warning">{t('paymentPromises.today')} · </span>}
+                  {formatDay(locale, parseDateOnly(p.dueDate), 'medium')}
+                  {p.amount != null && <> · {formatCurrency(Number(p.amount), currency)}</>}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {dueFollowUps.length > 0 && (
         <Card className="gap-0 pb-0">

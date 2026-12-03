@@ -25,6 +25,8 @@ export type CollectTarget = {
   amount: number | null
   packageId: string | null
   branchId: string | null
+  /** The lessons were already given: only the money is recorded */
+  onCredit?: boolean
 }
 
 /** A student pays what they promised: the package is sold and the amount goes to the cash register. */
@@ -77,6 +79,7 @@ function CollectForm({ promise, options, onClose }: { promise: CollectTarget; op
         <Field>
           <FieldLabel htmlFor="collect-package">{t('package')}</FieldLabel>
           <Select
+            disabled={promise.onCredit}
             value={packageId}
             onValueChange={(v) => {
               setPackageId(v)

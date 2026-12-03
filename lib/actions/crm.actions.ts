@@ -8,6 +8,8 @@ import { sanitizeSearch } from '@/lib/utils/search'
 import { MESSAGE_CHANNELS, normalizePhone } from '@/lib/messages/template'
 import { createStudent, purchasePackage } from '@/lib/actions/students.actions'
 import { addStudentToCourse } from '@/lib/actions/course-students.actions'
+import { logOperation } from '@/lib/actions/history.actions'
+import { recalculateEarningsForStudentPackage } from '@/lib/earnings/sessionEarnings'
 import type { Json, TablesUpdate } from '@/lib/types/database.types'
 import {
   CONTACT_ACTIVITY_TYPES,
@@ -254,7 +256,7 @@ export async function getCrmOverview() {
       admin
         .from('payment_promises')
         .select(
-          `id, lead_id, student_id, due_date, amount, note, package_id, branch_id, packages(name, price),
+          `id, lead_id, student_id, due_date, amount, note, package_id, branch_id, student_package_id, packages(name, price),
            leads(first_name, last_name, phone, student_id, deleted_at), students(first_name, last_name, phone)`
         )
         .eq('organization_id', org)
@@ -323,6 +325,7 @@ export async function getCrmOverview() {
               packageId: p.package_id,
               packageName: p.packages?.name ?? null,
               branchId: p.branch_id,
+              onCredit: !!p.student_package_id,
               note: p.note,
             }
           }),
@@ -390,7 +393,7 @@ export async function getLead(id: string) {
         .order('due_at'),
       admin
         .from('payment_promises')
-        .select('id, due_date, amount, note, status, paid_at, package_id, branch_id, packages(name, price)')
+        .select('id, due_date, amount, note, status, paid_at, package_id, branch_id, student_package_id, packages(name, price)')
         .eq('lead_id', id)
         .eq('organization_id', org)
         .order('created_at', { ascending: false }),
@@ -454,6 +457,7 @@ export async function getLead(id: string) {
           packageId: p.package_id,
           packageName: p.packages?.name ?? null,
           branchId: p.branch_id,
+          onCredit: !!p.student_package_id,
         })),
       },
     }
@@ -849,6 +853,44 @@ export async function logLeadMessage(leadId: string, input: { templateId?: strin
 // Payment promises (a lead or an enrolled student said they will pay on a date)
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * "Come now, pay later": the student gets the package's lessons without any cash income. The
+ * pending promise linked to it is the debt; collecting it records the income.
+ * The caller has checked that the student and the package belong to the organization.
+ */
+async function grantPackageOnCredit(organizationId: string, studentId: string, packageId: string) {
+  const admin = createAdminClient()
+  const { data: pkg } = await admin
+    .from('packages')
+    .select('name, total_credits')
+    .eq('id', packageId)
+    .eq('organization_id', organizationId)
+    .maybeSingle()
+  if (!pkg) return null
+  const { data, error } = await admin
+    .from('student_packages')
+    .insert({
+      student_id: studentId,
+      package_id: packageId,
+      remaining_credits: pkg.total_credits,
+      purchase_date: new Date().toISOString(),
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('Error granting package on credit:', error)
+    return null
+  }
+  void logOperation(
+    'CREATE',
+    'student_package',
+    data.id,
+    { after: { studentId, packageName: pkg.name, packageId, totalCredits: pkg.total_credits, onCredit: true } },
+    organizationId
+  )
+  return data.id
+}
+
 export interface PaymentPromiseInput {
   leadId?: string | null
   studentId?: string | null
@@ -857,6 +899,8 @@ export interface PaymentPromiseInput {
   packageId?: string | null
   branchId?: string | null
   note?: string | null
+  /** Student only, new promises: give the package's lessons now, the money comes later */
+  giveCredits?: boolean
 }
 
 export async function savePaymentPromise(input: PaymentPromiseInput, id?: string) {
@@ -882,6 +926,14 @@ export async function savePaymentPromise(input: PaymentPromiseInput, id?: string
     }
 
     if (id) {
+      // The lessons already given on this promise stay on the package they were given from
+      const { data: current } = await admin
+        .from('payment_promises')
+        .select('student_package_id, package_id')
+        .eq('id', id)
+        .eq('organization_id', org)
+        .maybeSingle()
+      if (current?.student_package_id) fields.package_id = current.package_id
       const { data, error } = await admin
         .from('payment_promises')
         .update(fields)
@@ -902,15 +954,28 @@ export async function savePaymentPromise(input: PaymentPromiseInput, id?: string
       return { error: await actionError('studentNotInOrg') }
     }
 
+    const studentId = lead ? lead.student_id : owned.studentId
+    let studentPackageId: string | null = null
+    if (input.giveCredits) {
+      if (!studentId) return { error: await actionError('convertToEnroll') }
+      if (!owned.packageId) return { error: await actionError('packageNotFound') }
+      studentPackageId = await grantPackageOnCredit(org, studentId, owned.packageId)
+      if (!studentPackageId) return { error: await actionError('createPackageRecordFailed') }
+    }
+
     const { error } = await admin.from('payment_promises').insert({
       ...fields,
       organization_id: org,
       lead_id: lead?.id ?? null,
-      student_id: lead ? lead.student_id : owned.studentId,
+      student_id: studentId,
       branch_id: fields.branch_id ?? lead?.branch_id ?? null,
+      student_package_id: studentPackageId,
       created_by: access.userId,
     })
-    if (error) throw error
+    if (error) {
+      if (studentPackageId) await admin.from('student_packages').delete().eq('id', studentPackageId)
+      throw error
+    }
 
     if (lead) {
       await addActivity(org, access.userId, lead.id, 'payment_promise', fields.note, { dueDate, amount: fields.amount })
@@ -937,12 +1002,22 @@ export async function cancelPaymentPromise(id: string) {
     .eq('id', id)
     .eq('organization_id', access.organizationId)
     .eq('status', 'pending')
-    .select('id')
+    .select('id, student_package_id')
   if (error) {
     console.error('Error cancelling promise:', error)
     return { error: await actionError('savePromiseFailed') }
   }
   if (!data?.length) return { error: await actionError('promiseNotFound') }
+
+  // Lessons given on credit are taken back only if none of them was used
+  const studentPackageId = data[0].student_package_id
+  if (studentPackageId) {
+    const [{ count: used }, { count: paid }] = await Promise.all([
+      admin.from('attendances').select('id', { count: 'exact', head: true }).eq('student_package_id', studentPackageId),
+      admin.from('cash_transactions').select('id', { count: 'exact', head: true }).eq('student_package_id', studentPackageId),
+    ])
+    if (used === 0 && paid === 0) await admin.from('student_packages').delete().eq('id', studentPackageId)
+  }
   return { success: true }
 }
 
@@ -960,7 +1035,9 @@ export async function collectPaymentPromise(id: string, input: { packageId: stri
     const admin = createAdminClient()
     const { data: promise } = await admin
       .from('payment_promises')
-      .select('id, status, student_id, lead_id, leads(student_id)')
+      .select(
+        'id, status, student_id, lead_id, student_package_id, leads(student_id), students(first_name, last_name), packages(name)'
+      )
       .eq('id', id)
       .eq('organization_id', access.organizationId)
       .maybeSingle()
@@ -968,6 +1045,38 @@ export async function collectPaymentPromise(id: string, input: { packageId: stri
     if (promise.status !== 'pending') return { error: await actionError('promiseNotPending') }
     const studentId = promise.student_id ?? promise.leads?.student_id ?? null
     if (!studentId) return { error: await actionError('convertToEnroll') }
+
+    // The lessons were already given: only the money is recorded now
+    if (promise.student_package_id) {
+      const owned = await ownIds(access.organizationId, { branchId: input.branchId })
+      if (!owned.branchId) return { error: await actionError('invalidBranch') }
+      // Claim the promise first so it can't be collected twice
+      const { data: claimed } = await admin
+        .from('payment_promises')
+        .update({ status: 'paid', paid_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('organization_id', access.organizationId)
+        .eq('status', 'pending')
+        .select('id')
+      if (!claimed?.length) return { error: await actionError('promiseNotPending') }
+      const who = promise.students ? `${promise.students.first_name} ${promise.students.last_name}` : ''
+      const { error: cashError } = await admin.from('cash_transactions').insert({
+        branch_id: owned.branchId,
+        type: 'income',
+        category: 'package_sale',
+        amount: input.price,
+        description: [promise.packages?.name, who].filter(Boolean).join(' – ') || null,
+        student_package_id: promise.student_package_id,
+      })
+      if (cashError) {
+        await admin.from('payment_promises').update({ status: 'pending', paid_at: null }).eq('id', id)
+        throw cashError
+      }
+      // Lessons are now worth what was actually paid
+      const earnings = await recalculateEarningsForStudentPackage(promise.student_package_id)
+      if (earnings.error) console.error('[collectPaymentPromise] earnings', earnings.error)
+      return { success: true }
+    }
 
     const sale = await purchasePackage({ studentId, packageId: input.packageId, price: input.price, branchId: input.branchId })
     if (sale.error || !sale.data) return { error: sale.error ?? (await actionError('createPackageRecordFailed')) }
@@ -993,7 +1102,7 @@ export async function getStudentPaymentPromises(studentId: string) {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('payment_promises')
-    .select('id, due_date, amount, note, status, paid_at, package_id, branch_id, packages(name, price)')
+    .select('id, due_date, amount, note, status, paid_at, package_id, branch_id, student_package_id, packages(name, price)')
     .eq('student_id', studentId)
     .eq('organization_id', access.organizationId)
     .neq('status', 'cancelled')
@@ -1014,6 +1123,7 @@ export async function getStudentPaymentPromises(studentId: string) {
       packageId: p.package_id,
       packageName: p.packages?.name ?? null,
       branchId: p.branch_id,
+      onCredit: !!p.student_package_id,
     })),
   }
 }
@@ -1108,6 +1218,8 @@ export interface ConvertLeadInput {
   courseId?: string | null
   /** The pending promise this sale settles */
   promiseId?: string | null
+  /** Pay later: give the lessons now and expect `price` on this date (no cash income yet) */
+  payLaterDate?: string | null
 }
 
 /**
@@ -1126,6 +1238,9 @@ export async function convertLead(leadId: string, input: ConvertLeadInput) {
   if (input.packageId && (input.price == null || !Number.isFinite(input.price) || input.price < 0)) {
     return { error: await actionError('invalidAmount') }
   }
+
+  const payLaterDate = input.packageId && input.payLaterDate ? validDate(input.payLaterDate) : null
+  if (input.payLaterDate && !payLaterDate) return { error: await actionError('invalidDate') }
 
   try {
     const lead = await loadLead(org, leadId)
@@ -1156,7 +1271,37 @@ export async function convertLead(leadId: string, input: ConvertLeadInput) {
     // The student exists now, so a failed sale or enrolment is reported but the conversion
     // stands (both can be done again from the student page).
     const warnings: string[] = []
-    if (input.packageId) {
+    if (input.packageId && payLaterDate) {
+      const owned = await ownIds(org, { packageId: input.packageId, branchId: input.branchId ?? lead.branch_id })
+      const studentPackageId = owned.packageId ? await grantPackageOnCredit(org, studentId, owned.packageId) : null
+      if (!studentPackageId) {
+        warnings.push(await actionError('createPackageRecordFailed'))
+      } else {
+        const debt = {
+          due_date: payLaterDate,
+          amount: input.price ?? null,
+          package_id: owned.packageId,
+          branch_id: owned.branchId,
+          student_id: studentId,
+          student_package_id: studentPackageId,
+        }
+        const { error } = input.promiseId
+          ? await admin
+              .from('payment_promises')
+              .update(debt)
+              .eq('id', input.promiseId)
+              .eq('lead_id', leadId)
+              .eq('organization_id', org)
+              .eq('status', 'pending')
+          : await admin
+              .from('payment_promises')
+              .insert({ ...debt, organization_id: org, lead_id: leadId, created_by: access.userId })
+        if (error) {
+          console.error('Error saving promise on conversion:', error)
+          warnings.push(await actionError('savePromiseFailed'))
+        }
+      }
+    } else if (input.packageId) {
       const sale = await purchasePackage({
         studentId,
         packageId: input.packageId,
@@ -1214,5 +1359,74 @@ export async function getDueLeadReminders(endOfTodayIso: string) {
       note: r.note,
       leadName: [r.leads.first_name, r.leads.last_name].filter(Boolean).join(' '),
     })),
+  }
+}
+
+/** Open promises due up to `untilDate` (all when omitted), oldest first. Empty for instructors. */
+export async function getOpenPaymentPromises(untilDate?: string) {
+  const res = await crmAccess()
+  if ('error' in res) return { data: [] }
+  const { access } = res
+  const admin = createAdminClient()
+  let query = admin
+    .from('payment_promises')
+    .select(
+      `id, lead_id, student_id, due_date, amount, note, package_id, branch_id, student_package_id, packages(name, price),
+       leads(first_name, last_name, phone, student_id, deleted_at), students(first_name, last_name, phone, deleted_at)`
+    )
+    .eq('organization_id', access.organizationId)
+    .eq('status', 'pending')
+    .order('due_date')
+    .limit(500)
+  if (untilDate && validDate(untilDate)) query = query.lte('due_date', untilDate)
+  const { data, error } = await query
+  if (error) {
+    console.error('Error fetching open promises:', error)
+    return { error: await actionError('fetchLeadsFailed'), data: [] }
+  }
+  return {
+    data: (data ?? [])
+      .filter((p) => !p.students?.deleted_at && (p.students || !p.leads?.deleted_at))
+      .map((p) => {
+        const person = p.students ?? p.leads
+        return {
+          id: p.id,
+          leadId: p.lead_id,
+          studentId: p.student_id ?? p.leads?.student_id ?? null,
+          name: person ? [person.first_name, person.last_name].filter(Boolean).join(' ') : '',
+          phone: person?.phone ?? null,
+          dueDate: p.due_date,
+          amount: p.amount ?? p.packages?.price ?? null,
+          packageId: p.package_id,
+          packageName: p.packages?.name ?? null,
+          branchId: p.branch_id,
+          onCredit: !!p.student_package_id,
+          note: p.note,
+        }
+      }),
+  }
+}
+
+/** What the "add promise" form on the payment promises page needs; null without access. */
+export async function getPromiseFormData() {
+  const res = await crmAccess()
+  if ('error' in res) return { data: null }
+  const org = res.access.organizationId
+  const admin = createAdminClient()
+  const [options, { data: students }] = await Promise.all([
+    loadCrmOptions(org),
+    admin
+      .from('students')
+      .select('id, first_name, last_name')
+      .eq('organization_id', org)
+      .is('deleted_at', null)
+      .eq('is_active', true)
+      .order('first_name'),
+  ])
+  return {
+    data: {
+      options,
+      students: (students ?? []).map((s) => ({ id: s.id, name: `${s.first_name} ${s.last_name}` })),
+    },
   }
 }

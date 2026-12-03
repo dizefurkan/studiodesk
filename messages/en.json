@@ -2089,7 +2089,8 @@
     "courseProfitability": "Profitability",
     "messages": "Messages",
     "paymentCards": "Cards",
-    "crm": "Leads"
+    "crm": "Leads",
+    "paymentPromises": "Payment promises"
   },
   "detailTabs": {
     "courses": "Courses",
@@ -3186,7 +3187,13 @@
       "save": "Save",
       "saved": "Payment promise saved",
       "dateRequired": "Please pick a date",
-      "amountInvalid": "Please enter a valid amount"
+      "amountInvalid": "Please enter a valid amount",
+      "student": "Student",
+      "studentPlaceholder": "Select a student",
+      "studentRequired": "Please select a student",
+      "packageRequired": "Please select a package",
+      "giveCredits": "Give the lessons now",
+      "giveCreditsHint": "The package is added on credit so the student can attend. Income is recorded when you collect it. Do not add the package separately."
     },
     "collectDialog": {
       "title": "Collect payment: {name}",
@@ -3226,7 +3233,11 @@
       "lastNameRequired": "Please enter the first and last name",
       "packageRequired": "Please choose a package",
       "branchRequired": "Please choose a branch",
-      "amountInvalid": "Please enter a valid amount"
+      "amountInvalid": "Please enter a valid amount",
+      "payLater": "I will take the payment later",
+      "payLaterHint": "Lessons are given now, the amount is saved as a payment promise and not yet added to the cash register.",
+      "payDate": "Payment date",
+      "payDateRequired": "Please select the payment date"
     },
     "mergeDialog": {
       "title": "Merge with an existing student",
@@ -3414,5 +3425,20 @@
       "trend": "Last 6 months",
       "trendHint": "New leads and enrolments per month (independent of the period filter)"
     }
+  },
+  "paymentPromises": {
+    "title": "Payment promises",
+    "description": "Students and leads who will pay later",
+    "add": "Add promise",
+    "noAccess": "You do not have permission to see this page",
+    "emptyTitle": "No pending payments",
+    "emptyDescription": "Add students who start now and pay later.",
+    "summary": "{count, plural, one {# pending payment} other {# pending payments}} • total {total}",
+    "openLead": "Enrol",
+    "cancelOnCredit": "If no lesson of the package was used, the package is removed too. Otherwise the student keeps it.",
+    "homeTitle": "Payment promises",
+    "homeDescription": "Overdue and due in the next 7 days",
+    "seeAll": "See all ({count})",
+    "today": "Today"
   }
 }
