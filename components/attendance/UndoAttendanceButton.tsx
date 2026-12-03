@@ -10,13 +10,18 @@ import { useConfirm } from '@/components/common/ConfirmProvider'
 import { undoSessionAttendance } from '@/lib/actions/attendance.actions'
 
 /** Removes a whole attendance sheet (credits are given back) and reopens it for that day. */
-export function UndoAttendanceButton({ sessionId }: { sessionId: string }) {
+export function UndoAttendanceButton({ sessionId, collected }: { sessionId: string; collected?: boolean }) {
   const tx = useTranslations('attendanceSheet')
   const confirm = useConfirm()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
 
   const undo = async () => {
+    // The card company already paid for a visit here: the collection has to be undone first
+    if (collected) {
+      toast.error(tx('undoBlockedCollected'))
+      return
+    }
     const ok = await confirm({
       title: tx('undoTitle'),
       description: tx('undoDescription'),

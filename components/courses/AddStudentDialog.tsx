@@ -33,6 +33,7 @@ interface Student {
   last_name: string
   email: string
   phone?: string | null
+  payment_cards?: { id: string; name: string } | null
   student_packages?: Array<{
     id: string
     remaining_credits: number
@@ -55,6 +56,9 @@ function balanceOf(s: Student, danceTypeId: string) {
     toDateString()
   )
 }
+
+/** Can attend: has credits for the class type, or pays per visit with a card */
+const canAttend = (s: Student, danceTypeId: string) => !!s.payment_cards || balanceOf(s, danceTypeId).balance > 0
 
 interface AddStudentDialogProps {
   courseId: string
@@ -118,7 +122,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
 
     // Handle package filter
     if (filterHasPackage) {
-      filtered = filtered.filter((s) => balanceOf(s, danceTypeId).balance > 0)
+      filtered = filtered.filter((s) => canAttend(s, danceTypeId))
     }
 
     setFilteredStudents(filtered)
@@ -172,7 +176,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
     }
   }
 
-  const hasPackageCount = students.filter((s) => balanceOf(s, danceTypeId).balance > 0).length
+  const hasPackageCount = students.filter((s) => canAttend(s, danceTypeId)).length
 
   const allVisibleSelected = filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudents.has(s.id))
   const toggleAllVisible = () => {
@@ -272,7 +276,9 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
                       </TableCell>
                       <TableCell className="text-muted-foreground">{student.email}</TableCell>
                       <TableCell>
-                        {!hasPackage ? (
+                        {student.payment_cards ? (
+                          <Badge variant="secondary">{student.payment_cards.name}</Badge>
+                        ) : !hasPackage ? (
                           <Badge variant="outline">—</Badge>
                         ) : balance > 0 ? (
                           <Badge className="bg-green-100 text-green-700">{balance}</Badge>

@@ -21,7 +21,7 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
     .from('course_sessions')
     .select(
       `id, notes, course_id, course:courses(dance_type_id),
-       attendances(id, is_present, notes, deduct_credits, payment_card_id, visit_fee, card_scanned, student_package:student_packages(packages(price, total_credits)), student:students(id, first_name, last_name), studio:studios(id, name)),
+       attendances(id, is_present, notes, deduct_credits, payment_card_id, card_collection_id, visit_fee, card_scanned, student_package:student_packages(packages(price, total_credits)), student:students(id, first_name, last_name), studio:studios(id, name)),
        session_instructors(instructor:instructors(id, first_name, last_name))`
     )
     .eq('id', sessionId)
@@ -92,7 +92,7 @@ export async function SessionSummary({ sessionId }: { sessionId: string }) {
               )}
             </p>
           </div>
-          <UndoAttendanceButton sessionId={session.id} />
+          <UndoAttendanceButton sessionId={session.id} collected={records.some((r) => r.card_collection_id)} />
         </div>
 
         {(instructors.length > 0 || studio) && (

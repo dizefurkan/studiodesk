@@ -442,7 +442,7 @@ export async function recordBatchAttendance(
     const allBatchRecords = [...geldiBatch, ...gelmediWithNotesBatch];
     const { data: payers } = await supabase
       .from("students")
-      .select("id, payment_card_id, payment_cards(id, visit_fee, count_scanned_absent, settlement_mode, deleted_at)")
+      .select("id, payment_card_id, payment_cards(id, name, visit_fee, count_scanned_absent, settlement_mode, deleted_at)")
       .in("id", allBatchRecords.map((a) => a.studentId));
     const cardOf = new Map(
       (payers ?? [])
@@ -617,6 +617,7 @@ export async function recordBatchAttendance(
         category: "card_visit",
         amount: Number(a.visit_fee),
         attendance_id: a.id,
+        description: cardOf.get(a.student_id)?.name,
       }));
     if (incomeRows.length > 0) {
       const { error: incomeError } = await createAdminClient().from("cash_transactions").insert(incomeRows);

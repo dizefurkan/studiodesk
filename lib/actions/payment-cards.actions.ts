@@ -10,8 +10,8 @@ import type { Tables } from '@/lib/types/database.types'
 
 export type PaymentCard = Tables<'payment_cards'>
 
-export const SETTLEMENT_MODES = ['instant', 'periodic'] as const
-export const EARNINGS_TIMINGS = ['visit', 'collection'] as const
+const SETTLEMENT_MODES = ['instant', 'periodic'] as const
+const EARNINGS_TIMINGS = ['visit', 'collection'] as const
 
 export type PaymentCardInput = {
   name: string
@@ -42,7 +42,6 @@ export async function getPaymentCards(): Promise<{ data?: PaymentCard[]; error?:
   return { data: data ?? [] }
 }
 
-/** Only instant settlement / per-visit earnings work for now; the rest is stored for later. */
 function valid(input: PaymentCardInput): boolean {
   return (
     input.name.trim().length >= 2 &&

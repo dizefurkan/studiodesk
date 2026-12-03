@@ -85,12 +85,13 @@ export function lessonHours(start: string, end: string): number {
  * - percentage: ratio % of the value of the lessons that took a credit
  * - per_lesson: a fixed amount when the lesson took place (anyone attended)
  * - per_hour:   amount × lesson length in hours, when the lesson took place
- * - per_student: amount × students present
+ * - per_student: amount × students present, minus `waitingCount` (card visits whose pay counts
+ *                only after the card company has paid)
  * A minimum guarantee lifts the result to `min_amount` when the lesson took place.
  */
 export function computePay(
   version: Pick<RateVersion, 'pay_model' | 'ratio' | 'amount' | 'min_amount'>,
-  ctx: { lessonTotal: number; presentCount: number; creditCount: number; hours: number }
+  ctx: { lessonTotal: number; presentCount: number; waitingCount?: number; creditCount: number; hours: number }
 ): { amount: number; minApplied: boolean } {
   const held = ctx.presentCount > 0 || ctx.creditCount > 0
   const fixed = Number(version.amount ?? 0)
@@ -103,7 +104,7 @@ export function computePay(
       amount = held ? fixed * ctx.hours : 0
       break
     case 'per_student':
-      amount = fixed * ctx.presentCount
+      amount = fixed * (ctx.presentCount - (ctx.waitingCount ?? 0))
       break
     default:
       amount = (Number(version.ratio) / 100) * ctx.lessonTotal
@@ -182,9 +183,9 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
     ])
 
   // A card visit of a card whose pay counts "after collection" waits until the card company has paid
-  const credited = (attendances ?? []).filter(
-    (a) => a.deduct_credits && !(a.payment_cards?.earnings_timing === 'collection' && !a.card_collection_id)
-  )
+  const waiting = (a: NonNullable<typeof attendances>[number]) =>
+    a.payment_cards?.earnings_timing === 'collection' && !a.card_collection_id
+  const credited = (attendances ?? []).filter((a) => a.deduct_credits && !waiting(a))
   const values = await lessonValues(admin, [
     ...new Set(credited.flatMap((a) => (a.student_package_id ? [a.student_package_id] : []))),
   ])
@@ -193,6 +194,7 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
     a.student_package_id ? (values.get(a.student_package_id) ?? 0) : Number(a.visit_fee ?? 0)
   const lessonTotal = round2(credited.reduce((sum, a) => sum + valueOf(a), 0))
   const presentCount = (attendances ?? []).filter((a) => a.is_present).length
+  const waitingCount = (attendances ?? []).filter((a) => a.is_present && waiting(a)).length
   const hours = lessonHours(course.start_time, course.end_time)
   const students = (attendances ?? []).map((a) => ({
     id: a.student_id,
@@ -210,7 +212,7 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
   for (const id of instructorIds) {
     const v = versions.get(id)
     if (!v) continue
-    const pay = computePay(v, { lessonTotal, presentCount, creditCount: credited.length, hours })
+    const pay = computePay(v, { lessonTotal, presentCount, waitingCount, creditCount: credited.length, hours })
     if (pay.amount <= 0) continue
     computed.set(id, {
       amount: pay.amount,
@@ -222,7 +224,8 @@ export async function recalculateSessionEarnings(sessionId: string): Promise<{ e
         effectiveFrom: v.effective_from,
         hours,
         lessonTotal,
-        presentCount,
+        // The statement shows "count × amount" for per-student pay: only the students counted now
+        presentCount: v.pay_model === 'per_student' ? presentCount - waitingCount : presentCount,
         creditCount: credited.length,
         calculated: pay.amount,
         minApplied: pay.minApplied,

@@ -129,10 +129,12 @@ export function CourseStudentsSection({
 
   const groups = useMemo(() => {
     const active = students.filter((s) => s.students?.is_active !== false)
+    // Card students pay per visit, so they are never low on or out of credits
+    const byPackage = active.filter((s) => !s.students?.payment_cards)
     return {
       active,
-      low: active.filter((s) => creditsOf(s) > 0 && creditsOf(s) <= LOW_CREDITS),
-      empty: active.filter((s) => creditsOf(s) <= 0),
+      low: byPackage.filter((s) => creditsOf(s) > 0 && creditsOf(s) <= LOW_CREDITS),
+      empty: byPackage.filter((s) => creditsOf(s) <= 0),
       passive: students.filter((s) => s.students?.is_active === false),
       all: students,
     }
@@ -210,6 +212,18 @@ export function CourseStudentsSection({
       cell: ({ row }) => {
         const credits = creditsOf(row.original)
         const price = lessonPrice(row.original)
+        const card = row.original.students.payment_cards
+        // A card student shows the card; leftover or owed package credits stay visible next to it
+        if (card) {
+          return (
+            <div className="flex items-center gap-2 whitespace-nowrap">
+              <Badge variant="secondary">{card.name}</Badge>
+              {credits !== 0 && (
+                <span className="text-xs tabular-nums text-muted-foreground">{tx('creditsLeft', { count: credits })}</span>
+              )}
+            </div>
+          )
+        }
         return (
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Badge

@@ -10,6 +10,7 @@ import { AddInstructorRateDrawer } from '@/components/instructor-rates/AddInstru
 import { Info, Plus } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import type { ActionData } from '@/lib/types/actions'
@@ -118,9 +119,13 @@ export default function InstructorRatesPage() {
         </AlertDescription>
       </Alert>
 
-      {noAccess ? (
+      {loading ? (
+        <div className="flex justify-center p-8">
+          <Spinner />
+        </div>
+      ) : noAccess ? (
         <NoPayAccess />
-      ) : !loading && (drawerData?.instructors || []).length === 0 ? (
+      ) : (drawerData?.instructors || []).length === 0 ? (
         <EmptyState
           title={t('emptyStates.instructorRates.title')}
           description={t('emptyStates.instructorRates.description')}

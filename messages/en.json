@@ -1194,7 +1194,7 @@
     "netHint": "Income − expenses"
   },
   "addStudentDialog": {
-    "activeOnly": "Show only students with active packages for this class type",
+    "activeOnly": "Show only students with an active package for this class type or a card",
     "loading": "Loading students…",
     "name": "Name",
     "email": "Email",
@@ -1209,7 +1209,7 @@
     "noneFound": "No students found",
     "adding": "Adding…",
     "addCount": "Add {count, plural, one {# student} other {# students}}",
-    "withActivePackages": "{count, plural, one {# student} other {# students}} with an active package for this class type",
+    "withActivePackages": "{count} students with an active package or a card",
     "selectedCount": "{count, plural, one {# student} other {# students}} selected"
   },
   "forms": {
@@ -1990,7 +1990,8 @@
     "cardScanned": "Card scanned ({fee} is billed)",
     "cardVisitShort": "By card",
     "cardNotBilled": "Not billed",
-    "bulkEntry": "Bulk attendance"
+    "bulkEntry": "Bulk attendance",
+    "undoBlockedCollected": "This class has a visit already collected from the card company. Undo the collection first."
   },
   "home": {
     "greeting": "Hi, {name}",
@@ -2884,7 +2885,9 @@
     "deleteDescription": "Past visits and cash register entries are kept.",
     "deleteAria": "Delete {name}",
     "empty": "No cards",
-    "receivables": "Receivables"
+    "receivables": "Receivables",
+    "earningsBadgeVisit": "Pay: at the visit",
+    "earningsBadgeCollection": "Pay: after collection"
   },
   "bulkAttendance": {
     "title": "Bulk attendance",

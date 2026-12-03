@@ -33,6 +33,7 @@ export async function getCourseStudents(courseId: string) {
           last_name, 
           phone,
           is_active,
+          payment_cards(id, name),
           student_packages(
             id,
             remaining_credits,

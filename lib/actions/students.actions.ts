@@ -615,6 +615,7 @@ export async function getStudentsWithPackages(searchQuery?: string) {
         last_name, 
         email, 
         phone,
+        payment_cards(id, name),
         student_packages(
           id, 
           remaining_credits,

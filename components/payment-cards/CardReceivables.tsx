@@ -93,7 +93,7 @@ export function CardReceivables({
   }
 
   const undo = async (c: CardCollection) => {
-    if (!(await confirm({ title: t('undoTitle'), description: t('undoDescription'), destructive: true }))) return
+    if (!(await confirm({ title: t('undoTitle'), description: t('undoDescription'), confirmLabel: t('undoAria'), destructive: true }))) return
     run(() => undoCardCollection(c.id), { success: t('undone') })
   }
 

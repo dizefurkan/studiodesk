@@ -412,8 +412,8 @@
     "attendanceRecords": "Yoklama",
     "createFirstCourse": "Başlangıç yapmak için ilk kursunuzu oluşturun",
     "duplicateCourseWarning": "Bu ders türü için aynı gün zaten bir kurs mevcut.",
-    "coursesOnThisDay": "Bu gün ki kurslar",
-    "viewCoursesOnThisDay": "Bu gün ki kursları görüntüle",
+    "coursesOnThisDay": "Bu gündeki kurslar",
+    "viewCoursesOnThisDay": "Bu gündeki kursları görüntüle",
     "searchCourse": "Kurs ara...",
     "time": "Saat",
     "selectDayViewClasses": "Ay görünümünde, günün kurslarını görmek için gün kutusuna tıklayın",
@@ -1194,7 +1194,7 @@
     "netHint": "Gelir − gider"
   },
   "addStudentDialog": {
-    "activeOnly": "Yalnızca bu ders türünde aktif paketi olan öğrencileri göster",
+    "activeOnly": "Yalnızca bu ders türünde aktif paketi ya da kartı olan öğrencileri göster",
     "loading": "Öğrenciler yükleniyor…",
     "name": "Ad",
     "email": "E-posta",
@@ -1209,7 +1209,7 @@
     "noneFound": "Öğrenci bulunamadı",
     "adding": "Ekleniyor…",
     "addCount": "{count} öğrenci ekle",
-    "withActivePackages": "Bu ders türünde aktif paketi olan {count} öğrenci",
+    "withActivePackages": "Aktif paketi ya da kartı olan {count} öğrenci",
     "selectedCount": "{count} öğrenci seçildi"
   },
   "forms": {
@@ -1990,7 +1990,8 @@
     "cardScanned": "Kart okutuldu ({fee} faturalanır)",
     "cardVisitShort": "Kartla",
     "cardNotBilled": "Faturalanmadı",
-    "bulkEntry": "Toplu yoklama"
+    "bulkEntry": "Toplu yoklama",
+    "undoBlockedCollected": "Bu derste kart şirketinden tahsil edilmiş bir ziyaret var. Önce tahsilatı geri alın."
   },
   "home": {
     "greeting": "Merhaba, {name}",
@@ -2884,7 +2885,9 @@
     "deleteDescription": "Geçmiş ziyaretler ve kasa kayıtları korunur.",
     "deleteAria": "{name} kartını sil",
     "empty": "Kart yok",
-    "receivables": "Alacaklar"
+    "receivables": "Alacaklar",
+    "earningsBadgeVisit": "Hakediş: ziyaret anında",
+    "earningsBadgeCollection": "Hakediş: tahsilattan sonra"
   },
   "bulkAttendance": {
     "title": "Toplu yoklama",

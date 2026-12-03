@@ -55,6 +55,7 @@ export function PaymentCardsClient({ cards }: { cards: PaymentCard[] }) {
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
             <Badge variant="secondary">{t(row.original.settlement_mode === 'periodic' ? 'settlementPeriodic' : 'settlementInstant')}</Badge>
+            <Badge variant="secondary">{t(row.original.earnings_timing === 'collection' ? 'earningsBadgeCollection' : 'earningsBadgeVisit')}</Badge>
             {row.original.count_scanned_absent && <Badge variant="outline">{t('countsScannedAbsent')}</Badge>}
           </div>
         ),
