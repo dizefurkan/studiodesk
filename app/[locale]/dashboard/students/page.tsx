@@ -7,9 +7,7 @@ import { StudentTableWrapper } from '@/components/students/StudentTableWrapper'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
-import type { Database } from '@/lib/types/database.types'
-
-type Student = Database['public']['Tables']['students']['Row']
+import { parseCreditFilter, parseCreditSort } from '@/lib/students/listOptions'
 
 const PAGE_SIZE = 10
 
@@ -26,30 +24,28 @@ export default async function StudentsPage({
   const pageParam = typeof params.page === 'string' ? parseInt(params.page, 10) : 1
   const page = Math.max(1, pageParam) // Ensure page is at least 1
   
-  // Note: Other filters (hasCredits, danceType, course, branch) are kept for potential
-  // future client-side filtering UI, but not used in table queries anymore
-  const hasCredits = params.hasCredits === 'true'
-  const danceTypeId = typeof params.danceType === 'string' ? params.danceType : undefined
-  const courseId = typeof params.course === 'string' ? params.course : undefined
-  const branchId = typeof params.branch === 'string' ? params.branch : undefined
-  const labelId = typeof params.label === 'string' ? params.label : undefined
+  const str = (key: string) => (typeof params[key] === 'string' && params[key] ? (params[key] as string) : undefined)
+  const danceTypeId = str('danceType')
+  const courseId = str('course')
+  const branchId = str('branch')
+  const labelId = str('label')
+  const packageId = str('package')
+  const credit = parseCreditFilter(params.credit)
+  const sort = parseCreditSort(params.sort)
   const status: StudentStatusFilter =
     params.status === 'passive' || params.status === 'all' ? params.status : 'active'
-  
-  console.log('[PAGE] StudentsPage filters:', { danceTypeId, branchId, courseId, hasCredits, searchQuery, page })
 
   // Fetch students with backend pagination and filters
-  const result = await getStudentsWithStats(
-    searchQuery, 
-    page, 
-    PAGE_SIZE,
+  const result = await getStudentsWithStats(searchQuery, page, PAGE_SIZE, {
     danceTypeId,
     branchId,
     courseId,
-    hasCredits,
+    labelId,
+    packageId,
+    credit,
+    sort,
     status,
-    labelId
-  )
+  })
   const statusCounts = (await getStudentStatusCounts()).data
   const students = result.data || []
   const totalCount = result.totalCount || 0
@@ -59,10 +55,11 @@ export default async function StudentsPage({
   const danceTypes = filterOptions.danceTypes || []
   const branches = filterOptions.branches || []
   const courses = filterOptions.courses || []
+  const packages = filterOptions.packages || []
   const labels = (await getLabels()).data
 
   // Check if any filters are active
-  const hasActiveFilters = searchQuery || hasCredits || danceTypeId || courseId || branchId || labelId
+  const hasActiveFilters = searchQuery || credit || packageId || danceTypeId || courseId || branchId || labelId
 
   // Any student at all (active or passive) shows the table; the empty state is for a new studio
   const hasRecords =
@@ -93,7 +90,10 @@ export default async function StudentsPage({
             labels={labels}
             labelId={labelId}
             searchQuery={searchQuery}
-            hasCredits={hasCredits}
+            packages={packages}
+            packageId={packageId}
+            credit={credit}
+            sort={sort}
             danceTypeId={danceTypeId}
             branchId={branchId}
             courseId={courseId}

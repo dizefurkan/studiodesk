@@ -10,8 +10,8 @@ import { CoursesPageClient } from './courses-client'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Plus } from 'lucide-react'
-
-const PAGE_SIZE = 10
+import { cookies } from 'next/headers'
+import { pageSizeCookie, parsePageSize } from '@/lib/table/pageSize'
 
 export default async function CoursesPage({
   searchParams,
@@ -23,6 +23,7 @@ export default async function CoursesPage({
   const searchQuery = typeof params.q === 'string' ? params.q : undefined
   const pageParam = typeof params.page === 'string' ? parseInt(params.page, 10) : 1
   const page = Math.max(1, pageParam)
+  const pageSize = parsePageSize((await cookies()).get(pageSizeCookie('courses'))?.value)
 
   const str = (key: string) => (typeof params[key] === 'string' && params[key] ? (params[key] as string) : undefined)
   const dayParam = str('day')
@@ -45,7 +46,7 @@ export default async function CoursesPage({
   ) as Record<string, string>
 
   const [coursesResult, branchesResult, danceTypesResult, instructorsResult, labelsResult] = await Promise.all([
-    getCourses(searchQuery, page, PAGE_SIZE, filters),
+    getCourses(searchQuery, page, pageSize, filters),
     getBranches(),
     getDanceTypes(),
     getInstructors(undefined, 1, 500),
@@ -91,7 +92,7 @@ export default async function CoursesPage({
             searchQuery={searchQuery}
             currentPage={page}
             totalCount={totalCount}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
           />
         </div>
       ) : (

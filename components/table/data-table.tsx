@@ -34,6 +34,7 @@ interface DataTableProps<TData, TValue> {
   currentPage?: number
   pageSize?: number
   onPageChange?: (page: number) => void
+  onPageSizeChange?: (size: number) => void
   // Filters
   filters?: FilterConfig[]
   filterValues?: FilterValues
@@ -67,6 +68,7 @@ export function DataTable<TData, TValue>({
   currentPage = 1,
   pageSize = 10,
   onPageChange,
+  onPageSizeChange,
   filters = [],
   filterValues = {},
   onFilterChange,
@@ -202,6 +204,7 @@ export function DataTable<TData, TValue>({
           currentPage={currentPage}
           pageSize={pageSize}
           onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
         />
       )}
     </div>

@@ -109,51 +109,56 @@ export async function getCourses(
       return { data: [], totalCount: 0, page, pageSize, totalPages: 0 }
     }
 
-    // Service-role client: scope to the caller's organization through the branch
-    let countQuery = admin
+    // Service-role client: scope to the caller's organization through the branch.
+    // The list follows the weekly timetable (Monday first, then start time). PostgREST can't
+    // order Sunday last, so the matching rows are sorted here before the page is cut.
+    let scheduleQuery = admin
       .from('courses')
-      .select('id, branches!inner(organization_id)', { count: 'exact', head: true })
+      .select('id, day_of_week, start_time, name, branches!inner(organization_id)')
       .eq('branches.organization_id', organization.id)
       .is('deleted_at', null)
 
     if (searchQuery) {
-      countQuery = countQuery.ilike('name', `%${searchQuery}%`)
+      scheduleQuery = scheduleQuery.ilike('name', `%${searchQuery}%`)
     }
-    if (filters.branchId) countQuery = countQuery.eq('branch_id', filters.branchId)
-    if (filters.danceTypeId) countQuery = countQuery.eq('dance_type_id', filters.danceTypeId)
-    if (filters.dayOfWeek !== undefined) countQuery = countQuery.eq('day_of_week', filters.dayOfWeek)
-    if (matchingIds) countQuery = countQuery.in('id', matchingIds)
+    if (filters.branchId) scheduleQuery = scheduleQuery.eq('branch_id', filters.branchId)
+    if (filters.danceTypeId) scheduleQuery = scheduleQuery.eq('dance_type_id', filters.danceTypeId)
+    if (filters.dayOfWeek !== undefined) scheduleQuery = scheduleQuery.eq('day_of_week', filters.dayOfWeek)
+    if (matchingIds) scheduleQuery = scheduleQuery.in('id', matchingIds)
 
-    const { count: totalCount } = await countQuery
-    const count = totalCount || 0
+    const { data: schedule, error: scheduleError } = await scheduleQuery
+    if (scheduleError) {
+      console.error('Error fetching courses:', scheduleError)
+      return { error: await actionError('fetchCoursesFailed'), data: [], totalCount: 0 }
+    }
+
+    const weekIndex = (day: number) => (day + 6) % 7
+    const sortedIds = (schedule ?? [])
+      .sort(
+        (a, b) =>
+          weekIndex(a.day_of_week) - weekIndex(b.day_of_week) ||
+          a.start_time.localeCompare(b.start_time) ||
+          a.name.localeCompare(b.name)
+      )
+      .map((c) => c.id)
+    const count = sortedIds.length
+    const offset = (page - 1) * pageSize
+    const pageIds = sortedIds.slice(offset, offset + pageSize)
 
     // Data query
-    let query = admin
+    const result = await admin
       .from('courses')
       .select('*, branches!inner(name, organization_id), dance_types(name), course_instructors(instructor_id, instructors(id, first_name, last_name))')
       .eq('branches.organization_id', organization.id)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-
-    if (searchQuery) {
-      query = query.ilike('name', `%${searchQuery}%`)
-    }
-    if (filters.branchId) query = query.eq('branch_id', filters.branchId)
-    if (filters.danceTypeId) query = query.eq('dance_type_id', filters.danceTypeId)
-    if (filters.dayOfWeek !== undefined) query = query.eq('day_of_week', filters.dayOfWeek)
-    if (matchingIds) query = query.in('id', matchingIds)
-
-    // Apply pagination
-    const offset = (page - 1) * pageSize
-    query = query.range(offset, offset + pageSize - 1)
-
-    const result = await query.overrideTypes<CourseWithStats[]>()
+      .in('id', pageIds)
+      .overrideTypes<CourseWithStats[]>()
     const { data, error } = result as { data: CourseWithStats[] | null; error: PostgrestError | null }
 
     if (error) {
       console.error('Error fetching courses:', error)
       return { error: await actionError('fetchCoursesFailed'), data: [], totalCount: 0 }
     }
+    data?.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id))
 
     // Fetch student counts and attendance counts for each course (on current page only)
     const coursesWithStats = await Promise.all(

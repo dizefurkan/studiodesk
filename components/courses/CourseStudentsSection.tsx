@@ -18,6 +18,7 @@ import { ColumnHeader } from '@/components/table/column-header'
 import { StudentCourseDialog } from '@/components/students/StudentCourseDialog'
 import { ExtendPackageDialog, type ExtendablePackage } from './ExtendPackageDialog'
 import { creditBalance } from '@/lib/utils/credits'
+import { LOW_CREDITS } from '@/lib/students/listOptions'
 import {
   addStudentToCourse,
   getCourseStudents,
@@ -40,8 +41,6 @@ interface CourseStudentsSectionProps {
   onChanged?: () => void
 }
 
-/** Credits at or below this are "running low" (same rule as the home screen) */
-const LOW_CREDITS = 1
 const FILTERS = ['active', 'low', 'empty', 'passive', 'former', 'all'] as const
 type Filter = (typeof FILTERS)[number]
 

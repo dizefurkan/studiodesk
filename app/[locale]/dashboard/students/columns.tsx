@@ -3,12 +3,13 @@
 import { Link } from '@/i18n/navigation'
 import { ColumnDef } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
-import { Edit2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit2, Trash2 } from 'lucide-react'
 import { StudentPopover } from '@/components/students/StudentPopover'
 import { ColumnHeader } from '@/components/table/column-header'
 import { FormattedDate } from '@/components/common/FormattedDate'
 import { Badge } from '@/components/ui/badge'
 import { useTranslations } from 'next-intl'
+import type { CreditSort } from '@/lib/students/listOptions'
 
 /** Active / passive, as a badge */
 function StatusBadge({ active }: { active: boolean }) {
@@ -21,6 +22,24 @@ function StatusBadge({ active }: { active: boolean }) {
     <Badge variant="outline" className="text-muted-foreground">
       {t('passive')}
     </Badge>
+  )
+}
+
+/** Column header that cycles the (server-side) credit sorting */
+function CreditsHeader({ sort, onSort }: { sort?: CreditSort; onSort: () => void }) {
+  const t = useTranslations('students')
+  const Icon = sort === 'creditsAsc' ? ArrowUp : sort === 'creditsDesc' ? ArrowDown : ArrowUpDown
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="-ml-3"
+      onClick={onSort}
+      aria-label={t(sort === 'creditsAsc' ? 'sortCreditsDesc' : sort === 'creditsDesc' ? 'sortDefault' : 'sortCreditsAsc')}
+    >
+      <ColumnHeader k="credits" />
+      <Icon className={sort ? 'text-foreground' : 'text-muted-foreground'} />
+    </Button>
   )
 }
 
@@ -58,6 +77,8 @@ export interface Student {
 interface ColumnsProps {
   onDelete: (student: Student) => void
   filteredDanceTypeId?: string
+  creditSort?: CreditSort
+  onCreditSort: () => void
   visibleColumns?: {
     name?: boolean
     status?: boolean
@@ -73,6 +94,8 @@ interface ColumnsProps {
 export function getStudentColumns({
   onDelete,
   filteredDanceTypeId,
+  creditSort,
+  onCreditSort,
   visibleColumns = {
     name: true,
     status: true,
@@ -140,7 +163,7 @@ export function getStudentColumns({
   if (visibleColumns.credits !== false) {
     columns.push({
       accessorKey: 'totalRemainingCredits',
-      header: () => <ColumnHeader k="credits" />,
+      header: () => <CreditsHeader sort={creditSort} onSort={onCreditSort} />,
       cell: ({ row }) => {
         const card = row.original.paymentCard
         const hasPackages = (row.original.packageDetails ?? []).length > 0

@@ -119,6 +119,7 @@
     "results": "sonuç",
     "pageOf": "Sayfa {page} / {total}",
     "rowsOf": "{shown} / {total} kayıt",
+    "rowsPerPage": "Sayfa başına",
     "previousPage": "Önceki sayfa",
     "nextPage": "Sonraki sayfa",
     "noResults": "Sonuç bulunamadı",
@@ -308,7 +309,18 @@
     "totalCredits": "Toplam: {count}",
     "noCredits": "Kredi yok",
     "creditUnit": "kredi",
-    "enrolledCoursesTitle": "Kayıtlı kurslar"
+    "enrolledCoursesTitle": "Kayıtlı kurslar",
+    "packageFilter": "Paket",
+    "creditFilter": {
+      "label": "Kredi durumu",
+      "available": "Kredisi var",
+      "low": "Kredisi bitmek üzere (son {count})",
+      "none": "Kredisi yok",
+      "debt": "Borçlu"
+    },
+    "sortCreditsAsc": "Krediye göre sırala: azdan çoğa",
+    "sortCreditsDesc": "Krediye göre sırala: çoktan aza",
+    "sortDefault": "Kredi sıralamasını kaldır"
   },
   "instructors": {
     "title": "Eğitmenler",

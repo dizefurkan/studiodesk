@@ -10,6 +10,7 @@ import { deleteStudent } from '@/lib/actions/students.actions'
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { StudentStatusFilter } from '@/lib/actions/students.actions'
+import { CREDIT_FILTERS, LOW_CREDITS, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
 
 interface StudentTableWrapperProps {
   students: Student[]
@@ -18,8 +19,11 @@ interface StudentTableWrapperProps {
   courses: Array<{ id: string; name: string; branch_id?: string; dance_type_id?: string; studentCount?: number }>
   labels?: Array<{ id: string; name: string; studentCount?: number }>
   labelId?: string
+  packages?: Array<{ id: string; name: string }>
+  packageId?: string
+  credit?: CreditFilter
+  sort?: CreditSort
   searchQuery?: string
-  hasCredits?: boolean
   danceTypeId?: string
   branchId?: string
   courseId?: string
@@ -38,8 +42,11 @@ export function StudentTableWrapper({
   courses,
   labels = [],
   labelId,
+  packages = [],
+  packageId,
+  credit,
+  sort,
   searchQuery,
-  hasCredits,
   danceTypeId,
   branchId,
   courseId,
@@ -58,7 +65,8 @@ export function StudentTableWrapper({
     branch: branchId || '',
     course: courseId || '',
     label: labelId || '',
-    withCredits: hasCredits ? 'true' : '',
+    package: packageId || '',
+    credit: credit || '',
   })
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
@@ -89,77 +97,71 @@ export function StudentTableWrapper({
     }
   }
 
-  // Active is the default; other statuses travel in the URL
-  const withStatus = (params: URLSearchParams, value: StudentStatusFilter = status) => {
-    if (value !== 'active') params.set('status', value)
-    return params
+  /** The list's URL: what is on screen, with the given changes. Any change returns to page 1. */
+  const pushList = (changes: {
+    q?: string
+    status?: StudentStatusFilter
+    filters?: Record<string, string>
+    sort?: CreditSort | null
+    page?: number
+  }) => {
+    const params = new URLSearchParams()
+    const q = changes.q ?? searchQuery
+    if (q) params.set('q', q)
+    // Active is the default; other statuses travel in the URL
+    const nextStatus = changes.status ?? status
+    if (nextStatus !== 'active') params.set('status', nextStatus)
+    for (const [key, value] of Object.entries(changes.filters ?? filterValues)) if (value) params.set(key, value)
+    const nextSort = changes.sort === undefined ? sort : changes.sort
+    if (nextSort) params.set('sort', nextSort)
+    params.set('page', String(changes.page ?? 1))
+    router.push(`?${params.toString()}`)
   }
 
   const handleStatusChange = (value: string) => {
-    if (!value) return
-    const params = new URLSearchParams()
-    if (searchQuery) params.set('q', searchQuery)
-    withStatus(params, value as StudentStatusFilter)
-    params.set('page', '1')
-    router.push(`?${params.toString()}`)
+    if (value) pushList({ status: value as StudentStatusFilter })
   }
 
-  // Handle search change - update URL param
   const handleSearchChange = (value: string) => {
     setSearchValue(value)
-    const params = withStatus(new URLSearchParams())
-    if (value) params.set('q', value)
-    params.set('page', '1') // Reset to first page on search change
-    router.push(`?${params.toString()}`)
+    pushList({ q: value })
   }
 
-  // Handle page change - update URL param
-  const handlePageChange = (newPage: number) => {
-    const params = withStatus(new URLSearchParams())
-    if (searchQuery) params.set('q', searchQuery)
-    if (filterValues.danceType) params.set('danceType', filterValues.danceType)
-    if (filterValues.branch) params.set('branch', filterValues.branch)
-    if (filterValues.course) params.set('course', filterValues.course)
-    if (filterValues.label) params.set('label', filterValues.label)
-    if (filterValues.withCredits) params.set('withCredits', filterValues.withCredits)
-    params.set('page', newPage.toString())
-    router.push(`?${params.toString()}`)
-  }
+  const handlePageChange = (newPage: number) => pushList({ page: newPage })
 
-  // Handle filter change - update URL param
   const handleFilterChange = (filterId: string, value: FilterValue) => {
-    const newFilterValues = { ...filterValues, [filterId]: typeof value === 'string' ? value : '' }
-    setFilterValues(newFilterValues)
-    
-    const params = withStatus(new URLSearchParams())
-    if (searchQuery) params.set('q', searchQuery)
-    if (newFilterValues.danceType) params.set('danceType', newFilterValues.danceType)
-    if (newFilterValues.branch) params.set('branch', newFilterValues.branch)
-    if (newFilterValues.course) params.set('course', newFilterValues.course)
-    if (newFilterValues.label) params.set('label', newFilterValues.label)
-    if (newFilterValues.withCredits) params.set('withCredits', newFilterValues.withCredits)
-    params.set('page', '1') // Reset to first page on filter change
-    router.push(`?${params.toString()}`)
+    const next = { ...filterValues, [filterId]: typeof value === 'string' ? value : '' }
+    setFilterValues(next)
+    pushList({ filters: next })
   }
 
-  // Handle clear filters - reset all filters and URL
   const handleClearFilters = () => {
-    setFilterValues({
-      danceType: '',
-      branch: '',
-      course: '',
-      label: '',
-      withCredits: '',
-    })
-    
-    const params = withStatus(new URLSearchParams())
-    if (searchQuery) params.set('q', searchQuery)
-    params.set('page', '1')
-    router.push(`?${params.toString()}`)
+    const cleared = Object.fromEntries(Object.keys(filterValues).map((key) => [key, '']))
+    setFilterValues(cleared)
+    pushList({ filters: cleared })
   }
+
+  // Credits header: fewest first → most first → newest students (default)
+  const handleCreditSort = () =>
+    pushList({ sort: !sort ? 'creditsAsc' : sort === 'creditsAsc' ? 'creditsDesc' : null })
 
   // Define filters
   const filters: FilterConfig[] = [
+    {
+      id: 'credit',
+      label: t('students.creditFilter.label'),
+      type: 'select',
+      options: CREDIT_FILTERS.map((value) => ({
+        label: t(`students.creditFilter.${value}`, { count: LOW_CREDITS }),
+        value,
+      })),
+    },
+    {
+      id: 'package',
+      label: t('students.packageFilter'),
+      type: 'select',
+      options: packages.map((p) => ({ label: p.name, value: p.id })),
+    },
     {
       id: 'label',
       label: t('labels.filter'),
@@ -190,6 +192,8 @@ export function StudentTableWrapper({
   const columns = getStudentColumns({
     onDelete: handleDeleteClick,
     filteredDanceTypeId,
+    creditSort: sort,
+    onCreditSort: handleCreditSort,
   })
 
   const statusOptions: { value: StudentStatusFilter; count?: number }[] = [

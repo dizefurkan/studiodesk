@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useLocaleNames } from '@/hooks/useLocaleNames'
 import { deleteCourse } from '@/lib/actions/courses.actions'
 import { DeleteConfirmModal } from '@/components/common/DeleteConfirmModal'
+import { savePageSize } from '@/lib/table/pageSize'
 
 interface CoursesPageClientProps {
   courses: Course[]
@@ -68,6 +69,13 @@ export function CoursesPageClient({
     pushParams(searchQuery, activeFilters, newPage)
   }
 
+  const handlePageSizeChange = (size: number) => {
+    savePageSize('courses', size)
+    // Back to page 1; refresh because the URL may not change while the page size did
+    pushParams(searchQuery, activeFilters, 1)
+    router.refresh()
+  }
+
   const handleFilterChange = (filterId: string, value: unknown) => {
     pushParams(searchQuery, { ...activeFilters, [filterId]: typeof value === 'string' ? value : '' }, 1)
   }
@@ -102,14 +110,21 @@ export function CoursesPageClient({
 
   const { DAYS } = useLocaleNames()
 
+  // With a single branch there is nothing to tell apart: no branch column, no branch filter
+  const multiBranch = branches.length > 1
+
   // Define filters
   const filters: FilterConfig[] = [
-    {
-      id: 'branch',
-      label: t('courses.branch'),
-      type: 'select',
-      options: branches.map((b) => ({ label: b.name, value: b.id })),
-    },
+    ...(multiBranch
+      ? [
+          {
+            id: 'branch',
+            label: t('courses.branch'),
+            type: 'select' as const,
+            options: branches.map((b) => ({ label: b.name, value: b.id })),
+          },
+        ]
+      : []),
     {
       id: 'danceType',
       label: t('courses.danceType'),
@@ -145,6 +160,7 @@ export function CoursesPageClient({
   const columns = getCourseColumns({
     onDelete: handleDeleteClick,
     days: DAYS,
+    visibleColumns: { branch: multiBranch },
   })
 
   return (
@@ -165,6 +181,7 @@ export function CoursesPageClient({
         totalItems={totalCount}
         pageSize={pageSize}
         onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
         emptyMessage={t('courses.noCourses')}
       />
 

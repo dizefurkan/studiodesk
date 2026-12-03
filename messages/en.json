@@ -119,6 +119,7 @@
     "results": "results",
     "pageOf": "Page {page} of {total}",
     "rowsOf": "{shown} of {total} rows",
+    "rowsPerPage": "Rows per page",
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "noResults": "No results",
@@ -308,7 +309,18 @@
     "totalCredits": "Total: {count}",
     "noCredits": "No credits",
     "creditUnit": "{count, plural, one {credit} other {credits}}",
-    "enrolledCoursesTitle": "Enrolled courses"
+    "enrolledCoursesTitle": "Enrolled courses",
+    "packageFilter": "Package",
+    "creditFilter": {
+      "label": "Credit status",
+      "available": "Has credits",
+      "low": "Running out ({count} left)",
+      "none": "No credits",
+      "debt": "Owes credits"
+    },
+    "sortCreditsAsc": "Sort by credits: fewest first",
+    "sortCreditsDesc": "Sort by credits: most first",
+    "sortDefault": "Remove credit sorting"
   },
   "instructors": {
     "title": "Instructors",

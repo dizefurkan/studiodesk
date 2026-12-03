@@ -168,7 +168,7 @@ export function DataTableFilters({
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="bottom" className="h-auto rounded-t-lg">
+          <SheetContent side="bottom" className="h-auto max-h-[85dvh] overflow-y-auto rounded-t-lg">
             <SheetHeader className="mb-6">
               <SheetTitle className="text-lg">{t('filters.title')}</SheetTitle>
             </SheetHeader>

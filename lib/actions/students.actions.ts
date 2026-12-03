@@ -12,6 +12,7 @@ import type { Database } from "@/lib/types/database.types";
 import { sanitizeSearch } from '@/lib/utils/search'
 import { actionError } from '@/lib/i18n/actionError'
 import { todayInTimeZone } from '@/lib/i18n/dates'
+import { matchesCreditFilter, usableCredits, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
 
 type Student = Database["public"]["Tables"]["students"]["Row"];
 type StudentInsert = Database["public"]["Tables"]["students"]["Insert"];
@@ -53,18 +54,28 @@ export async function getStudents(searchQuery?: string) {
   }
 }
 
+export interface StudentListFilters {
+  danceTypeId?: string
+  branchId?: string
+  courseId?: string
+  labelId?: string
+  /** Students holding this package with credits left (or owed) on it */
+  packageId?: string
+  /** On the selected class type when there is one, otherwise across all of them */
+  credit?: CreditFilter
+  /** Default: newest first */
+  sort?: CreditSort
+  /** active (default) | passive | all */
+  status?: StudentStatusFilter
+}
+
 export async function getStudentsWithStats(
   searchQuery?: string,
   page: number = 1,
   pageSize: number = 10,
-  danceTypeId?: string,
-  branchId?: string,
-  courseId?: string,
-  hasCredits?: boolean,
-  /** active (default) | passive | all */
-  status: StudentStatusFilter = 'active',
-  labelId?: string
+  filters: StudentListFilters = {}
 ) {
+  const { danceTypeId, branchId, courseId, labelId, packageId, credit, sort, status = 'active' } = filters
   const user = await getCurrentUser();
   if (!user) return { error: await actionError('notAuthenticated'), data: [], totalCount: 0 };
 
@@ -75,195 +86,111 @@ export async function getStudentsWithStats(
   try {
     const adminSupabase = createAdminClient();
 
-    // If we need to filter by danceType or hasCredits, we need to get student IDs first
-    let filteredStudentIds: Set<string> = new Set();
-    let hasFilteringActive = false;
+    // Filters on related tables resolve to student ids first; null = no such filter
+    let filteredStudentIds: Set<string> | null = null;
+    const narrow = (ids: Iterable<string>) => {
+      const next = new Set(ids);
+      filteredStudentIds =
+        filteredStudentIds === null ? next : new Set([...filteredStudentIds].filter((id) => next.has(id)));
+    };
+    const noMatches = { data: [], totalCount: 0, page, pageSize, totalPages: 0 };
 
-    console.log("[DEBUG] getStudentsWithStats called with:", {
-      searchQuery,
-      page,
-      pageSize,
-      danceTypeId,
-      branchId,
-      courseId,
-      hasCredits,
-    });
-
-    if (danceTypeId || hasCredits) {
-      hasFilteringActive = true;
-
-      // Step 1: Get package IDs for the dance type
-      let packageIds: string[] = [];
-      if (danceTypeId) {
-        const { data: packagesData } = await adminSupabase
-          .from("packages")
-          .select("id")
-          .eq("dance_type_id", danceTypeId)
-          .eq("organization_id", organization.id);
-
-        packageIds = packagesData?.map((p) => p.id) || [];
-
-        if (packageIds.length === 0) {
-          return {
-            data: [],
-            totalCount: 0,
-            page,
-            pageSize,
-            totalPages: 0,
-          };
-        }
-      }
-
-      // Step 2: Get student IDs from student_packages
-      let filterQuery = adminSupabase
+    if (danceTypeId) {
+      const { data: rows } = await adminSupabase
         .from("student_packages")
-        .select("student_id");
-
-      if (danceTypeId && packageIds.length > 0) {
-        filterQuery = filterQuery.in("package_id", packageIds);
-      }
-
-      if (hasCredits) {
-        filterQuery = filterQuery.gt("remaining_credits", 0);
-      }
-
-      let packageData: { student_id: string }[] = [];
-      try {
-        const response = await filterQuery;
-        packageData = response.data || [];
-      } catch (e) {
-        console.error("Error fetching filtered packages:", e);
-      }
-
-      packageData.forEach((p) => {
-        if (p?.student_id) {
-          filteredStudentIds.add(p.student_id);
-        }
-      });
-
-      console.log(
-        "[DEBUG] Filtered student IDs:",
-        Array.from(filteredStudentIds)
-      );
-
-      // If no students match the dance type filter, return empty result
-      if (filteredStudentIds.size === 0) {
-        return {
-          data: [],
-          totalCount: 0,
-          page,
-          pageSize,
-          totalPages: 0,
-        };
-      }
+        .select("student_id, packages!inner(dance_type_id, organization_id)")
+        .eq("packages.dance_type_id", danceTypeId)
+        .eq("packages.organization_id", organization.id);
+      narrow((rows ?? []).map((r) => r.student_id));
     }
 
-    // If we need to filter by branch or course, get student IDs
     if (branchId) {
-      hasFilteringActive = true;
-      // Step 1: Get courses for this branch
       const { data: courseData } = await adminSupabase
         .from("courses")
-        .select("id")
+        .select("id, branches!inner(organization_id)")
         .eq("branch_id", branchId)
+        .eq("branches.organization_id", organization.id)
         .is("deleted_at", null);
-
       const courseIds = (courseData || []).map((c) => c.id);
-      console.log("[DEBUG] Found courses for branch:", courseIds);
-
-      if (courseIds.length > 0) {
-        // Step 2: Get students enrolled in these courses
-        const { data: enrollmentData } = await adminSupabase
-          .from("course_students")
-          .select("student_id")
-          .in("course_id", courseIds);
-
-        const branchStudentIds = new Set<string>(
-          (enrollmentData || []).map(
-            (e) => e.student_id as string
-          )
-        );
-        console.log(
-          "[DEBUG] Filtered student IDs from branch:",
-          Array.from(branchStudentIds)
-        );
-
-        if (filteredStudentIds.size === 0) {
-          filteredStudentIds = branchStudentIds;
-        } else {
-          // Intersect with existing filters
-          filteredStudentIds = new Set(
-            [...filteredStudentIds].filter((id) => branchStudentIds.has(id))
-          );
-        }
-      } else {
-        return {
-          data: [],
-          totalCount: 0,
-          page,
-          pageSize,
-          totalPages: 0,
-        };
-      }
+      if (courseIds.length === 0) return noMatches;
+      const { data: enrollmentData } = await adminSupabase
+        .from("course_students")
+        .select("student_id")
+        .in("course_id", courseIds);
+      narrow((enrollmentData || []).map((e) => e.student_id));
     }
 
     if (labelId) {
-      hasFilteringActive = true;
       const { data: labelRows } = await adminSupabase
         .from("student_labels")
         .select("student_id, labels!inner(organization_id)")
         .eq("label_id", labelId)
         .eq("labels.organization_id", organization.id);
-      const labelStudentIds = new Set((labelRows || []).map((r) => r.student_id));
-      filteredStudentIds =
-        filteredStudentIds.size === 0
-          ? labelStudentIds
-          : new Set([...filteredStudentIds].filter((id) => labelStudentIds.has(id)));
-      if (filteredStudentIds.size === 0) {
-        return { data: [], totalCount: 0, page, pageSize, totalPages: 0 };
-      }
+      narrow((labelRows || []).map((r) => r.student_id));
     }
 
     if (courseId) {
-      hasFilteringActive = true;
       const { data: enrollmentData } = await adminSupabase
         .from("course_students")
-        .select("student_id")
-        .eq("course_id", courseId);
-
-      const courseStudentIds = new Set<string>(
-        (enrollmentData || []).map((e) => e.student_id as string)
-      );
-
-      if (filteredStudentIds.size === 0) {
-        filteredStudentIds = courseStudentIds;
-      } else {
-        // Intersect with existing filters
-        filteredStudentIds = new Set(
-          [...filteredStudentIds].filter((id) => courseStudentIds.has(id))
-        );
-      }
-
-      if (filteredStudentIds.size === 0) {
-        return {
-          data: [],
-          totalCount: 0,
-          page,
-          pageSize,
-          totalPages: 0,
-        };
-      }
+        .select("student_id, courses!inner(branches!inner(organization_id))")
+        .eq("course_id", courseId)
+        .eq("courses.branches.organization_id", organization.id);
+      narrow((enrollmentData || []).map((e) => e.student_id));
     }
 
-    // Build queries for counting and fetching data
-    let countQuery = adminSupabase
-      .from("students")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", organization.id)
-      .is("deleted_at", null);
-    if (status !== 'all') countQuery = countQuery.eq("is_active", status === 'active');
+    // Credit totals aren't a column, so matching students are filtered and sorted here and only
+    // the ids of the requested page are loaded in full. Read in chunks (API row limit).
+    const today = todayInTimeZone(organization.timezone);
+    const CHUNK = 1000;
+    const matches: Array<{ id: string; credits: number; cardOnly: boolean }> = [];
+    for (let from = 0; ; from += CHUNK) {
+      let query = adminSupabase
+        .from("students")
+        .select(
+          "id, payment_cards(id), student_packages(package_id, remaining_credits, expire_date, packages(dance_type_id))"
+        )
+        .eq("organization_id", organization.id)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + CHUNK - 1);
+      if (status !== 'all') query = query.eq("is_active", status === 'active');
+      if (searchQuery) {
+        query = query.or(
+          `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`
+        );
+      }
+      const { data: rows, error: matchError } = await query;
+      if (matchError) {
+        console.error("Error filtering students:", matchError);
+        return { error: await actionError('fetchStudentsFailed'), data: [], totalCount: 0 };
+      }
 
-    let dataQuery = adminSupabase
+      for (const row of rows ?? []) {
+        if (filteredStudentIds !== null && !(filteredStudentIds as Set<string>).has(row.id)) continue;
+        const owned = row.student_packages ?? [];
+        if (packageId && !owned.some((p) => p.package_id === packageId && usableCredits(p, today) !== 0)) continue;
+        const counted = danceTypeId ? owned.filter((p) => p.packages?.dance_type_id === danceTypeId) : owned;
+        const credits = counted.reduce((sum, p) => sum + usableCredits(p, today), 0);
+        // Card payers without packages have no credits to speak of
+        const cardOnly = !!row.payment_cards && counted.length === 0;
+        if (credit && (cardOnly || !matchesCreditFilter(credits, credit))) continue;
+        matches.push({ id: row.id, credits, cardOnly });
+      }
+      if ((rows ?? []).length < CHUNK) break;
+    }
+
+    if (sort) {
+      const direction = sort === 'creditsAsc' ? 1 : -1;
+      // Stable sort: equal credits stay newest first; card payers go last either way
+      matches.sort((a, b) => Number(a.cardOnly) - Number(b.cardOnly) || (a.credits - b.credits) * direction);
+    }
+
+    const count = matches.length;
+    const offset = (page - 1) * pageSize;
+    const pageIds = matches.slice(offset, offset + pageSize).map((m) => m.id);
+
+    const { data, error } = await adminSupabase
       .from("students")
       .select(
         `
@@ -284,44 +211,13 @@ export async function getStudentsWithStats(
       `
       )
       .eq("organization_id", organization.id)
-      .is("deleted_at", null);
-    if (status !== 'all') dataQuery = dataQuery.eq("is_active", status === 'active');
-
-    // Apply search filter to both queries
-    if (searchQuery) {
-      const searchFilter = `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`;
-      countQuery = countQuery.or(searchFilter);
-      dataQuery = dataQuery.or(searchFilter);
-    }
-
-    // Apply combined filter (student IDs from dance type, branch, course, hasCredits)
-    if (hasFilteringActive && filteredStudentIds.size > 0) {
-      const studentIdArray = Array.from(filteredStudentIds);
-      countQuery = countQuery.in("id", studentIdArray);
-      dataQuery = dataQuery.in("id", studentIdArray);
-    }
-
-    // Get total count
-    const { count: totalCount } = await countQuery;
-    const count = totalCount || 0;
-
-    // Order by created_at
-    dataQuery = dataQuery.order("created_at", { ascending: false });
-
-    // Apply pagination with LIMIT/OFFSET
-    const offset = (page - 1) * pageSize;
-    dataQuery = dataQuery.range(offset, offset + pageSize - 1);
-
-    const { data, error } = await dataQuery;
+      .in("id", pageIds);
 
     if (error) {
       console.error("Error fetching students with stats:", error);
-      return {
-        error: `Failed to fetch students: ${error.message}`,
-        data: [],
-        totalCount: 0,
-      };
+      return { error: await actionError('fetchStudentsFailed'), data: [], totalCount: 0 };
     }
+    data?.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id));
 
     // Fetch student_packages
     const studentIds = data?.map((s) => s.id) || [];
@@ -398,7 +294,6 @@ export async function getStudentsWithStats(
       }));
       // Credits that matter are per dance type: packages of the same type are summed (what is
       // left on unexpired packages, plus any debt). Single packages belong on the detail page.
-      const today = todayInTimeZone(organization.timezone);
       const creditsByType = new Map<string, { danceTypeId?: string; danceType: string; remaining: number }>();
       for (const sp of student_packages) {
         const key = sp.packages.dance_type_id ?? "unknown";
@@ -407,8 +302,7 @@ export async function getStudentsWithStats(
           danceType: sp.packages.dance_type_name || "Unknown",
           remaining: 0,
         };
-        const expired = !!sp.expire_date && sp.expire_date.slice(0, 10) < today;
-        entry.remaining += sp.remaining_credits < 0 || !expired ? sp.remaining_credits : 0;
+        entry.remaining += usableCredits(sp, today);
         creditsByType.set(key, entry);
       }
       const packageDetails = [...creditsByType.values()].sort((a, b) => a.danceType.localeCompare(b.danceType));
@@ -498,6 +392,17 @@ export async function getStudentFilterOptions() {
       studentCount: danceTypeCounts[dt.id] || 0,
     }));
 
+    const { data: packagesList } = await adminSupabase
+      .from("packages")
+      .select("id, name, dance_types(name)")
+      .eq("organization_id", organization.id)
+      .is("deleted_at", null)
+      .order("name");
+    const packages = (packagesList || []).map((p) => ({
+      id: p.id,
+      name: p.dance_types?.name ? `${p.name} • ${p.dance_types.name}` : p.name,
+    }));
+
     // Get branches list
     const { data: branchesData } = await adminSupabase.from("branches")
       .select("id, name")
@@ -584,6 +489,7 @@ export async function getStudentFilterOptions() {
       danceTypes,
       branches,
       courses,
+      packages,
     };
   } catch (error) {
     console.error("Error fetching filter options:", error);
@@ -592,6 +498,7 @@ export async function getStudentFilterOptions() {
       danceTypes: [],
       branches: [],
       courses: [],
+      packages: [],
     };
   }
 }
