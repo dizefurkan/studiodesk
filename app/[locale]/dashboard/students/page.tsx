@@ -38,30 +38,33 @@ export default async function StudentsPage({
 
   const pageSize = parsePageSize((await cookies()).get(pageSizeCookie('students'))?.value)
 
-  // Fetch students with backend pagination and filters
-  const result = await getStudentsWithStats(searchQuery, page, pageSize, {
-    danceTypeId,
-    branchId,
-    courseId,
-    labelId,
-    packageId,
-    payment,
-    credit,
-    sort,
-    status,
-  })
-  const statusCounts = (await getStudentStatusCounts()).data
+  // Fetch students with backend pagination and filters, side by side with what the page needs
+  const [result, statusResult, filterOptions, labelsResult] = await Promise.all([
+    getStudentsWithStats(searchQuery, page, pageSize, {
+      danceTypeId,
+      branchId,
+      courseId,
+      labelId,
+      packageId,
+      payment,
+      credit,
+      sort,
+      status,
+    }),
+    getStudentStatusCounts(),
+    getStudentFilterOptions(),
+    getLabels(),
+  ])
+  const statusCounts = statusResult.data
   const students = result.data || []
   const totalCount = result.totalCount || 0
-  const totalPages = result.totalPages || 1
 
-  const filterOptions = await getStudentFilterOptions()
   const danceTypes = filterOptions.danceTypes || []
   const branches = filterOptions.branches || []
   const courses = filterOptions.courses || []
   const packages = filterOptions.packages || []
   const cards = filterOptions.cards || []
-  const labels = (await getLabels()).data
+  const labels = labelsResult.data
 
   // Check if any filters are active
   const hasActiveFilters = searchQuery || credit || packageId || payment || danceTypeId || courseId || branchId || labelId

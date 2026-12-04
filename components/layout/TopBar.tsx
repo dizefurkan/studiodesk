@@ -9,10 +9,12 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/common/ThemeSwitcher'
 
 export async function TopBar() {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
-  const userProfile = await getCurrentUserProfile()
-  const organization = await getOrganization()
+  const [t, user, userProfile, organization] = await Promise.all([
+    getTranslations(),
+    getCurrentUser(),
+    getCurrentUserProfile(),
+    getOrganization(),
+  ])
   const userRoleData = organization ? await getUserRoleInOrganization(organization.id) : null
   const userRole = userRoleData?.role || 'staff'
 

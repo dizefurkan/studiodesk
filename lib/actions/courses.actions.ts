@@ -59,6 +59,11 @@ type CourseWithStats = Course & {
   attendanceCount?: number
 }
 
+type CourseWithCounts = CourseWithStats & {
+  course_students: Array<{ count: number }>
+  course_sessions: Array<{ count: number }>
+}
+
 export interface CourseListFilters {
   branchId?: string
   danceTypeId?: string
@@ -148,11 +153,11 @@ export async function getCourses(
     // Data query
     const result = await admin
       .from('courses')
-      .select('*, branches!inner(name, organization_id), dance_types(name), course_instructors(instructor_id, instructors(id, first_name, last_name))')
+      .select('*, branches!inner(name, organization_id), dance_types(name), course_instructors(instructor_id, instructors(id, first_name, last_name)), course_students(count), course_sessions(count)')
       .eq('branches.organization_id', organization.id)
       .in('id', pageIds)
-      .overrideTypes<CourseWithStats[]>()
-    const { data, error } = result as { data: CourseWithStats[] | null; error: PostgrestError | null }
+      .overrideTypes<CourseWithCounts[]>()
+    const { data, error } = result as { data: CourseWithCounts[] | null; error: PostgrestError | null }
 
     if (error) {
       console.error('Error fetching courses:', error)
@@ -160,30 +165,12 @@ export async function getCourses(
     }
     data?.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id))
 
-    // Fetch student counts and attendance counts for each course (on current page only)
-    const coursesWithStats = await Promise.all(
-      (data || []).map(async (course) => {
-        const { count: studentCount } = await admin
-          .from('course_students')
-          .select('*', { count: 'exact', head: true })
-          .eq('course_id', course.id)
-
-        const { data: sessions } = await admin
-          .from('course_sessions')
-          .select('id')
-          .eq('course_id', course.id)
-          .overrideTypes<CourseSession[]>()
-
-        const attendanceCount = sessions?.length || 0
-
-        return {
-          ...course,
-          studentCount: studentCount || 0,
-          instructorCount: course.course_instructors?.length || 0,
-          attendanceCount,
-        }
-      })
-    )
+    const coursesWithStats = (data || []).map(({ course_students, course_sessions, ...course }) => ({
+      ...course,
+      studentCount: course_students[0]?.count ?? 0,
+      instructorCount: course.course_instructors?.length || 0,
+      attendanceCount: course_sessions[0]?.count ?? 0,
+    }))
 
     const totalPages = Math.ceil(count / pageSize)
     return { data: coursesWithStats, totalCount: count, page, pageSize, totalPages }

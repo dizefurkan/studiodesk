@@ -368,139 +368,39 @@ export async function getStudentFilterOptions() {
   try {
     const adminSupabase = createAdminClient();
 
-    // Get dance types list
-    const { data: danceTypesData } = await adminSupabase.from("dance_types")
-      .select("id, name")
-      .eq("organization_id", organization.id)
-      .order("name");
-
-    const danceTypesList = danceTypesData;
-
-    // Get student counts per dance type
-    const { data: studentsByDanceType } = await adminSupabase.from("student_packages").select("packages(dance_type_id), students!inner(organization_id)", { count: "exact" }).eq("students.organization_id", organization.id);
-
-    // Count students per dance type
-    const danceTypeCounts: Record<string, number> = {};
-    if (studentsByDanceType) {
-      danceTypesList?.forEach((dt) => {
-        const count = studentsByDanceType.filter(
-          (sp) => sp.packages?.dance_type_id === dt.id
-        ).length;
-        danceTypeCounts[dt.id] = count;
-      });
-    }
-
-    const danceTypes = ((danceTypesList || [])).map((dt) => ({
-      ...dt,
-      studentCount: danceTypeCounts[dt.id] || 0,
-    }));
-
-    const { data: packagesList } = await adminSupabase
-      .from("packages")
-      .select("id, name, dance_types(name)")
-      .eq("organization_id", organization.id)
-      .is("deleted_at", null)
-      .order("name");
-    const packages = (packagesList || []).map((p) => ({
-      id: p.id,
-      name: p.dance_types?.name ? `${p.name} • ${p.dance_types.name}` : p.name,
-    }));
-
-    const { data: cardsList } = await adminSupabase
-      .from("payment_cards")
-      .select("id, name")
-      .eq("organization_id", organization.id)
-      .is("deleted_at", null)
-      .order("name");
-
-    // Get branches list
-    const { data: branchesData } = await adminSupabase.from("branches")
-      .select("id, name")
-      .eq("organization_id", organization.id)
-      .order("name");
-
-    const branchesList = branchesData;
-
-    // Get courses list via branches (courses table has no organization_id, only branch_id)
-    const { data: coursesData } = await adminSupabase.from("courses")
-      .select("id, name, branch_id, dance_type_id")
-      .in("branch_id", (branchesList || [])?.map((b) => b.id) || [])
-      .is("deleted_at", null)
-      .order("name");
-
-    const coursesList = coursesData;
-
-    // Get student counts per course
-    const { data: studentsByCoursData } = await adminSupabase
-      .from("course_students")
-      .select("student_id, course_id")
-      .in("course_id", (coursesList || []).map((c) => c.id));
-
-    const studentsByCourse = studentsByCoursData;
-
-    // Calculate branch student counts from coursesList and studentsByCourse
-    const branchStudentSetsArray: Array<[string, Set<string>]> = [] as Array<
-      [string, Set<string>]
-    >;
-    (coursesList || []).forEach((course) => {
-      let branchSet = branchStudentSetsArray.find(
-        ([id]) => id === course.branch_id
-      );
-      if (!branchSet) {
-        branchSet = [course.branch_id, new Set()];
-        branchStudentSetsArray.push(branchSet);
-      }
-      const courseStudents = (studentsByCourse || [])
-        .filter((cs) => cs.course_id === course.id)
-        .map((cs) => cs.student_id)
-        .filter(Boolean);
-
-      courseStudents.forEach((studentId) => {
-        branchSet[1].add(studentId);
-      });
-    });
-
-    const branchCounts = {} as Record<string, number>;
-    branchStudentSetsArray.forEach(([branchId, studentSet]) => {
-      branchCounts[branchId] = studentSet.size;
-    });
-
-    const branches = ((branchesList || [])).map((branch) => ({
-      ...branch,
-      studentCount: branchCounts[branch.id] || 0,
-    }));
-
-    // Calculate course student counts
-    const courseCounts = {} as Record<string, number>;
-    (coursesList || []).forEach((course) => {
-      const uniqueStudents = new Set(
-        (studentsByCourse || [])
-          .filter((cs) => cs.course_id === course.id)
-          .map((cs) => cs.student_id)
-          .filter(Boolean)
-      );
-      courseCounts[course.id] = uniqueStudents.size;
-    });
-
-    const courses = ((coursesList || [])).map((course) => ({
-      ...course,
-      studentCount: courseCounts[course.id] || 0,
-    }));
-
-    console.log("Filter options loaded:", {
-      danceTypesCount: danceTypes.length,
-      branchesCount: branches.length,
-      coursesCount: courses.length,
-      branchStudentCounts: Object.entries(branchCounts),
-      courseStudentCounts: Object.entries(courseCounts),
-    });
+    const [{ data: danceTypes }, { data: branches }, { data: courses }, { data: packagesList }, { data: cards }] =
+      await Promise.all([
+        adminSupabase.from("dance_types").select("id, name").eq("organization_id", organization.id).order("name"),
+        adminSupabase.from("branches").select("id, name").eq("organization_id", organization.id).order("name"),
+        adminSupabase
+          .from("courses")
+          .select("id, name, branch_id, dance_type_id, branches!inner(organization_id)")
+          .eq("branches.organization_id", organization.id)
+          .is("deleted_at", null)
+          .order("name"),
+        adminSupabase
+          .from("packages")
+          .select("id, name, dance_types(name)")
+          .eq("organization_id", organization.id)
+          .is("deleted_at", null)
+          .order("name"),
+        adminSupabase
+          .from("payment_cards")
+          .select("id, name")
+          .eq("organization_id", organization.id)
+          .is("deleted_at", null)
+          .order("name"),
+      ]);
 
     return {
-      danceTypes,
-      branches,
-      courses,
-      packages,
-      cards: cardsList || [],
+      danceTypes: danceTypes || [],
+      branches: branches || [],
+      courses: courses || [],
+      packages: (packagesList || []).map((p) => ({
+        id: p.id,
+        name: p.dance_types?.name ? `${p.name} • ${p.dance_types.name}` : p.name,
+      })),
+      cards: cards || [],
     };
   } catch (error) {
     console.error("Error fetching filter options:", error);

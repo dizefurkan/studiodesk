@@ -29,11 +29,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 })
 
 export async function getUserRoleInOrganization(organizationId: string) {
-  const supabase = await createServerSupabaseClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser()
   if (!user) return null
 
   try {
@@ -51,7 +47,6 @@ export async function getUserRoleInOrganization(organizationId: string) {
       return null
     }
 
-    console.log('✅ User role fetched successfully:', data)
     return data
   } catch (e) {
     unstable_rethrow(e)
