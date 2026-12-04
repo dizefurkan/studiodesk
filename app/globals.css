@@ -42,6 +42,10 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-note-yellow: var(--note-yellow);
+  --color-note-green: var(--note-green);
+  --color-note-blue: var(--note-blue);
+  --color-note-pink: var(--note-pink);
   --animate-marquee: marquee 45s linear infinite;
   --color-highlight-foreground: var(--highlight-foreground);
   --color-muted-foreground: var(--muted-foreground);
@@ -109,6 +113,10 @@
   --success: #2F8F5B;                    /* present */
   --warning: #A86B12;                    /* low credits */
   --danger: #C2412D;                     /* absent */
+  --note-yellow: #FFF3B0;                /* sticky-note paper (ink text on it) */
+  --note-green: #E4F7B0;
+  --note-blue: #D9ECFF;
+  --note-pink: #FFE1EC;
   --shadow-ink: 28 33 20;                /* rgb triplet for shadows */
   --sidebar: #FFFFFF;
   --sidebar-foreground: #1C2114;
@@ -153,6 +161,10 @@
   --success: #5CC28A;
   --warning: #E0A84A;
   --danger: #E8705C;
+  --note-yellow: #3D3716;
+  --note-green: #2A3814;
+  --note-blue: #172F47;
+  --note-pink: #43202E;
   --shadow-ink: 0 0 0;
   --sidebar: #0F0F0F;
   --sidebar-foreground: #F2F2F2;

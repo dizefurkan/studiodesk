@@ -9,6 +9,8 @@ import { getCurrentUser } from '@/lib/auth/getCurrentUser'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { isPlatformAdmin } from '@/lib/auth/platformAdmin'
 import { mustChangePassword } from '@/lib/auth/passwordPolicy'
+import { Suspense } from 'react'
+import { NotesDockLoader } from '@/components/notes/NotesDockLoader'
 
 export default async function DashboardLayout({
   children,
@@ -56,10 +58,13 @@ export default async function DashboardLayout({
         </header>
 
         {/* Page Content - Responsive padding */}
-        <main className="flex-1 overflow-auto p-3 sm:p-4 md:p-6 lg:p-8 print:overflow-visible print:p-0">
+        <main className="flex-1 overflow-auto p-3 pb-20! sm:p-4 md:p-6 lg:p-8 print:overflow-visible print:p-0!">
           {children}
         </main>
       </div>
+      <Suspense fallback={null}>
+        <NotesDockLoader />
+      </Suspense>
     </div>
     </SidebarProvider>
     </OrganizationPrefsProvider>

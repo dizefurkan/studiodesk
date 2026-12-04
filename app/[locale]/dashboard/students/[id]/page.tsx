@@ -22,6 +22,8 @@ import { StudentHistory, type AttendanceHistoryItem, type PackageHistoryItem } f
 import { ActivityTimelineWrapper } from '@/components/history/ActivityTimelineWrapper'
 import { StudentPaymentPromises } from '@/components/crm/StudentPaymentPromises'
 import { getCrmOptions, getStudentPaymentPromises } from '@/lib/actions/crm.actions'
+import { StudentNotes } from '@/components/notes/StudentNotes'
+import { getStudentNotes } from '@/lib/actions/notes.actions'
 
 export default async function StudentDetailPage({
   params,
@@ -44,7 +46,7 @@ export default async function StudentDetailPage({
   const organization = await getOrganization()
   const currency = organization?.currency || 'TRY'
 
-  const [packagesResult, availablePackagesResult, attendanceResult, packageHistoryResult, entityHistory, labelsResult, studentLabels, promisesResult, crmOptions] =
+  const [packagesResult, availablePackagesResult, attendanceResult, packageHistoryResult, entityHistory, labelsResult, studentLabels, promisesResult, crmOptions, studentNotes] =
     await Promise.all([
       getStudentPackages(id),
       getPackages(),
@@ -56,6 +58,7 @@ export default async function StudentDetailPage({
       // Payment promises: empty for instructors (no CRM access)
       getStudentPaymentPromises(id),
       getCrmOptions(),
+      getStudentNotes(id),
     ])
   const tb = await getTranslations('birthdays')
   const today = todayInTimeZone(organization?.timezone)
@@ -202,6 +205,13 @@ export default async function StudentDetailPage({
             sellAction={
               <StudentPurchaseDialog studentId={id} packages={availablePackagesResult.data || []} currency={currency} />
             }
+          />
+
+          <StudentNotes
+            studentId={id}
+            studentName={`${student.first_name} ${student.last_name}`}
+            open={studentNotes.open}
+            done={studentNotes.done}
           />
 
           {promisesResult.data && crmOptions.data && (

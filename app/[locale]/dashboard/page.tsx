@@ -16,6 +16,8 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { LessonRow } from '@/components/attendance/LessonRow'
 import { RevenueChart } from '@/components/dashboard/RevenueChart'
 import { HistoryComponent } from '@/components/history/HistoryComponent'
+import { NotesBoard } from '@/components/notes/NotesBoard'
+import { getOpenNotes } from '@/lib/actions/notes.actions'
 
 export default async function DashboardPage() {
   const t = await getTranslations()
@@ -52,6 +54,7 @@ export default async function DashboardPage() {
     { data: withBirthdays },
     { data: dueFollowUps },
     { data: duePromises },
+    notes,
   ] = await Promise.all([
     getCurrentUserProfile(),
     getScheduleCourses(),
@@ -91,6 +94,7 @@ export default async function DashboardPage() {
     getDueLeadReminders(startOfDayInTimeZone(addDaysToDateString(today, 1), organization.timezone)),
     // Payment promises overdue or due within a week (empty for instructors)
     getOpenPaymentPromises(addDaysToDateString(today, 7)),
+    getOpenNotes(),
   ])
   const startOfToday = startOfDayInTimeZone(today, organization.timezone)
 
@@ -185,6 +189,8 @@ export default async function DashboardPage() {
         packages: tx('setup.packages'),
         courses: tx('setup.courses'),
       }} />}
+
+      <NotesBoard notes={notes} />
 
       {/* Key numbers */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
