@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useOptimistic, useRef } from 'react'
+import { useEffect, useOptimistic, useRef, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, MessagesSquare, StickyNote, X } from 'lucide-react'
@@ -21,6 +21,8 @@ type Change = { sent: SendingNote } | { gone: string }
 const NOTHING_PENDING: Optimistic = { sending: [], gone: [] }
 const REFRESH_AFTER_MS = 60_000
 
+const noSubscription = () => () => {}
+
 const applyChange = (state: Optimistic, change: Change): Optimistic =>
   'sent' in change ? { ...state, sending: [...state.sending, change.sent] } : { ...state, gone: [...state.gone, change.gone] }
 
@@ -35,6 +37,9 @@ export function NotesDock({ notes: saved }: { notes: Note[] }) {
   const router = useRouter()
   const pathname = usePathname()
   const mobile = useIsMobile()
+  // The dock is drawn in the browser only: it streams in late (Suspense) and its Radix ids could
+  // otherwise differ from the server's and break hydration. Nothing on the page depends on it.
+  const inBrowser = useSyncExternalStore(noSubscription, () => true, () => false)
   const { open, tabs, activeId } = useNotesDock()
   // What was just sent or removed shows right away; the server catches up behind
   const [optimistic, change] = useOptimistic(NOTHING_PENDING, applyChange)
@@ -138,6 +143,8 @@ export function NotesDock({ notes: saved }: { notes: Note[] }) {
       )}
     </Button>
   )
+
+  if (!inBrowser) return null
 
   if (mobile) {
     return (
