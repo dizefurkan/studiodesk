@@ -172,7 +172,11 @@
     "crmLastContact": "Last contact",
     "crmNextFollowUp": "Next follow-up",
     "crmDueDate": "Payment date",
-    "crmPackage": "Package"
+    "crmPackage": "Package",
+    "whatsappGroup": "WhatsApp group",
+    "matchedMembers": "Matched members",
+    "poll": "Poll",
+    "answers": "Answers"
   },
   "auth": {
     "login": "Login",
@@ -1977,7 +1981,10 @@
     "noteBodyRequired": "Please write the note",
     "saveNoteFailed": "Could not save the note",
     "noteNotFound": "Note not found",
-    "noteDeleteForbidden": "You are not allowed to delete this note"
+    "noteDeleteForbidden": "You are not allowed to delete this note",
+    "whatsappSaveFailed": "Could not save the WhatsApp data",
+    "whatsappDeleteFailed": "Could not remove the WhatsApp connection",
+    "whatsappNotFound": "WhatsApp record not found"
   },
   "attendanceSheet": {
     "markEveryone": "Mark {count, plural, one {# more student} other {# more students}} before saving.",
@@ -2111,7 +2118,8 @@
     "messages": "Messages",
     "paymentCards": "Cards",
     "crm": "Leads",
-    "paymentPromises": "Payment promises"
+    "paymentPromises": "Payment promises",
+    "whatsapp": "WhatsApp"
   },
   "detailTabs": {
     "courses": "Courses",
@@ -3541,5 +3549,163 @@
     "privateHint": "Only you can see this",
     "unpin": "Unpin",
     "sending": "Sending"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "description": "See attendance polls from class groups and balance couples.",
+    "tabs": {
+      "polls": "Polls",
+      "groups": "Groups",
+      "connection": "Connection"
+    },
+    "connection": {
+      "title": "WhatsApp reader",
+      "description": "A personal WhatsApp account that is in the class groups is linked as a companion device. The reader only reads polls of groups you link to a class and never sends anything.",
+      "status": {
+        "waiting": "Waiting for the reader",
+        "qr": "Waiting for QR scan",
+        "connected": "Connected",
+        "disconnected": "Disconnected",
+        "logged_out": "Logged out"
+      },
+      "steps": {
+        "token": "Create a connection and copy the token.",
+        "run": "Start the reader service (services/wa-reader) with the token.",
+        "scan": "Scan the QR code shown here with WhatsApp → Linked devices.",
+        "link": "Link the incoming groups to classes."
+      },
+      "create": "Create connection",
+      "managerOnly": "The studio owner or a manager can set up the connection.",
+      "qrAlt": "WhatsApp link QR code",
+      "scanTitle": "Scan the QR code with your phone",
+      "scanHelp": "WhatsApp → Settings → Linked devices → Link a device. The code refreshes every few seconds.",
+      "waitingHelp": "Waiting for the reader service to start. Run it with the token.",
+      "unknownAccount": "Linked account",
+      "help": {
+        "disconnected": "The reader is offline. Make sure the service is running; it reconnects by itself.",
+        "logged_out": "The device was unlinked from the phone. Delete the service's data/auth folder, restart it and scan the QR again."
+      },
+      "lastSeen": "Last heard from:",
+      "renew": "Renew token",
+      "remove": "Remove connection",
+      "renewTitle": "Renew the token?",
+      "renewDescription": "The old token stops working. You need to restart the reader with the new one.",
+      "removeTitle": "Remove the WhatsApp connection?",
+      "removeDescription": "The reader can no longer send data. Groups, polls and votes already received are kept.",
+      "removed": "Connection removed",
+      "copied": "Copied",
+      "riskTitle": "Good to know",
+      "risk": {
+        "personal": "The reader is an unofficial WhatsApp client and the linked account may get banned. Link a personal account you can afford to risk, not the school's number.",
+        "readOnly": "The reader sends no messages, reactions or read receipts. Most bans come from bulk sending.",
+        "private": "Private chats are not read; only group members, polls and votes reach StudioDesk.",
+        "newPolls": "Votes are visible for polls opened after the reader is linked."
+      },
+      "tokenTitle": "Reader token",
+      "tokenDescription": "Put this token in the reader service's .env file.",
+      "tokenLabel": "Token",
+      "copy": "Copy",
+      "tokenOnce": "The token is shown only once. If you lose it, create a new one.",
+      "envLabel": ".env contents",
+      "envHelp": "Paste into services/wa-reader/.env, then start it with npm start.",
+      "copyEnv": "Copy .env",
+      "done": "Done"
+    },
+    "groups": {
+      "linked": "Group linked to the class. Members arrive within a few minutes.",
+      "courseLabel": "Class",
+      "pickCourse": "Select class",
+      "noCourse": "No class",
+      "untitled": "Untitled group",
+      "matched": "{matched} / {total}",
+      "members": "Members",
+      "emptyTitle": "No groups yet",
+      "emptyConnected": "The reader is connected; the linked account's groups appear here within a few minutes.",
+      "emptyNotConnected": "Link the reader in the Connection tab first so the groups come in.",
+      "search": "Search groups",
+      "people": "{count} people",
+      "privacyHint": "Only groups you link to a class keep their members and polls. Other groups show just their name; their members and messages are not stored in StudioDesk.",
+      "linkedTitle": "Groups linked to a class",
+      "othersTitle": "Other groups",
+      "linkedEmpty": "No group is linked to a class yet. Pick a class for a group in the list below.",
+      "othersEmpty": "Every group is linked.",
+      "noMatch": "No group matches the search."
+    },
+    "members": {
+      "title": "Group members",
+      "description": "Match each member to a student. Students with a saved phone number are matched automatically.",
+      "pickStudent": "Select student",
+      "searchStudent": "Search students",
+      "noStudent": "No student found",
+      "unlink": "Remove match",
+      "saved": "Match saved",
+      "noName": "No name",
+      "admin": "Admin",
+      "hiddenNumber": "Number hidden"
+    },
+    "gender": {
+      "label": "Gender",
+      "female": "Female",
+      "male": "Male",
+      "femaleShort": "F",
+      "maleShort": "M",
+      "femaleLower": "female",
+      "maleLower": "male"
+    },
+    "polls": {
+      "untitled": "Untitled poll",
+      "noCourse": "No class linked",
+      "yes": "{count} coming",
+      "no": "{count} not coming",
+      "open": "Open",
+      "emptyTitle": "No attendance polls yet",
+      "emptyConnected": "New polls opened in class groups appear here.",
+      "emptyNotConnected": "Link the reader in the Connection tab first so the polls come in.",
+      "search": "Search polls or classes"
+    },
+    "poll": {
+      "back": "WhatsApp",
+      "untitled": "Untitled poll",
+      "noCourse": "No class linked",
+      "coming": "Coming",
+      "notComing": "Not coming",
+      "silent": "No answer",
+      "genderSplit": "{female} female · {male} male · {unknown} unknown",
+      "need": "{count} {gender} short for couples",
+      "balanced": "Couples are balanced among those coming",
+      "unknownHint": "{count, plural, one {# person has} other {# people have}} no gender set. Mark F/M in the lists below and the count updates.",
+      "comingList": "Coming",
+      "notComingList": "Not coming",
+      "silentList": "No answer",
+      "nobody": "Nobody",
+      "notMatched": "Not matched to a student",
+      "partners": "Partner suggestions",
+      "partnersDescription": "Active students with the same level label who are not in this class. Messages go from your own WhatsApp.",
+      "hints": {
+        "noCourse": "Link this group to a class in the Groups tab to get suggestions.",
+        "noLabels": "Add a level label to the class (e.g. Intermediate) to get suggestions.",
+        "noNeed": "No partners are missing right now.",
+        "noCandidates": "No suitable {gender} student at the same level. Make sure students have a gender and a level label."
+      },
+      "invite": {
+        "label": "Message",
+        "help": "This message, starting with each person's name, opens ready in WhatsApp.",
+        "send": "Write on WhatsApp",
+        "greeting": "Hi {name},",
+        "body": "We are short of partners in today's {course} class. Would you like to join?"
+      },
+      "noPhone": "No phone",
+      "options": "Poll options",
+      "optionsDescription": "Choose what each option means for attendance. With \"Coming (female/male)\" the couple balance uses this answer instead of the student record.",
+      "roleLabel": "Meaning of {option}",
+      "roles": {
+        "yes": "Coming",
+        "yes_female": "Coming (female)",
+        "yes_male": "Coming (male)",
+        "no": "Not coming",
+        "ignore": "Ignore"
+      },
+      "fromPoll": "{gender} (from poll)"
+    }
   }
 }

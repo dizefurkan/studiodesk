@@ -172,7 +172,11 @@
     "crmLastContact": "Son görüşme",
     "crmNextFollowUp": "Sonraki takip",
     "crmDueDate": "Ödeme tarihi",
-    "crmPackage": "Paket"
+    "crmPackage": "Paket",
+    "whatsappGroup": "WhatsApp grubu",
+    "matchedMembers": "Eşleşen üye",
+    "poll": "Anket",
+    "answers": "Cevaplar"
   },
   "auth": {
     "login": "Giriş Yap",
@@ -1977,7 +1981,10 @@
     "noteBodyRequired": "Lütfen notu yazın",
     "saveNoteFailed": "Not kaydedilemedi",
     "noteNotFound": "Not bulunamadı",
-    "noteDeleteForbidden": "Bu notu silme yetkiniz yok"
+    "noteDeleteForbidden": "Bu notu silme yetkiniz yok",
+    "whatsappSaveFailed": "WhatsApp bilgisi kaydedilemedi",
+    "whatsappDeleteFailed": "WhatsApp bağlantısı kaldırılamadı",
+    "whatsappNotFound": "WhatsApp kaydı bulunamadı"
   },
   "attendanceSheet": {
     "markEveryone": "Kaydetmeden önce {count} öğrenciyi daha işaretleyin.",
@@ -2111,7 +2118,8 @@
     "messages": "Mesajlar",
     "paymentCards": "Kartlar",
     "crm": "Adaylar",
-    "paymentPromises": "Ödeme sözleri"
+    "paymentPromises": "Ödeme sözleri",
+    "whatsapp": "WhatsApp"
   },
   "detailTabs": {
     "courses": "Kurslar",
@@ -3541,5 +3549,163 @@
     "privateHint": "Yalnızca siz görürsünüz",
     "unpin": "Sabitlemeyi kaldır",
     "sending": "Gönderiliyor"
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "description": "Sınıf gruplarındaki yoklama anketlerini görün, çiftleri dengeleyin.",
+    "tabs": {
+      "polls": "Yoklamalar",
+      "groups": "Gruplar",
+      "connection": "Bağlantı"
+    },
+    "connection": {
+      "title": "WhatsApp okuyucu",
+      "description": "Sınıf gruplarında bulunan kişisel bir WhatsApp hesabı bağlı cihaz olarak bağlanır. Okuyucu yalnızca sınıfla eşleştirdiğiniz grupların anketlerini okur, hiçbir mesaj göndermez.",
+      "status": {
+        "waiting": "Okuyucu bekleniyor",
+        "qr": "QR okutulmayı bekliyor",
+        "connected": "Bağlı",
+        "disconnected": "Bağlantı koptu",
+        "logged_out": "Oturum kapatıldı"
+      },
+      "steps": {
+        "token": "Bağlantı oluşturun ve token'ı kopyalayın.",
+        "run": "Okuyucu servisini (services/wa-reader) token ile başlatın.",
+        "scan": "Burada çıkan QR kodu telefondan WhatsApp → Bağlı cihazlar ile okutun.",
+        "link": "Gelen grupları sınıflarla eşleştirin."
+      },
+      "create": "Bağlantı oluştur",
+      "managerOnly": "Bağlantıyı stüdyo sahibi ya da yönetici kurabilir.",
+      "qrAlt": "WhatsApp bağlantı QR kodu",
+      "scanTitle": "QR kodu telefonunuzla okutun",
+      "scanHelp": "WhatsApp → Ayarlar → Bağlı cihazlar → Cihaz bağla. Kod birkaç saniyede bir yenilenir.",
+      "waitingHelp": "Okuyucu servisinin başlamasını bekliyoruz. Servisi token ile çalıştırın.",
+      "unknownAccount": "Bağlı hesap",
+      "help": {
+        "disconnected": "Okuyucu şu an çevrimdışı. Servisin çalıştığından emin olun; kendiliğinden yeniden bağlanır.",
+        "logged_out": "Cihaz bağlantısı telefondan kaldırıldı. Servisin data/auth klasörünü silip yeniden başlatın ve QR'ı tekrar okutun."
+      },
+      "lastSeen": "Son haber:",
+      "renew": "Token'ı yenile",
+      "remove": "Bağlantıyı kaldır",
+      "renewTitle": "Token yenilensin mi?",
+      "renewDescription": "Eski token çalışmaz hale gelir. Okuyucuyu yeni token ile yeniden başlatmanız gerekir.",
+      "removeTitle": "WhatsApp bağlantısı kaldırılsın mı?",
+      "removeDescription": "Okuyucu artık veri gönderemez. Gelmiş gruplar, anketler ve oylar silinmez.",
+      "removed": "Bağlantı kaldırıldı",
+      "copied": "Kopyalandı",
+      "riskTitle": "Bilmeniz gerekenler",
+      "risk": {
+        "personal": "Okuyucu resmî olmayan bir WhatsApp istemcisidir; bağlanan hesap kapatılabilir. Okulun numarasını değil, riski göze aldığınız kişisel bir hesabı bağlayın.",
+        "readOnly": "Okuyucu hiçbir mesaj, tepki ya da okundu bilgisi göndermez. Hesap kapatmaların çoğu toplu gönderimden kaynaklanır.",
+        "private": "Özel sohbetler okunmaz; StudioDesk'e yalnızca grup üyeleri, anketler ve oylar gelir.",
+        "newPolls": "Okuyucu bağlandıktan sonra açılan anketlerin oyları görünür."
+      },
+      "tokenTitle": "Okuyucu token'ı",
+      "tokenDescription": "Bu token'ı okuyucu servisinin .env dosyasına yazın.",
+      "tokenLabel": "Token",
+      "copy": "Kopyala",
+      "tokenOnce": "Token yalnızca bir kez gösterilir. Kaybederseniz yenisini oluşturun.",
+      "envLabel": ".env içeriği",
+      "envHelp": "services/wa-reader/.env dosyasına yapıştırın, ardından npm start ile başlatın.",
+      "copyEnv": ".env'yi kopyala",
+      "done": "Tamam"
+    },
+    "groups": {
+      "linked": "Grup sınıfla eşleştirildi. Üyeler birkaç dakika içinde gelir.",
+      "courseLabel": "Sınıf",
+      "pickCourse": "Sınıf seç",
+      "noCourse": "Sınıf yok",
+      "untitled": "Adsız grup",
+      "matched": "{matched} / {total}",
+      "members": "Üyeler",
+      "emptyTitle": "Henüz grup yok",
+      "emptyConnected": "Okuyucu bağlı; bağlı hesabın üye olduğu gruplar birkaç dakika içinde burada görünür.",
+      "emptyNotConnected": "Grupların gelmesi için önce Bağlantı sekmesinden okuyucuyu bağlayın.",
+      "search": "Grup ara",
+      "people": "{count} kişi",
+      "privacyHint": "Yalnızca bir sınıfla eşleştirdiğiniz grupların üyeleri ve anketleri kaydedilir. Diğer grupların sadece adı görünür; üyeleri ve mesajları StudioDesk'e alınmaz.",
+      "linkedTitle": "Sınıfa bağlı gruplar",
+      "othersTitle": "Diğer gruplar",
+      "linkedEmpty": "Henüz sınıfla eşleştirilmiş grup yok. Aşağıdaki listeden bir grubun sınıfını seçin.",
+      "othersEmpty": "Eşleştirilmemiş grup kalmadı.",
+      "noMatch": "Aramaya uyan grup yok."
+    },
+    "members": {
+      "title": "Grup üyeleri",
+      "description": "Her üyeyi bir öğrenciyle eşleştirin. Numarası kayıtlı öğrenciler otomatik eşleşir.",
+      "pickStudent": "Öğrenci seç",
+      "searchStudent": "Öğrenci ara",
+      "noStudent": "Öğrenci bulunamadı",
+      "unlink": "Eşleştirmeyi kaldır",
+      "saved": "Eşleştirme kaydedildi",
+      "noName": "İsimsiz",
+      "admin": "Yönetici",
+      "hiddenNumber": "Numara gizli"
+    },
+    "gender": {
+      "label": "Cinsiyet",
+      "female": "Kadın",
+      "male": "Erkek",
+      "femaleShort": "K",
+      "maleShort": "E",
+      "femaleLower": "kadın",
+      "maleLower": "erkek"
+    },
+    "polls": {
+      "untitled": "Adsız anket",
+      "noCourse": "Sınıf eşleşmedi",
+      "yes": "{count} geliyor",
+      "no": "{count} gelmiyor",
+      "open": "Aç",
+      "emptyTitle": "Henüz yoklama anketi yok",
+      "emptyConnected": "Sınıf gruplarında açılan yeni anketler burada görünür.",
+      "emptyNotConnected": "Anketlerin gelmesi için önce Bağlantı sekmesinden okuyucuyu bağlayın.",
+      "search": "Anket ya da sınıf ara"
+    },
+    "poll": {
+      "back": "WhatsApp",
+      "untitled": "Adsız anket",
+      "noCourse": "Sınıf eşleşmedi",
+      "coming": "Geliyor",
+      "notComing": "Gelmiyor",
+      "silent": "Cevap vermedi",
+      "genderSplit": "{female} kadın · {male} erkek · {unknown} belirsiz",
+      "need": "Çiftler için {count} {gender} eksik",
+      "balanced": "Gelenler arasında çiftler dengeli",
+      "unknownHint": "{count} kişinin cinsiyeti bilinmiyor. Aşağıdaki listeden K/E işaretleyin; hesap buna göre güncellenir.",
+      "comingList": "Gelenler",
+      "notComingList": "Gelmeyenler",
+      "silentList": "Cevap vermeyenler",
+      "nobody": "Kimse yok",
+      "notMatched": "Öğrenciyle eşleşmedi",
+      "partners": "Partner önerisi",
+      "partnersDescription": "Aynı seviye etiketine sahip, bu sınıfta olmayan aktif öğrenciler. Mesaj kendi WhatsApp'ınızdan gider.",
+      "hints": {
+        "noCourse": "Öneri için bu grubu Gruplar sekmesinden bir sınıfla eşleştirin.",
+        "noLabels": "Öneri için sınıfa bir seviye etiketi ekleyin (ör. Orta).",
+        "noNeed": "Şu an partner eksiği yok.",
+        "noCandidates": "Aynı seviyede uygun {gender} öğrenci bulunamadı. Öğrencilerin cinsiyetinin ve seviye etiketinin girili olduğundan emin olun."
+      },
+      "invite": {
+        "label": "Mesaj",
+        "help": "Her kişiye adıyla başlayan bu mesaj, WhatsApp'ta hazır olarak açılır.",
+        "send": "WhatsApp'ta yaz",
+        "greeting": "Merhaba {name},",
+        "body": "Bugünkü {course} dersinde partner eksiğimiz var. Katılmak ister misiniz?"
+      },
+      "noPhone": "Telefon yok",
+      "options": "Anket seçenekleri",
+      "optionsDescription": "Her seçeneğin yoklamada ne anlama geldiğini seçin. \"Geliyor (kadın/erkek)\" seçilirse çift dengesi kişinin öğrenci kaydı yerine bu cevaba göre hesaplanır.",
+      "roleLabel": "{option} seçeneğinin anlamı",
+      "roles": {
+        "yes": "Geliyor",
+        "yes_female": "Geliyor (kadın)",
+        "yes_male": "Geliyor (erkek)",
+        "no": "Gelmiyor",
+        "ignore": "Sayma"
+      },
+      "fromPoll": "{gender} (ankette)"
+    }
   }
 }

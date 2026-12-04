@@ -16,10 +16,10 @@ export type Database = {
     Tables: {
       attendances: {
         Row: {
-          created_at: string
-          card_scanned: boolean
-          card_receivable: boolean
           card_collection_id: string | null
+          card_receivable: boolean
+          card_scanned: boolean
+          created_at: string
           deduct_credits: boolean
           id: string
           is_present: boolean
@@ -32,11 +32,12 @@ export type Database = {
           updated_at: string
           visit_fee: number | null
         }
+        ComputedFields: never
         Insert: {
-          created_at?: string
-          card_scanned?: boolean
-          card_receivable?: boolean
           card_collection_id?: string | null
+          card_receivable?: boolean
+          card_scanned?: boolean
+          created_at?: string
           deduct_credits?: boolean
           id?: string
           is_present?: boolean
@@ -50,10 +51,10 @@ export type Database = {
           visit_fee?: number | null
         }
         Update: {
-          created_at?: string
-          card_scanned?: boolean
-          card_receivable?: boolean
           card_collection_id?: string | null
+          card_receivable?: boolean
+          card_scanned?: boolean
+          created_at?: string
           deduct_credits?: boolean
           id?: string
           is_present?: boolean
@@ -119,6 +120,7 @@ export type Database = {
           instructor_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -163,6 +165,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -208,6 +211,7 @@ export type Database = {
         Row: {
           created_at: string | null
           created_by: string | null
+          expected_amount: number
           id: string
           note: string | null
           organization_id: string
@@ -215,12 +219,13 @@ export type Database = {
           period_from: string
           period_to: string
           received_amount: number
-          expected_amount: number
           visit_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by?: string | null
+          expected_amount: number
           id?: string
           note?: string | null
           organization_id: string
@@ -228,12 +233,12 @@ export type Database = {
           period_from: string
           period_to: string
           received_amount: number
-          expected_amount: number
           visit_count: number
         }
         Update: {
           created_at?: string | null
           created_by?: string | null
+          expected_amount?: number
           id?: string
           note?: string | null
           organization_id?: string
@@ -241,10 +246,23 @@ export type Database = {
           period_from?: string
           period_to?: string
           received_amount?: number
-          expected_amount?: number
           visit_count?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "card_collections_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_collections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "card_collections_payment_card_id_fkey"
             columns: ["payment_card_id"]
@@ -256,11 +274,11 @@ export type Database = {
       }
       cash_transactions: {
         Row: {
+          amount: number
           attendance_id: string | null
+          branch_id: string
           card_collection_id: string | null
           category: string
-          amount: number
-          branch_id: string
           created_at: string
           description: string | null
           id: string
@@ -268,12 +286,13 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          amount: number
           attendance_id?: string | null
+          branch_id: string
           card_collection_id?: string | null
           category?: string
-          amount: number
-          branch_id: string
           created_at?: string
           description?: string | null
           id?: string
@@ -282,11 +301,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          amount?: number
           attendance_id?: string | null
+          branch_id?: string
           card_collection_id?: string | null
           category?: string
-          amount?: number
-          branch_id?: string
           created_at?: string
           description?: string | null
           id?: string
@@ -295,13 +314,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "cash_transactions_card_collection_id_fkey"
-            columns: ["card_collection_id"]
-            isOneToOne: false
-            referencedRelation: "card_collections"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "cash_transactions_attendance_id_fkey"
             columns: ["attendance_id"]
@@ -314,6 +326,13 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_transactions_card_collection_id_fkey"
+            columns: ["card_collection_id"]
+            isOneToOne: false
+            referencedRelation: "card_collections"
             referencedColumns: ["id"]
           },
           {
@@ -333,6 +352,7 @@ export type Database = {
           instructor_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -364,47 +384,13 @@ export type Database = {
           },
         ]
       }
-      course_sessions: {
-        Row: {
-          course_id: string
-          created_at: string
-          id: string
-          notes: string | null
-          session_date: string
-          updated_at: string
-        }
-        Insert: {
-          course_id: string
-          created_at?: string
-          id?: string
-          notes?: string | null
-          session_date: string
-          updated_at?: string
-        }
-        Update: {
-          course_id?: string
-          created_at?: string
-          id?: string
-          notes?: string | null
-          session_date?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "course_sessions_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       course_labels: {
         Row: {
           course_id: string
           created_at: string
           label_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -432,6 +418,42 @@ export type Database = {
           },
         ]
       }
+      course_sessions: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          session_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          session_date: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          session_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_sessions_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_student_departures: {
         Row: {
           course_id: string
@@ -443,6 +465,7 @@ export type Database = {
           reason: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           id?: string
@@ -496,6 +519,7 @@ export type Database = {
           student_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -531,7 +555,6 @@ export type Database = {
       }
       courses: {
         Row: {
-          studio_id: string | null
           branch_id: string
           created_at: string
           dance_type_id: string
@@ -543,10 +566,11 @@ export type Database = {
           id: string
           name: string
           start_time: string
+          studio_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          studio_id?: string | null
           branch_id: string
           created_at?: string
           dance_type_id: string
@@ -558,10 +582,10 @@ export type Database = {
           id?: string
           name: string
           start_time: string
+          studio_id?: string | null
           updated_at?: string
         }
         Update: {
-          studio_id?: string | null
           branch_id?: string
           created_at?: string
           dance_type_id?: string
@@ -573,16 +597,10 @@ export type Database = {
           id?: string
           name?: string
           start_time?: string
+          studio_id?: string | null
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "courses_studio_id_fkey"
-            columns: ["studio_id"]
-            isOneToOne: false
-            referencedRelation: "studios"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "courses_branch_id_fkey"
             columns: ["branch_id"]
@@ -604,6 +622,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "courses_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "studios"
+            referencedColumns: ["id"]
+          },
         ]
       }
       dance_types: {
@@ -618,6 +643,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -672,6 +698,7 @@ export type Database = {
           studio_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           created_at?: string
@@ -713,6 +740,7 @@ export type Database = {
           organization_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -757,6 +785,7 @@ export type Database = {
           source_session_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           applies_on: string
@@ -820,6 +849,7 @@ export type Database = {
           session_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           breakdown?: Json | null
@@ -872,6 +902,7 @@ export type Database = {
           summary: Json | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string
           closed_by?: string | null
@@ -917,6 +948,7 @@ export type Database = {
           paid_on: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           branch_id: string
@@ -989,6 +1021,7 @@ export type Database = {
           ratio: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -1036,6 +1069,7 @@ export type Database = {
           ratio_per_class: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           branch_id: string
@@ -1099,6 +1133,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -1157,6 +1192,7 @@ export type Database = {
           status: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -1198,6 +1234,42 @@ export type Database = {
           },
         ]
       }
+      labels: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "labels_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_activities: {
         Row: {
           body: string | null
@@ -1209,6 +1281,7 @@ export type Database = {
           organization_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1252,6 +1325,7 @@ export type Database = {
           group_id: string
           lead_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_id: string
@@ -1263,8 +1337,20 @@ export type Database = {
           lead_id?: string
         }
         Relationships: [
-          { foreignKeyName: "lead_group_members_group_id_fkey"; columns: ["group_id"]; isOneToOne: false; referencedRelation: "lead_groups"; referencedColumns: ["id"] },
-          { foreignKeyName: "lead_group_members_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "lead_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "lead_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_group_members_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
         ]
       }
       lead_groups: {
@@ -1276,6 +1362,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1293,7 +1380,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          { foreignKeyName: "lead_groups_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "lead_groups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       lead_reminders: {
@@ -1309,6 +1402,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1382,6 +1476,7 @@ export type Database = {
           trial_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           converted_at?: string | null
@@ -1445,14 +1540,62 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          { foreignKeyName: "leads_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_deleted_by_fkey"; columns: ["deleted_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_interested_course_id_fkey"; columns: ["interested_course_id"]; isOneToOne: false; referencedRelation: "courses"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_interested_dance_type_id_fkey"; columns: ["interested_dance_type_id"]; isOneToOne: false; referencedRelation: "dance_types"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_referred_by_student_id_fkey"; columns: ["referred_by_student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] },
-          { foreignKeyName: "leads_trial_course_id_fkey"; columns: ["trial_course_id"]; isOneToOne: false; referencedRelation: "courses"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "leads_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_interested_course_id_fkey"
+            columns: ["interested_course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_interested_dance_type_id_fkey"
+            columns: ["interested_dance_type_id"]
+            isOneToOne: false
+            referencedRelation: "dance_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_referred_by_student_id_fkey"
+            columns: ["referred_by_student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_trial_course_id_fkey"
+            columns: ["trial_course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
         ]
       }
       message_logs: {
@@ -1473,6 +1616,7 @@ export type Database = {
           template_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           channel: string
@@ -1508,7 +1652,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          { foreignKeyName: "message_logs_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "message_logs_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "message_logs_organization_id_fkey"
             columns: ["organization_id"]
@@ -1532,70 +1682,36 @@ export type Database = {
           },
         ]
       }
-      labels: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          name: string
-          organization_id: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          name: string
-          organization_id: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          name?: string
-          organization_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "labels_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       message_templates: {
         Row: {
-          default_key: string | null
           body: string
           category: string
           created_at: string
           created_by: string | null
+          default_key: string | null
           id: string
           name: string
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          default_key?: string | null
           body: string
           category?: string
           created_at?: string
           created_by?: string | null
+          default_key?: string | null
           id?: string
           name: string
           organization_id: string
           updated_at?: string
         }
         Update: {
-          default_key?: string | null
           body?: string
           category?: string
           created_at?: string
           created_by?: string | null
+          default_key?: string | null
           id?: string
           name?: string
           organization_id?: string
@@ -1629,6 +1745,7 @@ export type Database = {
           updated_at: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           color?: string
@@ -1689,6 +1806,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1717,54 +1835,55 @@ export type Database = {
       }
       organizations: {
         Row: {
-          business_type: string
-          seeded_message_templates: string[]
           allow_makeup_sessions: boolean | null
           allow_manager_invite: boolean | null
           allow_member_delete: boolean | null
           allow_role_change: boolean | null
           attendance_per_week_limit: number | null
+          business_type: string
           created_at: string
           currency: string | null
           id: string
           is_active: boolean
           name: string
+          seeded_message_templates: string[]
           timezone: string | null
           updated_at: string
           virtual_sessions_weeks: number | null
           week_start_day: number | null
         }
+        ComputedFields: never
         Insert: {
-          business_type?: string
-          seeded_message_templates?: string[]
           allow_makeup_sessions?: boolean | null
           allow_manager_invite?: boolean | null
           allow_member_delete?: boolean | null
           allow_role_change?: boolean | null
           attendance_per_week_limit?: number | null
+          business_type?: string
           created_at?: string
           currency?: string | null
           id?: string
           is_active?: boolean
           name: string
+          seeded_message_templates?: string[]
           timezone?: string | null
           updated_at?: string
           virtual_sessions_weeks?: number | null
           week_start_day?: number | null
         }
         Update: {
-          business_type?: string
-          seeded_message_templates?: string[]
           allow_makeup_sessions?: boolean | null
           allow_manager_invite?: boolean | null
           allow_member_delete?: boolean | null
           allow_role_change?: boolean | null
           attendance_per_week_limit?: number | null
+          business_type?: string
           created_at?: string
           currency?: string | null
           id?: string
           is_active?: boolean
           name?: string
+          seeded_message_templates?: string[]
           timezone?: string | null
           updated_at?: string
           virtual_sessions_weeks?: number | null
@@ -1786,6 +1905,7 @@ export type Database = {
           total_credits: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dance_type_id: string
@@ -1839,7 +1959,7 @@ export type Database = {
       payment_cards: {
         Row: {
           count_scanned_absent: boolean
-          created_at: string
+          created_at: string | null
           deleted_at: string | null
           deleted_by: string | null
           earnings_timing: string
@@ -1847,12 +1967,13 @@ export type Database = {
           name: string
           organization_id: string
           settlement_mode: string
-          updated_at: string
+          updated_at: string | null
           visit_fee: number
         }
+        ComputedFields: never
         Insert: {
           count_scanned_absent?: boolean
-          created_at?: string
+          created_at?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           earnings_timing?: string
@@ -1860,12 +1981,12 @@ export type Database = {
           name: string
           organization_id: string
           settlement_mode?: string
-          updated_at?: string
+          updated_at?: string | null
           visit_fee: number
         }
         Update: {
           count_scanned_absent?: boolean
-          created_at?: string
+          created_at?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           earnings_timing?: string
@@ -1873,10 +1994,17 @@ export type Database = {
           name?: string
           organization_id?: string
           settlement_mode?: string
-          updated_at?: string
+          updated_at?: string | null
           visit_fee?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_cards_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payment_cards_organization_id_fkey"
             columns: ["organization_id"]
@@ -1904,6 +2032,7 @@ export type Database = {
           student_package_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           branch_id?: string | null
@@ -1939,12 +2068,48 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          { foreignKeyName: "payment_promises_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
-          { foreignKeyName: "payment_promises_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
-          { foreignKeyName: "payment_promises_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
-          { foreignKeyName: "payment_promises_package_id_fkey"; columns: ["package_id"]; isOneToOne: false; referencedRelation: "packages"; referencedColumns: ["id"] },
-          { foreignKeyName: "payment_promises_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] },
-          { foreignKeyName: "payment_promises_student_package_id_fkey"; columns: ["student_package_id"]; isOneToOne: false; referencedRelation: "student_packages"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "payment_promises_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_promises_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_promises_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_promises_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_promises_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_promises_student_package_id_fkey"
+            columns: ["student_package_id"]
+            isOneToOne: false
+            referencedRelation: "student_packages"
+            referencedColumns: ["id"]
+          },
         ]
       }
       platform_admins: {
@@ -1952,6 +2117,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -1970,6 +2136,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -1994,6 +2161,7 @@ export type Database = {
           session_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2025,6 +2193,40 @@ export type Database = {
           },
         ]
       }
+      student_labels: {
+        Row: {
+          created_at: string
+          label_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          label_id: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          label_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_labels_label_id_fkey"
+            columns: ["label_id"]
+            isOneToOne: false
+            referencedRelation: "labels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_labels_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_packages: {
         Row: {
           created_at: string
@@ -2036,6 +2238,7 @@ export type Database = {
           student_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expire_date?: string | null
@@ -2073,51 +2276,19 @@ export type Database = {
           },
         ]
       }
-      student_labels: {
-        Row: {
-          created_at: string
-          label_id: string
-          student_id: string
-        }
-        Insert: {
-          created_at?: string
-          label_id: string
-          student_id: string
-        }
-        Update: {
-          created_at?: string
-          label_id?: string
-          student_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "student_labels_label_id_fkey"
-            columns: ["label_id"]
-            isOneToOne: false
-            referencedRelation: "labels"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "student_labels_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "students"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       students: {
         Row: {
+          birth_date: string | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
           deleted_reason: string | null
           email: string | null
           first_name: string
+          gender: string | null
           id: string
           is_active: boolean
           last_name: string
-          birth_date: string | null
           messages_opt_out: boolean
           notes: string | null
           organization_id: string
@@ -2127,17 +2298,19 @@ export type Database = {
           status_changed_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          birth_date?: string | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_reason?: string | null
           email?: string | null
           first_name: string
+          gender?: string | null
           id?: string
           is_active?: boolean
           last_name: string
-          birth_date?: string | null
           messages_opt_out?: boolean
           notes?: string | null
           organization_id: string
@@ -2148,16 +2321,17 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          birth_date?: string | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_reason?: string | null
           email?: string | null
           first_name?: string
+          gender?: string | null
           id?: string
           is_active?: boolean
           last_name?: string
-          birth_date?: string | null
           messages_opt_out?: boolean
           notes?: string | null
           organization_id?: string
@@ -2168,13 +2342,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "students_payment_card_id_fkey"
-            columns: ["payment_card_id"]
-            isOneToOne: false
-            referencedRelation: "payment_cards"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "students_deleted_by_fkey"
             columns: ["deleted_by"]
@@ -2187,6 +2354,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_payment_card_id_fkey"
+            columns: ["payment_card_id"]
+            isOneToOne: false
+            referencedRelation: "payment_cards"
             referencedColumns: ["id"]
           },
         ]
@@ -2202,6 +2376,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           capacity?: number | null
@@ -2232,6 +2407,301 @@ export type Database = {
           },
         ]
       }
+      whatsapp_connectors: {
+        Row: {
+          account_name: string | null
+          account_phone: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          last_seen_at: string | null
+          organization_id: string
+          qr: string | null
+          resync_requested: boolean
+          status: string
+          token_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name?: string | null
+          account_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_seen_at?: string | null
+          organization_id: string
+          qr?: string | null
+          resync_requested?: boolean
+          status?: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          account_name?: string | null
+          account_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_seen_at?: string | null
+          organization_id?: string
+          qr?: string | null
+          resync_requested?: boolean
+          status?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_connectors_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_contacts: {
+        Row: {
+          created_at: string
+          id: string
+          lid: string | null
+          name: string | null
+          organization_id: string
+          phone: string | null
+          student_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          lid?: string | null
+          name?: string | null
+          organization_id: string
+          phone?: string | null
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lid?: string | null
+          name?: string | null
+          organization_id?: string
+          phone?: string | null
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_contacts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_contacts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_group_members: {
+        Row: {
+          contact_id: string
+          group_id: string
+          is_admin: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          group_id: string
+          is_admin?: boolean
+        }
+        Update: {
+          contact_id?: string
+          group_id?: string
+          is_admin?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_group_members_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_groups: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          id: string
+          jid: string
+          organization_id: string
+          participant_count: number
+          subject: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          jid: string
+          organization_id: string
+          participant_count?: number
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          jid?: string
+          organization_id?: string
+          participant_count?: number
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_groups_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_groups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_poll_votes: {
+        Row: {
+          contact_id: string
+          organization_id: string
+          poll_id: string
+          selected: NonNullable<Json>
+          voted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          organization_id: string
+          poll_id: string
+          selected?: NonNullable<Json>
+          voted_at?: string
+        }
+        Update: {
+          contact_id?: string
+          organization_id?: string
+          poll_id?: string
+          selected?: NonNullable<Json>
+          voted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_poll_votes_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_poll_votes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_poll_votes_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_polls: {
+        Row: {
+          created_at: string
+          creator_contact_id: string | null
+          group_id: string
+          id: string
+          message_id: string
+          option_roles: NonNullable<Json>
+          options: NonNullable<Json>
+          organization_id: string
+          question: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          creator_contact_id?: string | null
+          group_id: string
+          id?: string
+          message_id: string
+          option_roles?: NonNullable<Json>
+          options?: NonNullable<Json>
+          organization_id: string
+          question: string
+          sent_at?: string
+        }
+        Update: {
+          created_at?: string
+          creator_contact_id?: string | null
+          group_id?: string
+          id?: string
+          message_id?: string
+          option_roles?: NonNullable<Json>
+          options?: NonNullable<Json>
+          organization_id?: string
+          question?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_polls_creator_contact_id_fkey"
+            columns: ["creator_contact_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_polls_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_polls_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2258,7 +2728,10 @@ export type Database = {
           session_count: number
         }[]
       }
-      get_user_organization_id: { Args: never; Returns: string }
+      get_user_organization_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       instructor_org_id: { Args: { p_instructor_id: string }; Returns: string }
       instructor_pay_balances: {
         Args: { p_from: string; p_organization_id: string; p_to: string }
@@ -2273,8 +2746,11 @@ export type Database = {
       }
       session_org_id: { Args: { p_session_id: string }; Returns: string }
       student_org_id: { Args: { p_student_id: string }; Returns: string }
-      user_co_member_ids: { Args: never; Returns: string[] }
-      user_org_ids: { Args: never; Returns: string[] }
+      user_co_member_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       user_org_ids_with_role: { Args: { roles: string[] }; Returns: string[] }
     }
     Enums: {

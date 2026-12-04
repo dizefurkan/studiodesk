@@ -1,0 +1,69 @@
+/** What a poll option means for attendance. "yes_female" / "yes_male": coming, and the option tells the gender */
+export const OPTION_ROLES = ['yes', 'yes_female', 'yes_male', 'no', 'ignore'] as const
+export type OptionRole = (typeof OPTION_ROLES)[number]
+export type AttendanceRole = 'yes' | 'no' | 'ignore'
+
+export const GENDERS = ['female', 'male'] as const
+export type Gender = (typeof GENDERS)[number]
+
+const NO = /(gelemi|gelmi|gelmeyece|katılam|katılmı|katilam|katilmi|yokum|hayır|hayir|\bno\b|\bnot\b|can't|cannot|❌|👎|✖|🙁|☹|😞|😔|😢|😭|🚫|⛔)/iu
+const FEMALE = /(kad[ıi]n|bayan|\bkız|\bkiz|\bfemale|\bwom[ae]n|follower|takip[çc]i|💃|👩)/iu
+const MALE = /(erkek|\bbay\b|\bmale\b|\bm[ae]n\b|leader|lider|🕺|👨)/iu
+const YES = /(gel|katıl|katil|varım|varim|orada|evet|\byes\b|coming|✅|👍|✔|🙋|🙂|😊|😀|😃|😄|🙌|👌)/iu
+
+/**
+ * Guess an option's role from its text: "Geliyorum" → yes, "Kadın" → yes_female, "Erkek 🕺" → yes_male,
+ * "Gelemiyorum" → no, "Belki" → ignore. A "not coming" wording wins over a gender word.
+ */
+export function guessOptionRole(option: string): OptionRole {
+  if (NO.test(option)) return 'no'
+  if (FEMALE.test(option)) return 'yes_female'
+  if (MALE.test(option)) return 'yes_male'
+  if (YES.test(option)) return 'yes'
+  return 'ignore'
+}
+
+export function guessOptionRoles(options: string[]): Record<string, OptionRole> {
+  return Object.fromEntries(options.map((o) => [o, guessOptionRole(o)]))
+}
+
+const attendance = (role: OptionRole): AttendanceRole => (role === 'yes_female' || role === 'yes_male' ? 'yes' : role)
+
+/** A vote's attendance: yes if any chosen option means coming, else no if any means not coming */
+export function voteRole(selected: string[], roles: Record<string, OptionRole>): AttendanceRole | null {
+  if (selected.length === 0) return null
+  const chosen = selected.map((s) => attendance(roles[s] ?? guessOptionRole(s)))
+  if (chosen.includes('yes')) return 'yes'
+  if (chosen.includes('no')) return 'no'
+  return 'ignore'
+}
+
+/** The gender a vote states through its option ("Kadın" / "Erkek"), if any */
+export function voteGender(selected: string[], roles: Record<string, OptionRole>): Gender | null {
+  for (const s of selected) {
+    const role = roles[s] ?? guessOptionRole(s)
+    if (role === 'yes_female') return 'female'
+    if (role === 'yes_male') return 'male'
+  }
+  return null
+}
+
+/** Last 10 digits: matches students.phone_key whatever the country prefix */
+export function phoneKey(digits: string | null | undefined): string | null {
+  if (!digits) return null
+  const d = digits.replace(/\D/g, '')
+  return d.length >= 10 ? d.slice(-10) : null
+}
+
+export function parseStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+}
+
+export function parseOptionRoles(value: unknown): Record<string, OptionRole> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Record<string, OptionRole> = {}
+  for (const [k, v] of Object.entries(value)) {
+    if ((OPTION_ROLES as readonly unknown[]).includes(v)) out[k] = v as OptionRole
+  }
+  return out
+}
