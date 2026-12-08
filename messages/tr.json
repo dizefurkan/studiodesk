@@ -387,7 +387,7 @@
     "editCourse": "Kursu Düzenle",
     "deleteCourse": "Kursu Sil",
     "deleteTitle": "Kursu Sil",
-    "deleteDescription": "Bu işlem geri alınamaz. Kurs sistemden kalıcı olarak silinecektir.",
+    "deleteDescription": "Kurs silinen kurslara taşınır ve öğrencileri kurstan çıkar. İsterseniz \"Silinen kurslar\"dan geri alabilirsiniz; öğrenciler de kursa geri döner.",
     "name": "Kurs Adı",
     "danceType": "Ders Türü",
     "instructor": "Eğitmen",
@@ -447,7 +447,24 @@
     "selectDayViewClasses": "Ay görünümünde, günün kurslarını görmek için gün kutusuna tıklayın",
     "createdOn": "Oluşturulma: {date}",
     "firstLesson": "İlk ders: {date}",
-    "firstLessonPlanned": "İlk ders (planlanan): {date}"
+    "firstLessonPlanned": "İlk ders (planlanan): {date}",
+    "delete": "Kursu sil",
+    "deleted": "Kurs silindi",
+    "tabs": {
+      "active": "Kurslar",
+      "deleted": "Silinen kurslar"
+    },
+    "deletedList": {
+      "empty": "Silinen kurs yok.",
+      "deletedOn": "Silinme: {date}",
+      "deletedBy": "Silen: {name}",
+      "reason": "Sebep: {reason}",
+      "students": "{count, plural, =0 {Öğrenci yoktu} one {# öğrenci vardı} other {# öğrenci vardı}}",
+      "restore": "Geri al",
+      "restoreTitle": "\"{name}\" geri alınsın mı?",
+      "restoreDescription": "Kurs tekrar listeye ve yoklamaya döner. Silinirken kursta olan öğrenciler de kursa geri eklenir.",
+      "restored": "{count, plural, =0 {Kurs geri alındı} one {Kurs geri alındı, # öğrenci kursa döndü} other {Kurs geri alındı, # öğrenci kursa döndü}}"
+    }
   },
   "attendance": {
     "title": "Yoklama",
@@ -1999,7 +2016,8 @@
     "alreadyInPlannedClass": "Bu kişi zaten listede.",
     "recordDepositFirst": "\"Ön kayıt ödendi\" için önce ön kayıt ücretini alın.",
     "depositAlreadyRecorded": "Bu kişinin ön kayıt ücreti zaten alınmış.",
-    "recordDepositFailed": "Ön kayıt ücreti işlenemedi."
+    "recordDepositFailed": "Ön kayıt ücreti işlenemedi.",
+    "restoreCourseFailed": "Kurs geri alınamadı."
   },
   "attendanceSheet": {
     "markEveryone": "Kaydetmeden önce {count} öğrenciyi daha işaretleyin.",

@@ -845,3 +845,151 @@ async function studioInBranch(studioId: string, branchId: string) {
   const { data } = await supabase.from('studios').select('id').eq('id', studioId).eq('branch_id', branchId).maybeSingle()
   return !!data
 }
+
+/** Deleted courses of the organization, newest deletion first, for the "Deleted courses" view. */
+export async function getDeletedCourses() {
+  const user = await getCurrentUser()
+  if (!user) return { error: await actionError('notAuthenticated') }
+  const organization = await getOrganization()
+  if (!organization) return { error: await actionError('noOrganization') }
+
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin
+      .from('courses')
+      .select(
+        'id, name, day_of_week, start_time, end_time, deleted_at, deleted_reason, deleted_by, branches!inner(name, organization_id), dance_types(name)'
+      )
+      .eq('branches.organization_id', organization.id)
+      .not('deleted_at', 'is', null)
+      .order('deleted_at', { ascending: false })
+      .limit(500)
+    if (error) throw error
+
+    const ids = (data ?? []).map((c) => c.id)
+    const deleterIds = [...new Set((data ?? []).map((c) => c.deleted_by).filter((v): v is string => !!v))]
+    const [departures, deleters] = await Promise.all([
+      ids.length
+        ? admin.from('course_student_departures').select('course_id').in('course_id', ids).eq('reason', 'course_deleted')
+        : null,
+      deleterIds.length ? admin.from('profiles').select('id, full_name, email').in('id', deleterIds) : null,
+    ])
+    const studentCount = new Map<string, number>()
+    for (const d of departures?.data ?? []) studentCount.set(d.course_id, (studentCount.get(d.course_id) ?? 0) + 1)
+    const deleterName = new Map((deleters?.data ?? []).map((p) => [p.id, p.full_name || p.email || null]))
+
+    return {
+      data: (data ?? []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        dayOfWeek: c.day_of_week,
+        startTime: c.start_time,
+        endTime: c.end_time,
+        branchName: c.branches?.name ?? null,
+        danceTypeName: c.dance_types?.name ?? null,
+        deletedAt: c.deleted_at as string,
+        deletedReason: c.deleted_reason,
+        deletedBy: c.deleted_by ? (deleterName.get(c.deleted_by) ?? null) : null,
+        studentCount: studentCount.get(c.id) ?? 0,
+      })),
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('Error in getDeletedCourses:', error)
+    return { error: await actionError('fetchCoursesFailed') }
+  }
+}
+
+/** How many deleted courses there are (for the tab on the courses page). */
+export async function countDeletedCourses() {
+  const organization = await getOrganization()
+  if (!organization) return 0
+  const admin = createAdminClient()
+  const { count } = await admin
+    .from('courses')
+    .select('id, branches!inner(organization_id)', { count: 'exact', head: true })
+    .eq('branches.organization_id', organization.id)
+    .not('deleted_at', 'is', null)
+  return count ?? 0
+}
+
+/**
+ * Brings a deleted course back. The students who were in it when it was deleted
+ * (departures with reason "course_deleted") rejoin it with their original join date,
+ * unless the student has been deleted since.
+ */
+export async function restoreCourse(id: string): Promise<{ success?: boolean; restoredStudents?: number; error?: string }> {
+  const user = await getCurrentUser()
+  if (!user) return { error: await actionError('notAuthenticated') }
+  const organization = await getOrganization()
+  if (!organization) return { error: await actionError('noOrganization') }
+
+  try {
+    const admin = createAdminClient()
+    const { data: course } = await admin
+      .from('courses')
+      .select('id, name, deleted_at, branches!inner(organization_id)')
+      .eq('id', id)
+      .eq('branches.organization_id', organization.id)
+      .not('deleted_at', 'is', null)
+      .maybeSingle()
+    if (!course) return { error: await actionError('courseNotFound') }
+
+    const { error } = await admin
+      .from('courses')
+      .update({ deleted_at: null, deleted_by: null, deleted_reason: null })
+      .eq('id', id)
+    if (error) {
+      console.error('Error restoring course:', error)
+      return { error: await actionError('restoreCourseFailed') }
+    }
+
+    // Students who left because the course was deleted come back
+    let restoredStudents = 0
+    const { data: departures } = await admin
+      .from('course_student_departures')
+      .select('id, student_id, joined_at, students!inner(deleted_at)')
+      .eq('course_id', id)
+      .eq('reason', 'course_deleted')
+      .is('students.deleted_at', null)
+    if (departures && departures.length > 0) {
+      const { data: current } = await admin.from('course_students').select('student_id').eq('course_id', id)
+      const already = new Set((current ?? []).map((c) => c.student_id))
+      const seen = new Set<string>()
+      const back = departures.filter((d) => {
+        if (already.has(d.student_id) || seen.has(d.student_id)) return false
+        seen.add(d.student_id)
+        return true
+      })
+      const { error: insertError } = back.length
+        ? await admin.from('course_students').insert(
+            back.map((d) => ({
+              course_id: id,
+              student_id: d.student_id,
+              ...(d.joined_at ? { joined_at: d.joined_at } : {}),
+            }))
+          )
+        : { error: null }
+      if (insertError) {
+        console.error('Error re-enrolling students of a restored course:', insertError)
+      } else {
+        restoredStudents = back.length
+        // They are in the class again, so these are no longer departures
+        await admin
+          .from('course_student_departures')
+          .delete()
+          .in(
+            'id',
+            departures.map((d) => d.id)
+          )
+      }
+    }
+
+    void logOperation('UPDATE', 'course', id, { before: { deletedAt: course.deleted_at }, after: { deletedAt: null, restoredStudents } }, organization.id)
+    return { success: true, restoredStudents }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('Error in restoreCourse:', error)
+    return { error: await actionError('restoreCourseFailed') }
+  }
+}

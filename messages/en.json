@@ -387,7 +387,7 @@
     "editCourse": "Edit Course",
     "deleteCourse": "Delete Course",
     "deleteTitle": "Delete Course",
-    "deleteDescription": "This action cannot be undone. The course will be permanently removed from the system.",
+    "deleteDescription": "The course moves to deleted courses and its students leave it. You can bring it back from \"Deleted courses\"; its students rejoin it too.",
     "name": "Course Name",
     "danceType": "Class Type",
     "instructor": "Instructor",
@@ -447,7 +447,24 @@
     "selectDayViewClasses": "In month view, click on a day box to see the classes scheduled for that day",
     "createdOn": "Created {date}",
     "firstLesson": "First lesson: {date}",
-    "firstLessonPlanned": "First lesson (planned): {date}"
+    "firstLessonPlanned": "First lesson (planned): {date}",
+    "delete": "Delete course",
+    "deleted": "Course deleted",
+    "tabs": {
+      "active": "Courses",
+      "deleted": "Deleted courses"
+    },
+    "deletedList": {
+      "empty": "No deleted courses.",
+      "deletedOn": "Deleted: {date}",
+      "deletedBy": "By: {name}",
+      "reason": "Reason: {reason}",
+      "students": "{count, plural, =0 {No students} one {# student} other {# students}}",
+      "restore": "Restore",
+      "restoreTitle": "Restore \"{name}\"?",
+      "restoreDescription": "The course comes back to the list and attendance. Students who were in it when it was deleted rejoin it.",
+      "restored": "{count, plural, =0 {Course restored} one {Course restored, # student rejoined} other {Course restored, # students rejoined}}"
+    }
   },
   "attendance": {
     "title": "Attendance",
@@ -1999,7 +2016,8 @@
     "alreadyInPlannedClass": "This person is already on the list.",
     "recordDepositFirst": "Take the pre-registration fee first to mark them as \"Fee paid\".",
     "depositAlreadyRecorded": "This person's pre-registration fee is already recorded.",
-    "recordDepositFailed": "The pre-registration fee could not be recorded."
+    "recordDepositFailed": "The pre-registration fee could not be recorded.",
+    "restoreCourseFailed": "The course could not be restored."
   },
   "attendanceSheet": {
     "markEveryone": "Mark {count, plural, one {# more student} other {# more students}} before saving.",

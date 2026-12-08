@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DetailHeader } from '@/components/common/DetailHeader'
 import { CourseStudentsContainer } from '@/components/courses/CourseStudentsContainer'
 import { AttendanceHistorySection } from '@/components/courses/AttendanceHistorySection'
+import { DeleteCourseButton } from '@/components/courses/DeleteCourseButton'
 import { ActivityTimelineWrapper } from '@/components/history/ActivityTimelineWrapper'
 
 export default async function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -108,6 +109,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
                 <Pencil /> {td('edit')}
               </Link>
             </Button>
+            <DeleteCourseButton courseId={course.id} courseName={course.name} />
           </>
         }
       />
