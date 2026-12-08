@@ -6,11 +6,28 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import {
+  UnsavedGuardProvider,
+  useUnsavedGuardedOpen,
+  useUnsavedTracking,
+} from "@/components/common/UnsavedChangesGuard"
 
 function Dialog({
+  open,
+  defaultOpen,
+  onOpenChange,
+  guardUnsaved = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+}: React.ComponentProps<typeof DialogPrimitive.Root> & {
+  /** Ask before closing when something was typed or picked inside. Turn off for filters / autosave. */
+  guardUnsaved?: boolean
+}) {
+  const guarded = useUnsavedGuardedOpen({ open, defaultOpen, onOpenChange, enabled: guardUnsaved })
+  return (
+    <UnsavedGuardProvider value={guarded.guard}>
+      <DialogPrimitive.Root data-slot="dialog" open={guarded.open} onOpenChange={guarded.onOpenChange} {...props} />
+    </UnsavedGuardProvider>
+  )
 }
 
 function DialogTrigger({
@@ -55,6 +72,13 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const tracking = useUnsavedTracking({
+    onChangeCapture: props.onChangeCapture,
+    onInputCapture: props.onInputCapture,
+    onClickCapture: props.onClickCapture,
+    onPointerUpCapture: props.onPointerUpCapture,
+    onKeyDownCapture: props.onKeyDownCapture,
+  })
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -65,6 +89,7 @@ function DialogContent({
           className
         )}
         {...props}
+        {...tracking}
       >
         {children}
         {showCloseButton && (

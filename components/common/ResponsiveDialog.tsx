@@ -23,21 +23,24 @@ const MobileContext = createContext(false)
 export function ResponsiveDialog({
   open,
   onOpenChange,
+  guardUnsaved = true,
   children,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Ask before closing with unsaved input (see UnsavedChangesGuard). */
+  guardUnsaved?: boolean
   children: React.ReactNode
 }) {
   const mobile = useIsMobile()
   return (
     <MobileContext.Provider value={mobile}>
       {mobile ? (
-        <Sheet open={open} onOpenChange={onOpenChange}>
+        <Sheet open={open} onOpenChange={onOpenChange} guardUnsaved={guardUnsaved}>
           {children}
         </Sheet>
       ) : (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={onOpenChange} guardUnsaved={guardUnsaved}>
           {children}
         </Dialog>
       )}

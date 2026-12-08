@@ -77,3 +77,8 @@ export function useConfirm(): ConfirmFn {
   if (!ctx) throw new Error('useConfirm must be used inside <ConfirmProvider>')
   return ctx
 }
+
+/** Like useConfirm, but returns null outside <ConfirmProvider> instead of throwing. */
+export function useOptionalConfirm(): ConfirmFn | null {
+  return useContext(ConfirmContext)
+}

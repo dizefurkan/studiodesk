@@ -10,6 +10,7 @@ import { Logo } from '@/components/brand/Logo'
 import {
   BookOpen,
   Calendar,
+  CalendarPlus,
   ClipboardCheck,
   CreditCard,
   Home,
@@ -53,6 +54,7 @@ export function Sidebar() {
     { label: t('calendar'), icon: Calendar, href: '/dashboard/calendar' },
     { label: t('students'), icon: Users, href: '/dashboard/students' },
     { label: t('crm'), icon: UserPlus, href: '/dashboard/crm' },
+    { label: t('preRegistration'), icon: CalendarPlus, href: '/dashboard/pre-registration' },
     { label: t('courses'), icon: BookOpen, href: '/dashboard/courses' },
     {
       label: t('instructors'),
@@ -126,7 +128,7 @@ export function Sidebar() {
       <aside className="hidden h-full w-64 flex-col overflow-hidden border-r border-border bg-background md:flex print:hidden">
         {content}
       </aside>
-      <Sheet open={isOpen} onOpenChange={(open) => open !== isOpen && toggleSidebar()}>
+      <Sheet open={isOpen} onOpenChange={(open) => open !== isOpen && toggleSidebar()} guardUnsaved={false}>
         <SheetContent side="left" className="w-64 gap-0 p-0 md:hidden" showCloseButton={false}>
           <SheetTitle className="sr-only">{t('label')}</SheetTitle>
           <div className="flex h-full flex-col overflow-hidden">{content}</div>

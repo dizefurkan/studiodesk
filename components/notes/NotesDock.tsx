@@ -150,7 +150,7 @@ export function NotesDock({ notes: saved }: { notes: Note[] }) {
     return (
       <div className="print:hidden">
         <div className={cn('fixed left-4 z-30', aboveBar)}>{launcher}</div>
-        <Sheet open={open} onOpenChange={notesDock.setOpen}>
+        <Sheet open={open} onOpenChange={notesDock.setOpen} guardUnsaved={false}>
           <SheetContent side="bottom" showCloseButton={false} className="h-[90dvh] gap-0 overflow-hidden rounded-t-3xl p-0">
             <SheetTitle className="sr-only">{t('title')}</SheetTitle>
             <SheetDescription className="sr-only">{t('description')}</SheetDescription>

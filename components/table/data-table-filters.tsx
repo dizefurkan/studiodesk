@@ -157,7 +157,7 @@ export function DataTableFilters({
 
       {/* Mobile Drawer */}
       <div className="sm:hidden">
-        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen} guardUnsaved={false}>
           <SheetTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2 h-9">
               <Settings2 className="h-4 w-4" />

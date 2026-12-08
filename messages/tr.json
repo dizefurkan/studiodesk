@@ -1015,7 +1015,11 @@
     "optional": "opsiyonel",
     "reasonPlaceholder": "Neden siliyorsunuz? (isteğe bağlı)",
     "clearSearch": "Aramayı temizle",
-    "search": "Ara"
+    "search": "Ara",
+    "unsavedTitle": "Kaydedilmemiş değişiklikler var",
+    "unsavedDescription": "Girdiğiniz bilgiler kaydedilmedi. Kapatırsanız bu değişiklikler kaybolacak.",
+    "discard": "Kaydetmeden kapat",
+    "keepEditing": "Düzenlemeye devam et"
   },
   "emptyStates": {
     "students": {
@@ -1984,7 +1988,18 @@
     "noteDeleteForbidden": "Bu notu silme yetkiniz yok",
     "whatsappSaveFailed": "WhatsApp bilgisi kaydedilemedi",
     "whatsappDeleteFailed": "WhatsApp bağlantısı kaldırılamadı",
-    "whatsappNotFound": "WhatsApp kaydı bulunamadı"
+    "whatsappNotFound": "WhatsApp kaydı bulunamadı",
+    "fetchPlannedClassesFailed": "Ön kayıt sınıfları yüklenemedi.",
+    "plannedClassNotFound": "Sınıf bulunamadı.",
+    "invalidPlannedClassName": "Lütfen sınıfa bir ad verin.",
+    "savePlannedClassFailed": "Sınıf kaydedilemedi.",
+    "deletePlannedClassFailed": "Sınıf silinemedi.",
+    "plannedClassEntryNotFound": "Kişi bu listede bulunamadı.",
+    "savePlannedClassEntryFailed": "Liste güncellenemedi.",
+    "alreadyInPlannedClass": "Bu kişi zaten listede.",
+    "recordDepositFirst": "\"Ön kayıt ödendi\" için önce ön kayıt ücretini alın.",
+    "depositAlreadyRecorded": "Bu kişinin ön kayıt ücreti zaten alınmış.",
+    "recordDepositFailed": "Ön kayıt ücreti işlenemedi."
   },
   "attendanceSheet": {
     "markEveryone": "Kaydetmeden önce {count} öğrenciyi daha işaretleyin.",
@@ -2119,7 +2134,8 @@
     "paymentCards": "Kartlar",
     "crm": "Adaylar",
     "paymentPromises": "Ödeme sözleri",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "preRegistration": "Ön kayıt"
   },
   "detailTabs": {
     "courses": "Kurslar",
@@ -2919,7 +2935,8 @@
     "tax": "Vergi ve muhasebe",
     "maintenance": "Bakım ve onarım",
     "other": "Diğer",
-    "card_visit": "Kart ziyareti"
+    "card_visit": "Kart ziyareti",
+    "pre_registration": "Ön kayıt ücreti"
   },
   "paymentCards": {
     "title": "Ödeme kartları",
@@ -3090,7 +3107,11 @@
       "payment_promise": "Ödeme sözü",
       "message": "Mesaj gönderildi",
       "converted": "Öğrenciye dönüştü",
-      "merged": "Mevcut öğrenciyle birleştirildi"
+      "merged": "Mevcut öğrenciyle birleştirildi",
+      "planned_class": "Ön kayıt sınıfı",
+      "plannedClassRemoved": "listeden çıkarıldı",
+      "plannedClassMoved": "{from} sınıfından taşındı",
+      "plannedClassDeposit": "{amount} ön kayıt ücreti"
     },
     "filters": {
       "searchPlaceholder": "Ad, telefon, e-posta veya Instagram ara",
@@ -3706,6 +3727,190 @@
         "ignore": "Sayma"
       },
       "fromPoll": "{gender} (ankette)"
+    }
+  },
+  "preRegistration": {
+    "title": "Ön kayıt sınıfları",
+    "description": "Açmayı planladığınız sınıflar için kayıt olmak isteyenleri, ön kayıt ücreti ödeyenleri, belki gelecekleri ve başka tarih bekleyenleri takip edin",
+    "newClass": "Yeni sınıf",
+    "noAccess": {
+      "title": "Ön kayıtlara erişiminiz yok",
+      "description": "Ön kayıt sınıflarını stüdyo sahibi, yöneticiler ve personel kullanabilir."
+    },
+    "empty": {
+      "title": "Henüz planlanan sınıf yok",
+      "description": "Açmayı planladığınız sınıfı (örneğin 23 Aralık'ta başlayacak bir başlangıç grubu) oluşturun, ilgilenenleri listesine ekleyin."
+    },
+    "sections": {
+      "planned": "Planlanan sınıflar",
+      "noPlanned": "Şu an planlanan sınıf yok.",
+      "closed": "Açılan ve iptal edilen sınıflar"
+    },
+    "classStatus": {
+      "planned": "Planlanıyor",
+      "opened": "Açıldı",
+      "cancelled": "İptal edildi"
+    },
+    "entryStatus": {
+      "confirmed": "Kayıt olmak istiyor",
+      "deposit": "Ön kayıt ödendi",
+      "maybe": "Belki başlar",
+      "other_date": "Başka tarih bekliyor",
+      "cancelled": "Vazgeçti"
+    },
+    "card": {
+      "noDate": "Tarih belirlenmedi",
+      "capacity": "{count} / {capacity} kesin kayıt",
+      "committed": "{count, plural, one {# kesin kayıt} other {# kesin kayıt}}",
+      "capacityLabel": "Kontenjan doluluğu",
+      "nobody": "Listede henüz kimse yok"
+    },
+    "form": {
+      "titleAdd": "Yeni sınıf",
+      "titleEdit": "Sınıfı düzenle",
+      "description": "Açmayı planladığınız sınıfın bilgileri. Yalnızca ad zorunludur.",
+      "name": "Sınıf adı",
+      "namePlaceholder": "Örn. Salsa başlangıç – 23 Aralık",
+      "nameRequired": "Lütfen sınıfa bir ad verin",
+      "startDate": "Başlangıç tarihi",
+      "clear": "Temizle",
+      "scheduleNote": "Gün ve saat",
+      "scheduleNotePlaceholder": "Örn. Salı-Perşembe 20:00",
+      "branch": "Şube",
+      "danceType": "Ders türü",
+      "none": "Seçilmedi",
+      "capacity": "Kontenjan",
+      "capacityPlaceholder": "Örn. 12",
+      "depositAmount": "Ön kayıt ücreti",
+      "depositHint": "Ön kayıt alırken önerilecek tutar",
+      "notes": "Not",
+      "cancel": "İptal",
+      "save": "Kaydet",
+      "created": "Sınıf oluşturuldu",
+      "updated": "Sınıf güncellendi"
+    },
+    "detail": {
+      "back": "Ön kayıt sınıfları",
+      "noDate": "Tarih belirlenmedi",
+      "linkedCourse": "Ders: {name}",
+      "addPerson": "Kişi ekle",
+      "classActions": "Sınıf işlemleri",
+      "edit": "Düzenle",
+      "openClass": "Açıldı olarak işaretle",
+      "reopen": "Tekrar planlanıyor yap",
+      "cancelClass": "Sınıfı iptal et",
+      "delete": "Sil",
+      "classStatusSaved": "Sınıf durumu güncellendi",
+      "deleteTitle": "Bu sınıf silinsin mi?",
+      "deleteDescription": "Sınıf ve bekleme listesi silinir. Kişilerin aday ve öğrenci kayıtları ile alınan ön kayıt ücretleri (kasada) kalır.",
+      "deleted": "Sınıf silindi",
+      "committed": "Kesin kayıt",
+      "capacityLeft": "{count, plural, one {# yer kaldı} other {# yer kaldı}}",
+      "full": "Kontenjan doldu",
+      "over": "Kontenjan {count} kişi aşıldı",
+      "depositCollected": "Toplanan ön kayıt",
+      "depositPeople": "{count, plural, one {# kişi ödedi} other {# kişi ödedi}}",
+      "emptyList": "Listede henüz kimse yok",
+      "emptyListDescription": "İlgilenenleri ekleyin; kayıt olmak isteyenleri, ön kayıt ücretini ödeyenleri, belki başlayacakları ve başka tarih bekleyenleri ayrı ayrı takip edin.",
+      "all": "Tümü",
+      "noneInFilter": "Bu durumda kimse yok",
+      "selectAll": "Görünenlerin tümünü seç",
+      "selectRow": "{name} seç",
+      "selectHint": "Toplu işlem için kişileri seçin",
+      "selected": "{count} seçili",
+      "bulkStatus": "Durum değiştir",
+      "bulkMove": "Başka sınıfa taşı",
+      "clearSelection": "Seçimi kaldır",
+      "bulkUpdated": "{count, plural, one {# kişi güncellendi} other {# kişi güncellendi}}",
+      "statusUpdated": "Durum güncellendi",
+      "student": "Öğrenci",
+      "lead": "Aday",
+      "depositPaid": "{amount} ön kayıt ödendi",
+      "waitingFor": "Bekliyor: {note}",
+      "call": "Ara",
+      "whatsapp": "WhatsApp'tan yaz",
+      "actions": "İşlemler",
+      "changeStatus": "Durumu değiştir",
+      "editEntry": "Durum ve not",
+      "recordDeposit": "Ön kayıt ücreti al",
+      "undoDeposit": "Ön kayıt ücretini geri al",
+      "undoDepositTitle": "Ön kayıt ücreti geri alınsın mı?",
+      "undoDepositDescription": "{amount} tutarındaki kasa kaydı silinir ve kişi \"Kayıt olmak istiyor\" durumuna döner.",
+      "undoDepositConfirm": "Geri al",
+      "depositUndone": "Ön kayıt ücreti geri alındı",
+      "moveTo": "Başka sınıfa taşı",
+      "openProfile": "Kartını aç",
+      "remove": "Listeden çıkar",
+      "removeTitle": "{name} listeden çıkarılsın mı?",
+      "removeDescription": "Kişinin aday veya öğrenci kaydı silinmez.",
+      "removeDescriptionDeposit": "Kişinin aday veya öğrenci kaydı silinmez. Alınan ön kayıt ücreti kasada kalır; iade ettiyseniz önce \"Ön kayıt ücretini geri al\"ı kullanın.",
+      "removeConfirm": "Çıkar",
+      "removed": "Listeden çıkarıldı"
+    },
+    "addDialog": {
+      "title": "Listeye kişi ekle",
+      "description": "Kayıtlı bir aday veya öğrenciyi seçin ya da yeni kişi ekleyin.",
+      "existing": "Kayıtlı kişi",
+      "new": "Yeni kişi",
+      "searchPlaceholder": "Ad veya telefon ara",
+      "noResults": "Eşleşen kişi yok",
+      "student": "Öğrenci",
+      "lead": "Aday",
+      "change": "Başka kişi seç",
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "phone": "Telefon",
+      "newHint": "Yeni kişi Adaylar listesine de eklenir.",
+      "pickPerson": "Lütfen bir kişi seçin",
+      "firstNameRequired": "Lütfen ad girin",
+      "cancel": "İptal",
+      "save": "Ekle",
+      "added": "Listeye eklendi"
+    },
+    "entryForm": {
+      "description": "Durumu ve notu güncelleyin.",
+      "status": "Durum",
+      "depositHint": "\"Ön kayıt ödendi\" durumu, ön kayıt ücreti alınınca kendiliğinden gelir.",
+      "preferredNote": "Ne zaman bekliyor?",
+      "preferredNotePlaceholder": "Örn. Ocak sonu, hafta sonu grubu",
+      "note": "Not",
+      "notePlaceholder": "Örn. Arkadaşıyla birlikte gelecek",
+      "cancel": "İptal",
+      "save": "Kaydet",
+      "saved": "Kaydedildi"
+    },
+    "depositDialog": {
+      "title": "Ön kayıt ücreti",
+      "description": "{name} için alınan tutar kasaya \"Ön kayıt ücreti\" geliri olarak işlenir.",
+      "amount": "Tutar",
+      "amountRequired": "Lütfen geçerli bir tutar girin",
+      "branch": "Kasa (şube)",
+      "branchPlaceholder": "Şube seç",
+      "branchRequired": "Lütfen bir şube seçin",
+      "cancel": "İptal",
+      "save": "Kasaya işle",
+      "saved": "Ön kayıt ücreti kasaya işlendi"
+    },
+    "moveDialog": {
+      "title": "Başka sınıfa taşı",
+      "description": "{count, plural, one {# kişi} other {# kişi}} seçtiğiniz sınıfın listesine taşınır. Alınan ön kayıt ücretleri de birlikte taşınır.",
+      "target": "Sınıf",
+      "targetPlaceholder": "Sınıf seç",
+      "noOtherClasses": "Taşınacak başka planlanan sınıf yok. Önce yeni tarihli sınıfı oluşturun.",
+      "cancel": "İptal",
+      "save": "Taşı",
+      "moved": "{count, plural, one {# kişi taşındı} other {# kişi taşındı}}",
+      "skipped": "{count, plural, one {# kişi zaten o listede olduğu için atlandı} other {# kişi zaten o listede olduğu için atlandı}}"
+    },
+    "openDialog": {
+      "title": "Sınıf açıldı",
+      "description": "Sınıf açıldıysa ilgili dersi seçin; listeye ders sayfasından kolayca ulaşırsınız.",
+      "course": "Ders",
+      "noCourse": "Ders seçmeden devam et",
+      "depositHint": "Ön kayıt ücreti ödeyenlere paket satarken alınan tutarı fiyattan düşmeyi unutmayın.",
+      "cancel": "İptal",
+      "save": "Açıldı olarak işaretle",
+      "saved": "Sınıf açıldı olarak işaretlendi"
     }
   }
 }

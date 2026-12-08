@@ -69,7 +69,7 @@ export function CookieConsent() {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={setOpen} guardUnsaved={false}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('dialogTitle')}</DialogTitle>

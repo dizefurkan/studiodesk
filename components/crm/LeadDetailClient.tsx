@@ -371,6 +371,7 @@ export function LeadDetailClient({
 function ActivityTitle({ type, data }: { type: string; data: Record<string, unknown> | null }) {
   const t = useTranslations('crm')
   const tl = useTranslations('crm.lostReason')
+  const tp = useTranslations('preRegistration.entryStatus')
   const { currency } = useOrganizationPrefs()
   const locale = useLocale()
   const known = (key: string) => (t.has(key) ? t(key) : key)
@@ -393,6 +394,25 @@ function ActivityTitle({ type, data }: { type: string; data: Record<string, unkn
         {t('activity.payment_promise')}
         {due && <>: {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(due)}</>}
         {amount && <> · {amount}</>}
+      </p>
+    )
+  }
+  if (type === 'planned_class' && data) {
+    const status = typeof data.status === 'string' ? data.status : null
+    const deposit = typeof data.deposit === 'number' ? data.deposit : null
+    const detail = data.removed
+      ? t('activity.plannedClassRemoved')
+      : [
+          status && tp.has(status) ? tp(status as Parameters<typeof tp>[0]) : null,
+          deposit ? t('activity.plannedClassDeposit', { amount: formatCurrency(deposit, currency) }) : null,
+          typeof data.movedFrom === 'string' ? t('activity.plannedClassMoved', { from: data.movedFrom }) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+    return (
+      <p className="text-sm font-medium">
+        {t('activity.planned_class')}: {String(data.className ?? '')}
+        {detail && <> · {detail}</>}
       </p>
     )
   }

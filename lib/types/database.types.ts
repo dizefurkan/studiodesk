@@ -2112,6 +2112,184 @@ export type Database = {
           },
         ]
       }
+      planned_class_entries: {
+        Row: {
+          cash_transaction_id: string | null
+          created_at: string
+          created_by: string | null
+          deposit_amount: number | null
+          deposit_paid_at: string | null
+          id: string
+          lead_id: string | null
+          note: string | null
+          organization_id: string
+          planned_class_id: string
+          preferred_note: string | null
+          status: string
+          status_changed_at: string
+          student_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cash_transaction_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deposit_amount?: number | null
+          deposit_paid_at?: string | null
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          organization_id: string
+          planned_class_id: string
+          preferred_note?: string | null
+          status?: string
+          status_changed_at?: string
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cash_transaction_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deposit_amount?: number | null
+          deposit_paid_at?: string | null
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          organization_id?: string
+          planned_class_id?: string
+          preferred_note?: string | null
+          status?: string
+          status_changed_at?: string
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_class_entries_cash_transaction_id_fkey"
+            columns: ["cash_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "cash_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_class_entries_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_class_entries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_class_entries_planned_class_id_fkey"
+            columns: ["planned_class_id"]
+            isOneToOne: false
+            referencedRelation: "planned_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_class_entries_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      planned_classes: {
+        Row: {
+          branch_id: string | null
+          capacity: number | null
+          course_id: string | null
+          created_at: string
+          created_by: string | null
+          dance_type_id: string | null
+          deleted_at: string | null
+          deposit_amount: number | null
+          id: string
+          name: string
+          notes: string | null
+          organization_id: string
+          schedule_note: string | null
+          start_date: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          capacity?: number | null
+          course_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          dance_type_id?: string | null
+          deleted_at?: string | null
+          deposit_amount?: number | null
+          id?: string
+          name: string
+          notes?: string | null
+          organization_id: string
+          schedule_note?: string | null
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string | null
+          capacity?: number | null
+          course_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          dance_type_id?: string | null
+          deleted_at?: string | null
+          deposit_amount?: number | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          schedule_note?: string | null
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_classes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_classes_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_classes_dance_type_id_fkey"
+            columns: ["dance_type_id"]
+            isOneToOne: false
+            referencedRelation: "dance_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_classes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_admins: {
         Row: {
           created_at: string

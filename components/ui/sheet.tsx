@@ -6,9 +6,28 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import {
+  UnsavedGuardProvider,
+  useUnsavedGuardedOpen,
+  useUnsavedTracking,
+} from "@/components/common/UnsavedChangesGuard"
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({
+  open,
+  defaultOpen,
+  onOpenChange,
+  guardUnsaved = true,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root> & {
+  /** Ask before closing when something was typed or picked inside. Turn off for filters / autosave. */
+  guardUnsaved?: boolean
+}) {
+  const guarded = useUnsavedGuardedOpen({ open, defaultOpen, onOpenChange, enabled: guardUnsaved })
+  return (
+    <UnsavedGuardProvider value={guarded.guard}>
+      <SheetPrimitive.Root data-slot="sheet" open={guarded.open} onOpenChange={guarded.onOpenChange} {...props} />
+    </UnsavedGuardProvider>
+  )
 }
 
 function SheetTrigger({
@@ -55,6 +74,13 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const tracking = useUnsavedTracking({
+    onChangeCapture: props.onChangeCapture,
+    onInputCapture: props.onInputCapture,
+    onClickCapture: props.onClickCapture,
+    onPointerUpCapture: props.onPointerUpCapture,
+    onKeyDownCapture: props.onKeyDownCapture,
+  })
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -66,6 +92,7 @@ function SheetContent({
           className
         )}
         {...props}
+        {...tracking}
       >
         {children}
         {showCloseButton && (

@@ -1015,7 +1015,11 @@
     "optional": "optional",
     "reasonPlaceholder": "Why are you deleting this? (optional)",
     "clearSearch": "Clear search",
-    "search": "Search"
+    "search": "Search",
+    "unsavedTitle": "You have unsaved changes",
+    "unsavedDescription": "What you entered hasn't been saved. If you close now, these changes will be lost.",
+    "discard": "Close without saving",
+    "keepEditing": "Keep editing"
   },
   "emptyStates": {
     "students": {
@@ -1984,7 +1988,18 @@
     "noteDeleteForbidden": "You are not allowed to delete this note",
     "whatsappSaveFailed": "Could not save the WhatsApp data",
     "whatsappDeleteFailed": "Could not remove the WhatsApp connection",
-    "whatsappNotFound": "WhatsApp record not found"
+    "whatsappNotFound": "WhatsApp record not found",
+    "fetchPlannedClassesFailed": "Pre-registration classes could not be loaded.",
+    "plannedClassNotFound": "Class not found.",
+    "invalidPlannedClassName": "Please give the class a name.",
+    "savePlannedClassFailed": "The class could not be saved.",
+    "deletePlannedClassFailed": "The class could not be deleted.",
+    "plannedClassEntryNotFound": "This person isn't on the list.",
+    "savePlannedClassEntryFailed": "The list could not be updated.",
+    "alreadyInPlannedClass": "This person is already on the list.",
+    "recordDepositFirst": "Take the pre-registration fee first to mark them as \"Fee paid\".",
+    "depositAlreadyRecorded": "This person's pre-registration fee is already recorded.",
+    "recordDepositFailed": "The pre-registration fee could not be recorded."
   },
   "attendanceSheet": {
     "markEveryone": "Mark {count, plural, one {# more student} other {# more students}} before saving.",
@@ -2119,7 +2134,8 @@
     "paymentCards": "Cards",
     "crm": "Leads",
     "paymentPromises": "Payment promises",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "preRegistration": "Pre-registration"
   },
   "detailTabs": {
     "courses": "Courses",
@@ -2919,7 +2935,8 @@
     "tax": "Tax and accounting",
     "maintenance": "Maintenance and repairs",
     "other": "Other",
-    "card_visit": "Card visit"
+    "card_visit": "Card visit",
+    "pre_registration": "Pre-registration fee"
   },
   "paymentCards": {
     "title": "Payment cards",
@@ -3090,7 +3107,11 @@
       "payment_promise": "Payment promise",
       "message": "Message sent",
       "converted": "Became a student",
-      "merged": "Merged with an existing student"
+      "merged": "Merged with an existing student",
+      "planned_class": "Pre-registration class",
+      "plannedClassRemoved": "removed from the list",
+      "plannedClassMoved": "moved from {from}",
+      "plannedClassDeposit": "{amount} pre-registration fee"
     },
     "filters": {
       "searchPlaceholder": "Search name, phone, email or Instagram",
@@ -3706,6 +3727,190 @@
         "ignore": "Ignore"
       },
       "fromPoll": "{gender} (from poll)"
+    }
+  },
+  "preRegistration": {
+    "title": "Pre-registration classes",
+    "description": "Track who wants to join, who paid the pre-registration fee, who might start and who is waiting for another date for the classes you plan to open",
+    "newClass": "New class",
+    "noAccess": {
+      "title": "You don't have access to pre-registrations",
+      "description": "Pre-registration classes are for owners, managers and staff."
+    },
+    "empty": {
+      "title": "No planned classes yet",
+      "description": "Create the class you plan to open (say, a beginners' group starting on 23 December) and add the people interested in it."
+    },
+    "sections": {
+      "planned": "Planned classes",
+      "noPlanned": "No classes are planned right now.",
+      "closed": "Opened and cancelled classes"
+    },
+    "classStatus": {
+      "planned": "Planned",
+      "opened": "Opened",
+      "cancelled": "Cancelled"
+    },
+    "entryStatus": {
+      "confirmed": "Wants to enroll",
+      "deposit": "Fee paid",
+      "maybe": "Might start",
+      "other_date": "Waiting for another date",
+      "cancelled": "Dropped out"
+    },
+    "card": {
+      "noDate": "No date yet",
+      "capacity": "{count} / {capacity} confirmed",
+      "committed": "{count, plural, one {# confirmed} other {# confirmed}}",
+      "capacityLabel": "Capacity filled",
+      "nobody": "Nobody on the list yet"
+    },
+    "form": {
+      "titleAdd": "New class",
+      "titleEdit": "Edit class",
+      "description": "Details of the class you plan to open. Only the name is required.",
+      "name": "Class name",
+      "namePlaceholder": "e.g. Salsa beginners – 23 December",
+      "nameRequired": "Please give the class a name",
+      "startDate": "Start date",
+      "clear": "Clear",
+      "scheduleNote": "Days and time",
+      "scheduleNotePlaceholder": "e.g. Tue-Thu 20:00",
+      "branch": "Branch",
+      "danceType": "Class type",
+      "none": "Not set",
+      "capacity": "Capacity",
+      "capacityPlaceholder": "e.g. 12",
+      "depositAmount": "Pre-registration fee",
+      "depositHint": "Suggested amount when taking a pre-registration",
+      "notes": "Note",
+      "cancel": "Cancel",
+      "save": "Save",
+      "created": "Class created",
+      "updated": "Class updated"
+    },
+    "detail": {
+      "back": "Pre-registration classes",
+      "noDate": "No date yet",
+      "linkedCourse": "Course: {name}",
+      "addPerson": "Add person",
+      "classActions": "Class actions",
+      "edit": "Edit",
+      "openClass": "Mark as opened",
+      "reopen": "Mark as planned again",
+      "cancelClass": "Cancel class",
+      "delete": "Delete",
+      "classStatusSaved": "Class status updated",
+      "deleteTitle": "Delete this class?",
+      "deleteDescription": "The class and its waiting list are deleted. People's lead and student records and the fees taken (in the cash register) stay.",
+      "deleted": "Class deleted",
+      "committed": "Confirmed",
+      "capacityLeft": "{count, plural, one {# spot left} other {# spots left}}",
+      "full": "Class is full",
+      "over": "Over capacity by {count}",
+      "depositCollected": "Fees collected",
+      "depositPeople": "{count, plural, one {# person paid} other {# people paid}}",
+      "emptyList": "Nobody on the list yet",
+      "emptyListDescription": "Add the people interested; track who wants to enroll, who paid the fee, who might start and who waits for another date.",
+      "all": "All",
+      "noneInFilter": "Nobody in this status",
+      "selectAll": "Select everyone shown",
+      "selectRow": "Select {name}",
+      "selectHint": "Select people for bulk actions",
+      "selected": "{count} selected",
+      "bulkStatus": "Change status",
+      "bulkMove": "Move to another class",
+      "clearSelection": "Clear selection",
+      "bulkUpdated": "{count, plural, one {# person updated} other {# people updated}}",
+      "statusUpdated": "Status updated",
+      "student": "Student",
+      "lead": "Lead",
+      "depositPaid": "{amount} fee paid",
+      "waitingFor": "Waiting for: {note}",
+      "call": "Call",
+      "whatsapp": "Message on WhatsApp",
+      "actions": "Actions",
+      "changeStatus": "Change status",
+      "editEntry": "Status and note",
+      "recordDeposit": "Take pre-registration fee",
+      "undoDeposit": "Undo pre-registration fee",
+      "undoDepositTitle": "Undo the pre-registration fee?",
+      "undoDepositDescription": "The {amount} cash register entry is deleted and the person goes back to \"Wants to enroll\".",
+      "undoDepositConfirm": "Undo",
+      "depositUndone": "Pre-registration fee undone",
+      "moveTo": "Move to another class",
+      "openProfile": "Open profile",
+      "remove": "Remove from list",
+      "removeTitle": "Remove {name} from the list?",
+      "removeDescription": "Their lead or student record isn't deleted.",
+      "removeDescriptionDeposit": "Their lead or student record isn't deleted. The fee taken stays in the cash register; if you refunded it, use \"Undo pre-registration fee\" first.",
+      "removeConfirm": "Remove",
+      "removed": "Removed from the list"
+    },
+    "addDialog": {
+      "title": "Add to the list",
+      "description": "Pick an existing lead or student, or add a new person.",
+      "existing": "Existing person",
+      "new": "New person",
+      "searchPlaceholder": "Search name or phone",
+      "noResults": "No matching person",
+      "student": "Student",
+      "lead": "Lead",
+      "change": "Pick someone else",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "phone": "Phone",
+      "newHint": "The new person is also added to Leads.",
+      "pickPerson": "Please pick a person",
+      "firstNameRequired": "Please enter a first name",
+      "cancel": "Cancel",
+      "save": "Add",
+      "added": "Added to the list"
+    },
+    "entryForm": {
+      "description": "Update the status and note.",
+      "status": "Status",
+      "depositHint": "\"Fee paid\" is set automatically when you take the pre-registration fee.",
+      "preferredNote": "Waiting for when?",
+      "preferredNotePlaceholder": "e.g. end of January, weekend group",
+      "note": "Note",
+      "notePlaceholder": "e.g. Coming with a friend",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Saved"
+    },
+    "depositDialog": {
+      "title": "Pre-registration fee",
+      "description": "The amount taken from {name} is recorded in the cash register as \"Pre-registration fee\" income.",
+      "amount": "Amount",
+      "amountRequired": "Please enter a valid amount",
+      "branch": "Cash register (branch)",
+      "branchPlaceholder": "Select branch",
+      "branchRequired": "Please select a branch",
+      "cancel": "Cancel",
+      "save": "Record in cash register",
+      "saved": "Pre-registration fee recorded"
+    },
+    "moveDialog": {
+      "title": "Move to another class",
+      "description": "{count, plural, one {# person moves} other {# people move}} to the list of the class you pick. Fees already taken move with them.",
+      "target": "Class",
+      "targetPlaceholder": "Select class",
+      "noOtherClasses": "There's no other planned class to move to. Create the new date's class first.",
+      "cancel": "Cancel",
+      "save": "Move",
+      "moved": "{count, plural, one {# person moved} other {# people moved}}",
+      "skipped": "{count, plural, one {# person was skipped (already on that list)} other {# people were skipped (already on that list)}}"
+    },
+    "openDialog": {
+      "title": "Class opened",
+      "description": "If the class has opened, pick its course so you can get to it from here.",
+      "course": "Course",
+      "noCourse": "Continue without a course",
+      "depositHint": "When selling a package to someone who paid the pre-registration fee, remember to take it off the price.",
+      "cancel": "Cancel",
+      "save": "Mark as opened",
+      "saved": "Class marked as opened"
     }
   }
 }

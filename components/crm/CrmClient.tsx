@@ -724,7 +724,7 @@ function LeadsTable({
       )}
 
       {mobile && (
-        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen} guardUnsaved={false}>
           <SheetContent side="bottom" className="gap-4 rounded-t-2xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div aria-hidden className="mx-auto mt-1 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
             <SheetHeader className="p-0 pr-8 text-left">
