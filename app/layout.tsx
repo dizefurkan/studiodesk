@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Geist, Geist_Mono } from "next/font/google";
 import { ConsentAnalytics } from "@/components/consent/ConsentAnalytics";
 import { getLocale } from "next-intl/server";
@@ -6,6 +6,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { ServiceWorkerRegister } from "@/components/common/ServiceWorkerRegister";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -29,6 +30,16 @@ export const metadata: Metadata = {
   applicationName: "StudioDesk",
   description: "All-in-one platform for dance, Pilates, yoga, martial arts and music studios",
   keywords: "studio management, dance studio, Pilates studio, scheduling, students, instructors",
+  // iOS: "Ana Ekrana Ekle" opens full screen like an app (icon: app/apple-icon.png)
+  appleWebApp: { capable: true, title: "StudioDesk", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
+  ],
 };
 
 export default async function RootLayout({
@@ -47,6 +58,7 @@ export default async function RootLayout({
           <Toaster richColors position="top-right" />
         </ThemeProvider>
         <ConsentAnalytics />
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
