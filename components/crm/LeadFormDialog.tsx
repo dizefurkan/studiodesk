@@ -85,6 +85,8 @@ function LeadForm({ options, lead, onClose }: { options: CrmOptions; lead?: Lead
     notes: lead?.notes ?? '',
   })
   const set = <K extends keyof typeof v>(key: K, value: (typeof v)[K]) => setV((prev) => ({ ...prev, [key]: value }))
+  // The Instagram handle is asked only for Instagram leads (or kept visible when one is already saved).
+  const showInstagram = v.source === 'instagram' || !!lead?.instagram
 
   // Courses of the chosen branch / class type
   const courses = useMemo(
@@ -108,7 +110,7 @@ function LeadForm({ options, lead, onClose }: { options: CrmOptions; lead?: Lead
       lastName: v.lastName,
       phone: v.phone,
       email: v.email,
-      instagram: v.instagram,
+      instagram: showInstagram ? v.instagram : '',
       source: v.source,
       sourceDetail: v.sourceDetail,
       branchId: v.branchId || null,
@@ -166,15 +168,6 @@ function LeadForm({ options, lead, onClose }: { options: CrmOptions; lead?: Lead
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="lead-instagram">{t('instagram')}</FieldLabel>
-            <Input
-              id="lead-instagram"
-              value={v.instagram}
-              onChange={(e) => set('instagram', e.target.value)}
-              placeholder={t('instagramPlaceholder')}
-            />
-          </Field>
-          <Field>
             <FieldLabel htmlFor="lead-source">{t('source')}</FieldLabel>
             <Select value={v.source} onValueChange={(value) => set('source', value)}>
               <SelectTrigger id="lead-source" className="w-full">
@@ -189,6 +182,17 @@ function LeadForm({ options, lead, onClose }: { options: CrmOptions; lead?: Lead
               </SelectContent>
             </Select>
           </Field>
+          {showInstagram && (
+            <Field>
+              <FieldLabel htmlFor="lead-instagram">{t('instagram')}</FieldLabel>
+              <Input
+                id="lead-instagram"
+                value={v.instagram}
+                onChange={(e) => set('instagram', e.target.value)}
+                placeholder={t('instagramPlaceholder')}
+              />
+            </Field>
+          )}
           <Field>
             <FieldLabel htmlFor="lead-source-detail">{t('sourceDetail')}</FieldLabel>
             <Input
