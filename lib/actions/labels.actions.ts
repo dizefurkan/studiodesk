@@ -266,71 +266,123 @@ export async function getCourseLabelIds(courseId: string) {
 /**
  * Active students who share a label with the course but are not enrolled in it:
  * the people to invite when the class has free places. Students with more matching
- * labels come first, then the ones with credits left.
+ * labels come first, then the ones with credits left. Null when the course isn't the
+ * organization's.
  */
-export async function getCourseCandidates(courseId: string) {
+async function loadCourseCandidates(access: { organizationId: string; timezone: string | null }, courseId: string) {
+  const admin = createAdminClient()
+  const { data: course } = await admin
+    .from('courses')
+    .select('id, branches!inner(organization_id), course_labels(label_id), course_students(student_id)')
+    .eq('id', courseId)
+    .eq('branches.organization_id', access.organizationId)
+    .maybeSingle()
+  if (!course) return null
+
+  const labelIds = (course.course_labels ?? []).map((cl) => cl.label_id)
+  if (labelIds.length === 0) return { hasLabels: false, students: [] }
+  const enrolled = new Set((course.course_students ?? []).map((cs) => cs.student_id))
+
+  const { data: rows, error } = await admin
+    .from('student_labels')
+    .select(
+      'label_id, labels!inner(name, organization_id), students!inner(id, first_name, last_name, phone, is_active, deleted_at, messages_opt_out, organization_id, student_packages(remaining_credits, expire_date))'
+    )
+    .in('label_id', labelIds)
+    .eq('labels.organization_id', access.organizationId)
+    .eq('students.organization_id', access.organizationId)
+    .eq('students.is_active', true)
+    .is('students.deleted_at', null)
+  if (error) throw error
+
+  const today = todayInTimeZone(access.timezone)
+  const byStudent = new Map<
+    string,
+    { id: string; firstName: string; lastName: string; phone: string | null; optOut: boolean; credits: number; labels: string[] }
+  >()
+  for (const row of rows ?? []) {
+    const s = row.students
+    if (!s || enrolled.has(s.id)) continue
+    const entry =
+      byStudent.get(s.id) ??
+      {
+        id: s.id,
+        firstName: s.first_name,
+        lastName: s.last_name,
+        phone: s.phone,
+        optOut: s.messages_opt_out,
+        credits: (s.student_packages ?? [])
+          .filter((p) => !p.expire_date || p.expire_date.slice(0, 10) >= today)
+          .reduce((sum, p) => sum + p.remaining_credits, 0),
+        labels: [],
+      }
+    entry.labels.push(row.labels.name)
+    byStudent.set(s.id, entry)
+  }
+
+  const students = [...byStudent.values()].sort(
+    (a, b) =>
+      b.labels.length - a.labels.length ||
+      Number(b.credits > 0) - Number(a.credits > 0) ||
+      a.firstName.localeCompare(b.firstName)
+  )
+  return { hasLabels: true, students }
+}
+
+const CANDIDATE_PAGE_SIZE = 20
+
+/** How many same-level students there are (for the course page button), without the list. */
+export async function getCourseCandidateSummary(courseId: string) {
   const res = await labelAccess()
   if ('error' in res) return { error: res.error }
-  const { access } = res
+  try {
+    const result = await loadCourseCandidates(res.access, courseId)
+    if (!result) return { error: await actionError('courseNotFound') }
+    return {
+      data: {
+        hasLabels: result.hasLabels,
+        count: result.students.length,
+        reachable: result.students.filter((s) => s.phone && !s.optOut).length,
+      },
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('Error in getCourseCandidateSummary:', error)
+    return { error: await actionError('fetchStudentsFailed') }
+  }
+}
+
+/** One page of same-level students, optionally filtered by name or phone. */
+export async function getCourseCandidates(courseId: string, options: { query?: string; page?: number } = {}) {
+  const res = await labelAccess()
+  if ('error' in res) return { error: res.error }
 
   try {
-    const admin = createAdminClient()
-    const { data: course } = await admin
-      .from('courses')
-      .select('id, branches!inner(organization_id), course_labels(label_id), course_students(student_id)')
-      .eq('id', courseId)
-      .eq('branches.organization_id', access.organizationId)
-      .maybeSingle()
-    if (!course) return { error: await actionError('courseNotFound') }
+    const result = await loadCourseCandidates(res.access, courseId)
+    if (!result) return { error: await actionError('courseNotFound') }
 
-    const labelIds = (course.course_labels ?? []).map((cl) => cl.label_id)
-    if (labelIds.length === 0) return { data: { hasLabels: false, students: [] } }
-    const enrolled = new Set((course.course_students ?? []).map((cs) => cs.student_id))
-
-    const { data: rows, error } = await admin
-      .from('student_labels')
-      .select(
-        'label_id, labels!inner(name, organization_id), students!inner(id, first_name, last_name, phone, is_active, deleted_at, messages_opt_out, organization_id, student_packages(remaining_credits, expire_date))'
-      )
-      .in('label_id', labelIds)
-      .eq('labels.organization_id', access.organizationId)
-      .eq('students.organization_id', access.organizationId)
-      .eq('students.is_active', true)
-      .is('students.deleted_at', null)
-    if (error) throw error
-
-    const today = todayInTimeZone(access.timezone)
-    const byStudent = new Map<
-      string,
-      { id: string; firstName: string; lastName: string; phone: string | null; optOut: boolean; credits: number; labels: string[] }
-    >()
-    for (const row of rows ?? []) {
-      const s = row.students
-      if (!s || enrolled.has(s.id)) continue
-      const entry =
-        byStudent.get(s.id) ??
-        {
-          id: s.id,
-          firstName: s.first_name,
-          lastName: s.last_name,
-          phone: s.phone,
-          optOut: s.messages_opt_out,
-          credits: (s.student_packages ?? [])
-            .filter((p) => !p.expire_date || p.expire_date.slice(0, 10) >= today)
-            .reduce((sum, p) => sum + p.remaining_credits, 0),
-          labels: [],
-        }
-      entry.labels.push(row.labels.name)
-      byStudent.set(s.id, entry)
+    const q = (options.query ?? '').trim().toLocaleLowerCase('tr')
+    const digits = q.replace(/\D/g, '')
+    const matching = q
+      ? result.students.filter(
+          (s) =>
+            `${s.firstName} ${s.lastName}`.toLocaleLowerCase('tr').includes(q) ||
+            (digits.length >= 3 && (s.phone ?? '').replace(/\D/g, '').includes(digits))
+        )
+      : result.students
+    const pageCount = Math.max(1, Math.ceil(matching.length / CANDIDATE_PAGE_SIZE))
+    const page = Math.min(Math.max(1, Math.floor(options.page ?? 1)), pageCount)
+    return {
+      data: {
+        hasLabels: result.hasLabels,
+        students: matching.slice((page - 1) * CANDIDATE_PAGE_SIZE, page * CANDIDATE_PAGE_SIZE),
+        total: matching.length,
+        page,
+        pageCount,
+        pageSize: CANDIDATE_PAGE_SIZE,
+        reachable: result.students.filter((s) => s.phone && !s.optOut).length,
+      },
     }
-
-    const students = [...byStudent.values()].sort(
-      (a, b) =>
-        b.labels.length - a.labels.length ||
-        Number(b.credits > 0) - Number(a.credits > 0) ||
-        a.firstName.localeCompare(b.firstName)
-    )
-    return { data: { hasLabels: true, students } }
   } catch (error) {
     unstable_rethrow(error)
     console.error('Error in getCourseCandidates:', error)

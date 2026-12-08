@@ -32,7 +32,7 @@ export function CourseStudentsContainer({ courseId, courseName, danceTypeId, bra
 
   return (
     <div className="mt-8">
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Users size={20} className="text-primary" />
           <h2 className="text-2xl font-bold text-foreground">
@@ -40,12 +40,19 @@ export function CourseStudentsContainer({ courseId, courseName, danceTypeId, bra
             {studentCount > 0 && <span className="text-lg font-normal text-muted-foreground ml-2">({studentCount})</span>}
           </h2>
         </div>
-        <AddStudentDialog
-          courseId={courseId}
-          danceTypeId={danceTypeId}
-          enrolledStudentIds={[]}
-          onStudentsAdded={handleStudentsAdded}
-        />
+        <div className="flex flex-wrap justify-end gap-2">
+          <CourseCandidates
+            key={`candidates-${refreshKey}-${candidatesKey}-${labelIds.join(',')}`}
+            courseId={courseId}
+            onAdded={handleStudentsAdded}
+          />
+          <AddStudentDialog
+            courseId={courseId}
+            danceTypeId={danceTypeId}
+            enrolledStudentIds={[]}
+            onStudentsAdded={handleStudentsAdded}
+          />
+        </div>
       </div>
       <CourseStudentsSection 
         key={`students-${refreshKey}`} 
@@ -55,11 +62,6 @@ export function CourseStudentsContainer({ courseId, courseName, danceTypeId, bra
         branchId={branchId}
         onStudentsLoaded={setStudentCount}
         onChanged={() => setCandidatesKey((k) => k + 1)}
-      />
-      <CourseCandidates
-        key={`candidates-${refreshKey}-${candidatesKey}-${labelIds.join(',')}`}
-        courseId={courseId}
-        onAdded={handleStudentsAdded}
       />
     </div>
   )

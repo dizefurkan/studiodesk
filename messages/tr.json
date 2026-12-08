@@ -2890,7 +2890,12 @@
       "optedOut": "mesaj almak istemiyor",
       "noPhone": "telefon yok",
       "addToCourse": "Kursa ekle",
-      "added": "Öğrenci kursa eklendi"
+      "added": "Öğrenci kursa eklendi",
+      "searchPlaceholder": "Ad veya telefon ara",
+      "noResults": "Aramanızla eşleşen öğrenci yok.",
+      "range": "{from}–{to} / {total}",
+      "previous": "Önceki sayfa",
+      "next": "Sonraki sayfa"
     }
   },
   "businessTypes": {

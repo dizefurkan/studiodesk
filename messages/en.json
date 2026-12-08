@@ -2890,7 +2890,12 @@
       "optedOut": "doesn't want messages",
       "noPhone": "no phone",
       "addToCourse": "Add to class",
-      "added": "Student added to the class"
+      "added": "Student added to the class",
+      "searchPlaceholder": "Search name or phone",
+      "noResults": "No students match your search.",
+      "range": "{from}–{to} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
     }
   },
   "businessTypes": {
