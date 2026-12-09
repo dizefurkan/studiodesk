@@ -3749,7 +3749,12 @@
         "no": "Not coming",
         "ignore": "Ignore"
       },
-      "fromPoll": "{gender} (from poll)"
+      "fromPoll": "{gender} (from poll)",
+      "unknownGender": "Gender unknown",
+      "memberCount": "{count, plural, one {# person in the group} other {# people in the group}}",
+      "openChat": "Chat with {name} on WhatsApp",
+      "findPartners": "Find partners",
+      "group": "WhatsApp group"
     }
   },
   "preRegistration": {

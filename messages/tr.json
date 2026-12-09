@@ -3749,7 +3749,12 @@
         "no": "Gelmiyor",
         "ignore": "Sayma"
       },
-      "fromPoll": "{gender} (ankette)"
+      "fromPoll": "{gender} (ankette)",
+      "unknownGender": "Cinsiyeti belirsiz",
+      "memberCount": "{count, plural, one {Grupta # kişi} other {Grupta # kişi}}",
+      "openChat": "{name} ile WhatsApp'ta yazış",
+      "findPartners": "Partner bul",
+      "group": "WhatsApp grubu"
     }
   },
   "preRegistration": {

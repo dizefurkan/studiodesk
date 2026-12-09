@@ -415,13 +415,22 @@ export async function getPollDetail(pollId: string) {
     // Members who have not answered
     const { data: members } = await admin
       .from('whatsapp_group_members')
-      .select('whatsapp_contacts(id, name, phone, students(id, first_name, last_name))')
+      .select('whatsapp_contacts(id, name, phone, students(id, first_name, last_name, gender))')
       .eq('group_id', poll.group_id)
-    const voted = new Set(votes.map((v) => v.contactId))
+    const memberCount = (members ?? []).filter((m) => m.whatsapp_contacts).length
+    // Everyone who voted, including "ignore" answers, has answered
+    const voted = new Set(
+      (poll.whatsapp_poll_votes ?? []).map((v) => v.whatsapp_contacts?.id).filter((id): id is string => !!id)
+    )
     const silent = (members ?? [])
       .map((m) => m.whatsapp_contacts)
       .filter((c): c is NonNullable<typeof c> => !!c && !voted.has(c.id))
-      .map((c) => ({ contactId: c.id, name: c.students ? fullName(c.students) : (c.name ?? c.phone ?? '—') }))
+      .map((c) => ({
+        contactId: c.id,
+        name: c.students ? fullName(c.students) : (c.name ?? c.phone ?? '—'),
+        phone: normalizePhone(c.phone),
+        student: c.students ? { id: c.students.id, gender: asGender(c.students.gender) } : null,
+      }))
       .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
 
     const coming = votes.filter((v) => v.role === 'yes')
@@ -497,7 +506,9 @@ export async function getPollDetail(pollId: string) {
         question: poll.question,
         sentAt: poll.sent_at,
         options: options.map((o) => ({ name: o, role: roles[o] ?? guessOptionRole(o) })),
+        groupId: group?.id ?? null,
         groupSubject: group?.subject ?? null,
+        memberCount,
         course,
         votes,
         silent,

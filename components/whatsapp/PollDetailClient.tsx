@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, MessageCircle, Scale, UserCheck, UserX, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, CalendarDays, MessageCircle, MessagesSquare, Scale, SlidersHorizontal, UserCheck, UserPlus, UserX, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,12 +11,20 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { FormattedDate } from '@/components/common/FormattedDate'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@/components/common/ResponsiveDialog'
 import { useServerAction } from '@/hooks/useServerAction'
 import { setPollOptionRole, type getPollDetail } from '@/lib/actions/whatsapp.actions'
 import { whatsappLink } from '@/lib/messages/template'
 import type { ActionData } from '@/lib/types/actions'
-import { OPTION_ROLES, type OptionRole } from '@/lib/whatsapp/polls'
+import { OPTION_ROLES, type Gender, type OptionRole } from '@/lib/whatsapp/polls'
 import { GenderToggle } from './GenderToggle'
+import { GroupMembersSheet } from './GroupMembersSheet'
 
 type Poll = ActionData<typeof getPollDetail>
 type Vote = Poll['votes'][number]
@@ -45,30 +52,82 @@ function OptionRoleSelect({ pollId, option, role }: { pollId: string; option: st
   )
 }
 
-function VoterList({ votes, empty }: { votes: Vote[]; empty: string }) {
+type Person = {
+  key: string
+  name: string
+  detail?: string
+  /** "Kadın" / "Erkek" picked in the poll; wins over the student's gender */
+  declaredGender: Gender | null
+  student: { id: string; gender: Gender | null } | null
+  /** International digits for a wa.me link (silent people only) */
+  phone?: string | null
+}
+
+const genderOf = (p: Person): Gender | null => p.declaredGender ?? p.student?.gender ?? null
+
+/** People split into women, men and unknown, each group with its count. */
+function GenderGroupedList({ people, empty }: { people: Person[]; empty: string }) {
   const t = useTranslations('whatsapp.poll')
   const tg = useTranslations('whatsapp.gender')
-  if (votes.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>
+  if (people.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>
+
+  const groups: { key: string; title: string; items: Person[] }[] = [
+    { key: 'female', title: tg('female'), items: people.filter((p) => genderOf(p) === 'female') },
+    { key: 'male', title: tg('male'), items: people.filter((p) => genderOf(p) === 'male') },
+    { key: 'unknown', title: t('unknownGender'), items: people.filter((p) => genderOf(p) === null) },
+  ]
+
   return (
-    <ul className="divide-y">
-      {votes.map((v) => (
-        <li key={v.contactId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{v.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{v.selected.join(', ')}</p>
-          </div>
-          {v.declaredGender ? (
-            <Badge variant="secondary">{t('fromPoll', { gender: tg(v.declaredGender) })}</Badge>
-          ) : v.student ? (
-            <GenderToggle studentId={v.student.id} value={v.student.gender} />
-          ) : (
-            <Badge variant="outline">{t('notMatched')}</Badge>
-          )}
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-4">
+      {groups
+        .filter((g) => g.items.length > 0)
+        .map((g) => (
+          <section key={g.key} aria-label={g.title}>
+            <h3 className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {g.title}
+              <Badge variant="secondary" className="tabular-nums">
+                {g.items.length}
+              </Badge>
+            </h3>
+            <ul className="divide-y">
+              {g.items.map((v) => (
+                <li key={v.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{v.name}</p>
+                    {v.detail && <p className="truncate text-xs text-muted-foreground">{v.detail}</p>}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {v.phone && (
+                      <Button asChild variant="ghost" size="icon-sm">
+                        <a href={`https://wa.me/${v.phone}`} target="_blank" rel="noopener noreferrer" aria-label={t('openChat', { name: v.name })}>
+                          <MessageCircle />
+                        </a>
+                      </Button>
+                    )}
+                    {v.declaredGender ? (
+                      <Badge variant="secondary">{t('fromPoll', { gender: tg(v.declaredGender) })}</Badge>
+                    ) : v.student ? (
+                      <GenderToggle studentId={v.student.id} value={v.student.gender} />
+                    ) : (
+                      <Badge variant="outline">{t('notMatched')}</Badge>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+    </div>
   )
 }
+
+const fromVote = (v: Vote): Person => ({
+  key: v.contactId,
+  name: v.name,
+  detail: v.selected.join(', '),
+  declaredGender: v.declaredGender,
+  student: v.student,
+})
 
 export function PollDetailClient({ poll }: { poll: Poll }) {
   const t = useTranslations('whatsapp.poll')
@@ -76,6 +135,9 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
   const coming = poll.votes.filter((v) => v.role === 'yes')
   const notComing = poll.votes.filter((v) => v.role === 'no')
   const [body, setBody] = useState(() => t('invite.body', { course: poll.course?.name ?? '' }))
+  const [partnersOpen, setPartnersOpen] = useState(false)
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  const [groupOpen, setGroupOpen] = useState(false)
 
   const firstName = (name: string) => name.split(' ')[0]
   const inviteText = (name: string) => `${t('invite.greeting', { name: firstName(name) })}\n${body}`
@@ -89,11 +151,41 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             {t('back')}
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold tracking-tight">{poll.question || t('untitled')}</h1>
-        <p className="text-sm text-muted-foreground">
-          {[poll.course?.name ?? t('noCourse'), poll.groupSubject].filter(Boolean).join(' · ')} ·{' '}
-          <FormattedDate value={poll.sentAt} withTime />
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight">{poll.question || t('untitled')}</h1>
+          <Button variant="outline" size="sm" onClick={() => setOptionsOpen(true)}>
+            <SlidersHorizontal /> {t('options')}
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <BookOpen className="size-4" />
+            {poll.course ? (
+              <Link href={`/dashboard/courses/${poll.course.id}`} className="text-foreground hover:text-primary hover:underline">
+                {poll.course.name}
+              </Link>
+            ) : (
+              t('noCourse')
+            )}
+          </span>
+          {poll.groupId && (
+            <span className="inline-flex items-center gap-1.5">
+              <MessagesSquare className="size-4" />
+              <button
+                type="button"
+                onClick={() => setGroupOpen(true)}
+                className="text-foreground hover:text-primary hover:underline"
+              >
+                {poll.groupSubject ?? t('group')}
+              </button>
+              <span>· {t('memberCount', { count: poll.memberCount })}</span>
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="size-4" />
+            <FormattedDate value={poll.sentAt} withTime />
+          </span>
+        </div>
         {poll.course && poll.course.labels.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {poll.course.labels.map((l) => (
@@ -136,114 +228,149 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
       </div>
 
       {coming.length > 0 && (
-        <Alert>
-          <Scale />
-          <AlertTitle>
-            {poll.need
-              ? t('need', { count: poll.need.count, gender: tg(`${poll.need.gender}Lower`) })
-              : t('balanced')}
-          </AlertTitle>
-          {poll.balance.unknown > 0 && <AlertDescription>{t('unknownHint', { count: poll.balance.unknown })}</AlertDescription>}
-        </Alert>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('comingList')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <VoterList votes={coming} empty={t('nobody')} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('notComingList')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <VoterList votes={notComing} empty={t('nobody')} />
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('partners')}</CardTitle>
-          <CardDescription>{t('partnersDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!poll.course ? (
-            <p className="text-sm text-muted-foreground">{t('hints.noCourse')}</p>
-          ) : poll.course.labels.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('hints.noLabels')}</p>
-          ) : !poll.need ? (
-            <p className="text-sm text-muted-foreground">{t('hints.noNeed')}</p>
-          ) : poll.candidates.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('hints.noCandidates', { gender: tg(`${poll.need.gender}Lower`) })}</p>
-          ) : (
-            <>
-              <Field>
-                <FieldLabel htmlFor="invite-body">{t('invite.label')}</FieldLabel>
-                <Textarea id="invite-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} />
-                <FieldDescription>{t('invite.help')}</FieldDescription>
-              </Field>
-              <ul className="divide-y">
-                {poll.candidates.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <div className="min-w-0">
-                      <Link href={`/dashboard/students/${c.id}`} className="truncate text-sm font-medium hover:underline">
-                        {c.name}
-                      </Link>
-                      {c.courses.length > 0 && <p className="truncate text-xs text-muted-foreground">{c.courses.join(', ')}</p>}
-                    </div>
-                    {c.phone ? (
-                      <Button asChild variant="outline" size="sm">
-                        <a href={whatsappLink(c.phone, inviteText(c.name))} target="_blank" rel="noopener noreferrer">
-                          <MessageCircle />
-                          {t('invite.send')}
-                        </a>
-                      </Button>
-                    ) : (
-                      <Badge variant="outline">{t('noPhone')}</Badge>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('options')}</CardTitle>
-            <CardDescription>{t('optionsDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {poll.options.map((o) => (
-                <li key={o.name} className="flex items-center justify-between gap-3 py-2">
-                  <span className="min-w-0 truncate text-sm">{o.name}</span>
-                  <OptionRoleSelect pollId={poll.id} option={o.name} role={o.role} />
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('silentList')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {poll.silent.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('nobody')}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">{poll.silent.map((s) => s.name).join(', ')}</p>
+        <Card className="gap-0 py-4">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <p className="flex items-center gap-2 font-medium">
+                <Scale className="size-4 text-muted-foreground" />
+                {poll.need
+                  ? t('need', { count: poll.need.count, gender: tg(`${poll.need.gender}Lower`) })
+                  : t('balanced')}
+              </p>
+              {poll.balance.unknown > 0 && (
+                <p className="text-sm text-muted-foreground">{t('unknownHint', { count: poll.balance.unknown })}</p>
+              )}
+            </div>
+            {poll.need && (
+              <Button onClick={() => setPartnersOpen(true)}>
+                <UserPlus /> {t('findPartners')}
+                {poll.candidates.length > 0 && (
+                  <Badge variant="secondary" className="tabular-nums">
+                    {poll.candidates.length}
+                  </Badge>
+                )}
+              </Button>
             )}
           </CardContent>
         </Card>
+      )}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {t('comingList')} <span className="font-normal text-muted-foreground tabular-nums">{coming.length}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GenderGroupedList people={coming.map(fromVote)} empty={t('nobody')} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {t('notComingList')} <span className="font-normal text-muted-foreground tabular-nums">{notComing.length}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GenderGroupedList people={notComing.map(fromVote)} empty={t('nobody')} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {t('silentList')} <span className="font-normal text-muted-foreground tabular-nums">{poll.silent.length}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GenderGroupedList
+              people={poll.silent.map((p) => ({
+                key: p.contactId,
+                name: p.name,
+                declaredGender: null,
+                student: p.student,
+                phone: p.phone,
+              }))}
+              empty={t('nobody')}
+            />
+          </CardContent>
+        </Card>
       </div>
+
+
+      {poll.need && (
+        <ResponsiveDialog open={partnersOpen} onOpenChange={setPartnersOpen} guardUnsaved={false}>
+          <ResponsiveDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>
+                {t('need', { count: poll.need.count, gender: tg(`${poll.need.gender}Lower`) })}
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>{t('partnersDescription')}</ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <div className="space-y-4">
+              {!poll.course ? (
+                <p className="text-sm text-muted-foreground">{t('hints.noCourse')}</p>
+              ) : poll.course.labels.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t('hints.noLabels')}</p>
+              ) : poll.candidates.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t('hints.noCandidates', { gender: tg(`${poll.need.gender}Lower`) })}</p>
+              ) : (
+                <>
+                  <Field>
+                    <FieldLabel htmlFor="invite-body">{t('invite.label')}</FieldLabel>
+                    <Textarea id="invite-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} />
+                    <FieldDescription>{t('invite.help')}</FieldDescription>
+                  </Field>
+                  <ul className="divide-y">
+                    {poll.candidates.map((c) => (
+                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <div className="min-w-0">
+                          <Link href={`/dashboard/students/${c.id}`} className="truncate text-sm font-medium hover:underline">
+                            {c.name}
+                          </Link>
+                          {c.courses.length > 0 && <p className="truncate text-xs text-muted-foreground">{c.courses.join(', ')}</p>}
+                        </div>
+                        {c.phone ? (
+                          <Button asChild variant="outline" size="sm">
+                            <a href={whatsappLink(c.phone, inviteText(c.name))} target="_blank" rel="noopener noreferrer">
+                              <MessageCircle />
+                              {t('invite.send')}
+                            </a>
+                          </Button>
+                        ) : (
+                          <Badge variant="outline">{t('noPhone')}</Badge>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      )}
+
+      <GroupMembersSheet
+        key={groupOpen ? 'open' : 'closed'}
+        group={groupOpen && poll.groupId ? { id: poll.groupId, subject: poll.groupSubject } : null}
+        onOpenChange={(o) => !o && setGroupOpen(false)}
+      />
+
+      <ResponsiveDialog open={optionsOpen} onOpenChange={setOptionsOpen} guardUnsaved={false}>
+        <ResponsiveDialogContent className="sm:max-w-lg">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t('options')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t('optionsDescription')}</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ul className="divide-y">
+            {poll.options.map((o) => (
+              <li key={o.name} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate text-sm">{o.name}</span>
+                <OptionRoleSelect pollId={poll.id} option={o.name} role={o.role} />
+              </li>
+            ))}
+          </ul>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   )
 }
