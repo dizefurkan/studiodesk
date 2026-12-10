@@ -3754,7 +3754,9 @@
       "memberCount": "{count, plural, one {# person in the group} other {# people in the group}}",
       "openChat": "Chat with {name} on WhatsApp",
       "findPartners": "Find partners",
-      "group": "WhatsApp group"
+      "group": "WhatsApp group",
+      "creditsShort": "{count} cr",
+      "creditsLeft": "{count, plural, one {# credit left for this class type} other {# credits left for this class type}}"
     }
   },
   "preRegistration": {

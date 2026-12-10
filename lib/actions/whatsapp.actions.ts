@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getMemberAccess } from '@/lib/auth/memberAccess'
 import { actionError } from '@/lib/i18n/actionError'
 import { normalizePhone } from '@/lib/messages/template'
+import { todayInTimeZone } from '@/lib/i18n/dates'
 import {
   GENDERS,
   OPTION_ROLES,
@@ -441,7 +442,7 @@ export async function getPollDetail(pollId: string) {
       diff > 0 ? { gender: 'male', count: diff } : diff < 0 ? { gender: 'female', count: -diff } : null
 
     // Course, its level labels and the candidates
-    let course: { id: string; name: string; labels: { id: string; name: string }[] } | null = null
+    let course: { id: string; name: string; danceTypeId: string; labels: { id: string; name: string }[] } | null = null
     let candidates: {
       id: string
       name: string
@@ -452,7 +453,7 @@ export async function getPollDetail(pollId: string) {
     if (courseId) {
       const { data: c } = await admin
         .from('courses')
-        .select('id, name, branches!inner(organization_id), course_labels(labels(id, name))')
+        .select('id, name, dance_type_id, branches!inner(organization_id), course_labels(labels(id, name))')
         .eq('id', courseId)
         .eq('branches.organization_id', orgId)
         .maybeSingle()
@@ -460,8 +461,29 @@ export async function getPollDetail(pollId: string) {
         course = {
           id: c.id,
           name: c.name,
+          danceTypeId: c.dance_type_id,
           labels: (c.course_labels ?? []).map((cl) => cl.labels).filter((l): l is NonNullable<typeof l> => !!l),
         }
+      }
+    }
+
+    // Credits left for the course's class type, per student (active packages only)
+    const credits: Record<string, number> = {}
+    const studentIds = [
+      ...new Set([...votes.map((v) => v.student?.id), ...silent.map((p) => p.student?.id)].filter((id): id is string => !!id)),
+    ]
+    if (course && studentIds.length > 0) {
+      const today = todayInTimeZone(res.access.timezone)
+      const { data: packs } = await admin
+        .from('student_packages')
+        .select('student_id, remaining_credits, expire_date, packages!inner(dance_type_id, organization_id)')
+        .in('student_id', studentIds)
+        .eq('packages.organization_id', orgId)
+        .eq('packages.dance_type_id', course.danceTypeId)
+      for (const id of studentIds) credits[id] = 0
+      for (const p of packs ?? []) {
+        if (p.expire_date && p.expire_date.slice(0, 10) < today) continue
+        credits[p.student_id] = (credits[p.student_id] ?? 0) + p.remaining_credits
       }
     }
 
@@ -510,6 +532,7 @@ export async function getPollDetail(pollId: string) {
         groupSubject: group?.subject ?? null,
         memberCount,
         course,
+        credits,
         votes,
         silent,
         balance,

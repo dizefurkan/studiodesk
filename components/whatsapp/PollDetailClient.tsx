@@ -23,6 +23,7 @@ import { setPollOptionRole, type getPollDetail } from '@/lib/actions/whatsapp.ac
 import { whatsappLink } from '@/lib/messages/template'
 import type { ActionData } from '@/lib/types/actions'
 import { OPTION_ROLES, type Gender, type OptionRole } from '@/lib/whatsapp/polls'
+import { cn } from '@/lib/utils'
 import { GenderToggle } from './GenderToggle'
 import { GroupMembersSheet } from './GroupMembersSheet'
 
@@ -66,7 +67,63 @@ type Person = {
 const genderOf = (p: Person): Gender | null => p.declaredGender ?? p.student?.gender ?? null
 
 /** People split into women, men and unknown, each group with its count. */
-function GenderGroupedList({ people, empty }: { people: Person[]; empty: string }) {
+/** A contact known only by number ("905321234567") reads better as "0532 123 45 67" */
+const displayName = (name: string) => {
+  const m = /^90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(name)
+  return m ? `0${m[1]} ${m[2]} ${m[3]} ${m[4]}` : name
+}
+
+/** One person as a compact pill: name (links to the student), credits left, and quick actions. */
+function PersonPill({ person, credits }: { person: Person; credits: number | null }) {
+  const t = useTranslations('whatsapp.poll')
+  const gender = genderOf(person)
+  return (
+    <li
+      className={cn(
+        'inline-flex max-w-full items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-sm',
+        !person.student && 'border-dashed text-muted-foreground'
+      )}
+      title={person.detail}
+    >
+      {person.student ? (
+        <Link href={`/dashboard/students/${person.student.id}`} className="truncate font-medium hover:text-primary hover:underline">
+          {person.name}
+        </Link>
+      ) : (
+        <span className="truncate tabular-nums" title={t('notMatched')}>
+          {displayName(person.name)}
+        </span>
+      )}
+      {credits !== null && (
+        <span
+          className={cn(
+            'rounded-full px-1.5 text-xs tabular-nums',
+            credits > 0 ? 'bg-muted text-muted-foreground' : 'bg-danger/10 text-danger'
+          )}
+          title={t('creditsLeft', { count: credits })}
+        >
+          {t('creditsShort', { count: credits })}
+        </span>
+      )}
+      {person.phone && (
+        <a
+          href={`https://wa.me/${person.phone}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('openChat', { name: person.name })}
+          className="text-muted-foreground hover:text-primary"
+        >
+          <MessageCircle className="size-3.5" />
+        </a>
+      )}
+      {/* No gender yet: set it right here so the couple balance counts them */}
+      {!gender && person.student && <GenderToggle studentId={person.student.id} value={null} />}
+    </li>
+  )
+}
+
+/** People split into women, men and unknown, each group a wrap of pills with its count. */
+function GenderGroupedList({ people, empty, credits }: { people: Person[]; empty: string; credits: Record<string, number> | null }) {
   const t = useTranslations('whatsapp.poll')
   const tg = useTranslations('whatsapp.gender')
   if (people.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>
@@ -78,41 +135,21 @@ function GenderGroupedList({ people, empty }: { people: Person[]; empty: string 
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {groups
         .filter((g) => g.items.length > 0)
         .map((g) => (
-          <section key={g.key} aria-label={g.title}>
-            <h3 className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {g.title}
-              <Badge variant="secondary" className="tabular-nums">
-                {g.items.length}
-              </Badge>
+          <section key={g.key} aria-label={g.title} className="space-y-1.5">
+            <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {g.title} <span className="tabular-nums">{g.items.length}</span>
             </h3>
-            <ul className="divide-y">
+            <ul className="flex flex-wrap gap-1.5">
               {g.items.map((v) => (
-                <li key={v.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{v.name}</p>
-                    {v.detail && <p className="truncate text-xs text-muted-foreground">{v.detail}</p>}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {v.phone && (
-                      <Button asChild variant="ghost" size="icon-sm">
-                        <a href={`https://wa.me/${v.phone}`} target="_blank" rel="noopener noreferrer" aria-label={t('openChat', { name: v.name })}>
-                          <MessageCircle />
-                        </a>
-                      </Button>
-                    )}
-                    {v.declaredGender ? (
-                      <Badge variant="secondary">{t('fromPoll', { gender: tg(v.declaredGender) })}</Badge>
-                    ) : v.student ? (
-                      <GenderToggle studentId={v.student.id} value={v.student.gender} />
-                    ) : (
-                      <Badge variant="outline">{t('notMatched')}</Badge>
-                    )}
-                  </div>
-                </li>
+                <PersonPill
+                  key={v.key}
+                  person={v}
+                  credits={credits && v.student ? (credits[v.student.id] ?? 0) : null}
+                />
               ))}
             </ul>
           </section>
@@ -134,6 +171,8 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
   const tg = useTranslations('whatsapp.gender')
   const coming = poll.votes.filter((v) => v.role === 'yes')
   const notComing = poll.votes.filter((v) => v.role === 'no')
+  // Credits only mean something when the group is linked to a course (its class type)
+  const credits = poll.course ? poll.credits : null
   const [body, setBody] = useState(() => t('invite.body', { course: poll.course?.name ?? '' }))
   const [partnersOpen, setPartnersOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -262,7 +301,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <GenderGroupedList people={coming.map(fromVote)} empty={t('nobody')} />
+            <GenderGroupedList people={coming.map(fromVote)} empty={t('nobody')} credits={credits} />
           </CardContent>
         </Card>
         <Card>
@@ -272,7 +311,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <GenderGroupedList people={notComing.map(fromVote)} empty={t('nobody')} />
+            <GenderGroupedList people={notComing.map(fromVote)} empty={t('nobody')} credits={credits} />
           </CardContent>
         </Card>
         <Card>
@@ -291,6 +330,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
                 phone: p.phone,
               }))}
               empty={t('nobody')}
+              credits={credits}
             />
           </CardContent>
         </Card>

@@ -3754,7 +3754,9 @@
       "memberCount": "{count, plural, one {Grupta # kişi} other {Grupta # kişi}}",
       "openChat": "{name} ile WhatsApp'ta yazış",
       "findPartners": "Partner bul",
-      "group": "WhatsApp grubu"
+      "group": "WhatsApp grubu",
+      "creditsShort": "{count} kr",
+      "creditsLeft": "{count, plural, one {Bu ders türü için # kredi kaldı} other {Bu ders türü için # kredi kaldı}}"
     }
   },
   "preRegistration": {
