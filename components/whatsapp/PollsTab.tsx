@@ -23,22 +23,30 @@ export function PollsTab({ polls, connected }: { polls: Poll[]; connected: boole
     () => [
       {
         accessorKey: 'question',
-        header: () => <ColumnHeader k="poll" />,
-        cell: ({ row }) => (
-          <Link href={`/dashboard/whatsapp/polls/${row.original.id}`} className="font-medium hover:underline">
-            {row.original.question || t('untitled')}
-          </Link>
-        ),
-      },
-      {
-        id: 'group',
-        header: () => <ColumnHeader k="course" />,
-        cell: ({ row }) => (
-          <div className="min-w-0 text-sm">
-            <p className="truncate">{row.original.courseName ?? t('noCourse')}</p>
-            <p className="truncate text-xs text-muted-foreground">{row.original.groupSubject}</p>
-          </div>
-        ),
+        header: () => <ColumnHeader k="coursePoll" />,
+        cell: ({ row }) => {
+          const p = row.original
+          return (
+            <div className="min-w-0 space-y-0.5">
+              {p.courseId ? (
+                <Link href={`/dashboard/courses/${p.courseId}`} className="block truncate text-sm font-medium hover:underline">
+                  {p.courseName}
+                </Link>
+              ) : (
+                <p className="truncate text-sm text-muted-foreground">
+                  {t('noCourse')}
+                  {p.groupSubject && ` · ${p.groupSubject}`}
+                </p>
+              )}
+              <Link
+                href={`/dashboard/whatsapp/polls/${p.id}`}
+                className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline"
+              >
+                {p.question || t('untitled')}
+              </Link>
+            </div>
+          )
+        },
       },
       {
         accessorKey: 'sentAt',
@@ -48,12 +56,32 @@ export function PollsTab({ polls, connected }: { polls: Poll[]; connected: boole
       {
         id: 'answers',
         header: () => <ColumnHeader k="answers" />,
-        cell: ({ row }) => (
-          <div className="flex flex-wrap gap-1">
-            <Badge variant="secondary">{t('yes', { count: row.original.yes })}</Badge>
-            <Badge variant="outline">{t('no', { count: row.original.no })}</Badge>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const p = row.original
+          const { female, male, unknown } = p.yesByGender
+          // Split by gender only when at least someone's gender is known
+          const yesLabel =
+            female + male > 0
+              ? t('yesSplit', {
+                  parts: [
+                    t('female', { count: female }),
+                    t('male', { count: male }),
+                    ...(unknown > 0 ? [t('unknown', { count: unknown })] : []),
+                  ].join(' · '),
+                })
+              : t('yes', { count: p.yes })
+          return (
+            <div className="space-y-1">
+              <div className="flex flex-wrap gap-1">
+                <Badge variant="secondary">{yesLabel}</Badge>
+                <Badge variant="outline">{t('no', { count: p.no })}</Badge>
+              </div>
+              {p.memberCount !== null && (
+                <p className="text-xs text-muted-foreground">{t('members', { count: p.memberCount })}</p>
+              )}
+            </div>
+          )
+        },
       },
       {
         id: 'open',

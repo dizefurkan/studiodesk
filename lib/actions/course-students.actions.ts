@@ -388,7 +388,7 @@ export async function getCourseOptionsForStudent(studentId: string) {
     const admin = createAdminClient()
     const { data: student } = await admin
       .from('students')
-      .select('id, student_labels(label_id), course_students(course_id), student_packages(remaining_credits, expire_date, packages(dance_type_id))')
+      .select('id, payment_cards(deleted_at), student_labels(label_id), course_students(course_id), student_packages(remaining_credits, expire_date, packages(dance_type_id))')
       .eq('id', studentId)
       .eq('organization_id', organization.id)
       .maybeSingle()
@@ -415,6 +415,9 @@ export async function getCourseOptionsForStudent(studentId: string) {
         .filter((id): id is string => !!id)
     )
 
+    // Card holders (e.g. Multisport) pay per visit with the card, so no credits are needed
+    const paysWithCard = !!student.payment_cards && !student.payment_cards.deleted_at
+
     return {
       data: (courses ?? []).map((c) => {
         const labels = (c.course_labels ?? []).map((l) => ({ id: l.label_id, name: l.labels?.name ?? '' }))
@@ -429,7 +432,7 @@ export async function getCourseOptionsForStudent(studentId: string) {
           studentCount: (c.course_students ?? []).filter((cs) => cs.students?.is_active && !cs.students.deleted_at).length,
           enrolled: enrolled.has(c.id),
           matchingLabels: labels.filter((l) => studentLabels.has(l.id)).map((l) => l.name),
-          hasCredits: creditTypes.has(c.dance_type_id),
+          hasCredits: paysWithCard || creditTypes.has(c.dance_type_id),
         }
       }),
     }

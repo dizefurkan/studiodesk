@@ -68,7 +68,7 @@ export async function getWhatsAppOverview() {
         .order('name'),
       admin
         .from('whatsapp_polls')
-        .select('id, question, sent_at, option_roles, group_id, whatsapp_poll_votes(selected)')
+        .select('id, question, sent_at, option_roles, group_id, whatsapp_poll_votes(selected, whatsapp_contacts(students(gender)))')
         .eq('organization_id', orgId)
         .order('sent_at', { ascending: false })
         .limit(100),
@@ -93,14 +93,28 @@ export async function getWhatsAppOverview() {
     })
     const groupById = new Map(groupRows.map((g) => [g.id, g]))
 
-    const pollRows = (polls.data ?? []).map((p) => {
+    // Only the latest poll of each group (polls come newest first)
+    const seenGroups = new Set<string>()
+    const latestPolls = (polls.data ?? []).filter((p) => {
+      if (seenGroups.has(p.group_id)) return false
+      seenGroups.add(p.group_id)
+      return true
+    })
+
+    const pollRows = latestPolls.map((p) => {
       const roles = parseOptionRoles(p.option_roles)
       let yes = 0
       let no = 0
+      const yesByGender = { female: 0, male: 0, unknown: 0 }
       for (const v of p.whatsapp_poll_votes ?? []) {
-        const role = voteRole(parseStringArray(v.selected), roles)
-        if (role === 'yes') yes++
-        else if (role === 'no') no++
+        const selected = parseStringArray(v.selected)
+        const role = voteRole(selected, roles)
+        if (role === 'yes') {
+          yes++
+          // "Kadın" / "Erkek" options say how the person dances in this lesson; else the student's gender
+          const gender = voteGender(selected, roles) ?? asGender(v.whatsapp_contacts?.students?.gender ?? null)
+          yesByGender[gender ?? 'unknown']++
+        } else if (role === 'no') no++
       }
       const group = groupById.get(p.group_id)
       return {
@@ -108,8 +122,11 @@ export async function getWhatsAppOverview() {
         question: p.question,
         sentAt: p.sent_at,
         groupSubject: group?.subject ?? null,
+        courseId: group?.courseName ? group.courseId : null,
         courseName: group?.courseName ?? null,
+        memberCount: group ? group.members || group.participantCount || null : null,
         yes,
+        yesByGender,
         no,
       }
     })
