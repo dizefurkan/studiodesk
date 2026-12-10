@@ -1389,7 +1389,39 @@
     "failed": "Failed to process the purchase",
     "processing": "Processing…",
     "confirm": "Confirm purchase",
-    "creditsCount": "{count, plural, one {# credit} other {# credits}}"
+    "creditsCount": "{count, plural, one {# credit} other {# credits}}",
+    "howLabel": "How?",
+    "modes": {
+      "pay": "Take payment",
+      "balance": "From balance",
+      "gift": "Gift"
+    },
+    "modeHints": {
+      "pay": "The money is taken now: it goes to the cash register and the package is paid from the balance.",
+      "balance": "The package is paid from the balance. Current balance: {balance}",
+      "gift": "Given for free; no money is recorded."
+    },
+    "method": "Payment method",
+    "methods": {
+      "cash": "Cash",
+      "eft": "Bank transfer",
+      "card": "Card"
+    },
+    "shortTitle": "Balance is {amount} short",
+    "startOnDebt": "Start on debt (balance goes negative)",
+    "debtRequired": "The balance is too low. Tick the box to start on debt, or add money first.",
+    "balanceAfter": "Balance after",
+    "charged": "Package price",
+    "confirmModes": {
+      "pay": "Take payment and give package",
+      "balance": "Pay from balance",
+      "gift": "Give as a gift"
+    },
+    "done": {
+      "pay": "Payment taken, package given",
+      "balance": "Package paid from balance",
+      "gift": "Gift package given"
+    }
   },
   "studentHistory": {
     "title": "History",
@@ -2959,7 +2991,9 @@
     "maintenance": "Maintenance and repairs",
     "other": "Other",
     "card_visit": "Card visit",
-    "pre_registration": "Pre-registration fee"
+    "pre_registration": "Pre-registration fee",
+    "balance_topup": "Student balance top-up",
+    "balance_refund": "Balance refund"
   },
   "paymentCards": {
     "title": "Payment cards",
@@ -3942,5 +3976,53 @@
       "save": "Mark as opened",
       "saved": "Class marked as opened"
     }
+  },
+  "studentBalance": {
+    "title": "Balance",
+    "owes": "The student owes money",
+    "topUp": "Add money",
+    "more": "More actions",
+    "refund": "Refund",
+    "adjust": "Correction",
+    "empty": "No movements yet. Money taken and packages given show up here.",
+    "showAll": "Show all ({count})",
+    "showLess": "Show less",
+    "kind": {
+      "deposit": "Money in",
+      "purchase": "Package bought",
+      "gift": "Gift package",
+      "refund": "Refund",
+      "adjustment": "Correction"
+    },
+    "topupTitle": "Add money",
+    "topupDescription": "The money goes to the cash register and the student's balance.",
+    "refundTitle": "Refund",
+    "refundDescription": "Money paid back leaves the cash register and the balance.",
+    "adjustTitle": "Balance correction",
+    "adjustDescription": "Corrects the balance without touching the cash register (e.g. an amount carried over from the old system).",
+    "adjustAdd": "Add",
+    "adjustRemove": "Subtract",
+    "amount": "Amount",
+    "current": "Current balance: {balance}",
+    "method": "Payment method",
+    "methods": {
+      "cash": "Cash",
+      "eft": "Bank transfer",
+      "card": "Card"
+    },
+    "note": "Note",
+    "reason": "Reason",
+    "topupNotePlaceholder": "Optional",
+    "refundNotePlaceholder": "e.g. course cancelled",
+    "adjustNotePlaceholder": "e.g. carried over from istanbulTANGO",
+    "amountRequired": "Please enter a valid amount",
+    "noteRequired": "Please write the reason for the correction",
+    "cancel": "Cancel",
+    "topupConfirm": "Add",
+    "refundConfirm": "Refund",
+    "adjustConfirm": "Save",
+    "topupSaved": "Money added. New balance: {balance}",
+    "refundSaved": "Refund recorded. New balance: {balance}",
+    "adjustSaved": "Balance corrected. New balance: {balance}"
   }
 }

@@ -16,6 +16,8 @@ import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StudentCredits } from '@/components/students/StudentCredits'
 import { StudentPurchaseDialog } from '@/components/students/StudentPurchaseDialog'
+import { StudentBalance } from '@/components/students/StudentBalance'
+import { getStudentBalance } from '@/lib/actions/balance.actions'
 import { StudentStatusButton } from '@/components/students/StudentStatusButton'
 import { StudentCoursesSection } from '@/components/students/StudentCoursesSection'
 import { StudentHistory, type AttendanceHistoryItem, type PackageHistoryItem } from '@/components/students/StudentHistory'
@@ -46,7 +48,7 @@ export default async function StudentDetailPage({
   const organization = await getOrganization()
   const currency = organization?.currency || 'TRY'
 
-  const [packagesResult, availablePackagesResult, attendanceResult, packageHistoryResult, entityHistory, labelsResult, studentLabels, promisesResult, crmOptions, studentNotes] =
+  const [packagesResult, availablePackagesResult, attendanceResult, packageHistoryResult, entityHistory, labelsResult, studentLabels, promisesResult, crmOptions, studentNotes, balanceResult] =
     await Promise.all([
       getStudentPackages(id),
       getPackages(),
@@ -59,6 +61,7 @@ export default async function StudentDetailPage({
       getStudentPaymentPromises(id),
       getCrmOptions(),
       getStudentNotes(id),
+      getStudentBalance(id),
     ])
   const tb = await getTranslations('birthdays')
   const today = todayInTimeZone(organization?.timezone)
@@ -80,6 +83,7 @@ export default async function StudentDetailPage({
       studentId={id}
       packages={availablePackagesResult.data || []}
       currency={currency}
+      balance={balanceResult.data?.balance ?? 0}
       defaultOpen={purchase === '1'}
     />
   )
@@ -203,9 +207,16 @@ export default async function StudentDetailPage({
           <StudentCredits
             packages={packagesResult.data || []}
             sellAction={
-              <StudentPurchaseDialog studentId={id} packages={availablePackagesResult.data || []} currency={currency} />
+              <StudentPurchaseDialog
+                studentId={id}
+                packages={availablePackagesResult.data || []}
+                currency={currency}
+                balance={balanceResult.data?.balance ?? 0}
+              />
             }
           />
+
+          {balanceResult.data && <StudentBalance studentId={id} balance={balanceResult.data} />}
 
           <StudentNotes
             studentId={id}

@@ -1389,7 +1389,39 @@
     "failed": "Satın alma tamamlanamadı",
     "processing": "İşleniyor…",
     "confirm": "Satın almayı onayla",
-    "creditsCount": "{count} kredi"
+    "creditsCount": "{count} kredi",
+    "howLabel": "Nasıl verilecek?",
+    "modes": {
+      "pay": "Ödeme al",
+      "balance": "Bakiyeden",
+      "gift": "Hediye"
+    },
+    "modeHints": {
+      "pay": "Para şimdi alınır: kasaya girer, paket ücreti bakiyeden düşer.",
+      "balance": "Paket ücreti bakiyeden düşer. Mevcut bakiye: {balance}",
+      "gift": "Ücretsiz verilir; kasaya ve bakiyeye para yazılmaz."
+    },
+    "method": "Ödeme şekli",
+    "methods": {
+      "cash": "Nakit",
+      "eft": "EFT",
+      "card": "Kart"
+    },
+    "shortTitle": "Bakiye {amount} yetersiz",
+    "startOnDebt": "Borçlu başlat (bakiye eksiye düşer)",
+    "debtRequired": "Bakiye yetersiz. Borçlu başlatmak için kutuyu işaretleyin ya da önce bakiye yükleyin.",
+    "balanceAfter": "İşlem sonrası bakiye",
+    "charged": "Paket ücreti",
+    "confirmModes": {
+      "pay": "Ödemeyi al ve paketi ver",
+      "balance": "Bakiyeden ver",
+      "gift": "Hediye et"
+    },
+    "done": {
+      "pay": "Ödeme alındı, paket verildi",
+      "balance": "Paket bakiyeden verildi",
+      "gift": "Hediye paket verildi"
+    }
   },
   "studentHistory": {
     "title": "Geçmiş",
@@ -2959,7 +2991,9 @@
     "maintenance": "Bakım ve onarım",
     "other": "Diğer",
     "card_visit": "Kart ziyareti",
-    "pre_registration": "Ön kayıt ücreti"
+    "pre_registration": "Ön kayıt ücreti",
+    "balance_topup": "Öğrenci bakiye yükleme",
+    "balance_refund": "Bakiye iadesi"
   },
   "paymentCards": {
     "title": "Ödeme kartları",
@@ -3942,5 +3976,53 @@
       "save": "Açıldı olarak işaretle",
       "saved": "Sınıf açıldı olarak işaretlendi"
     }
+  },
+  "studentBalance": {
+    "title": "Bakiye",
+    "owes": "Öğrencinin borcu var",
+    "topUp": "Bakiye yükle",
+    "more": "Diğer işlemler",
+    "refund": "İade et",
+    "adjust": "Düzeltme",
+    "empty": "Henüz hareket yok. Para alındığında ya da paket verildiğinde burada görünür.",
+    "showAll": "Tümünü göster ({count})",
+    "showLess": "Daha az göster",
+    "kind": {
+      "deposit": "Para yükleme",
+      "purchase": "Paket alımı",
+      "gift": "Hediye paket",
+      "refund": "İade",
+      "adjustment": "Düzeltme"
+    },
+    "topupTitle": "Bakiye yükle",
+    "topupDescription": "Alınan para kasaya girer ve öğrencinin bakiyesine eklenir.",
+    "refundTitle": "Bakiye iadesi",
+    "refundDescription": "Öğrenciye geri verilen para kasadan çıkar ve bakiyeden düşer.",
+    "adjustTitle": "Bakiye düzeltmesi",
+    "adjustDescription": "Kasaya dokunmadan bakiyeyi düzeltir (ör. eski sistemden devreden tutar).",
+    "adjustAdd": "Ekle",
+    "adjustRemove": "Düş",
+    "amount": "Tutar",
+    "current": "Şu anki bakiye: {balance}",
+    "method": "Ödeme şekli",
+    "methods": {
+      "cash": "Nakit",
+      "eft": "EFT",
+      "card": "Kart"
+    },
+    "note": "Not",
+    "reason": "Sebep",
+    "topupNotePlaceholder": "İsteğe bağlı",
+    "refundNotePlaceholder": "Örn. kurs iptali",
+    "adjustNotePlaceholder": "Örn. istanbulTANGO'dan devir",
+    "amountRequired": "Lütfen geçerli bir tutar girin",
+    "noteRequired": "Lütfen düzeltmenin sebebini yazın",
+    "cancel": "İptal",
+    "topupConfirm": "Yükle",
+    "refundConfirm": "İade et",
+    "adjustConfirm": "Kaydet",
+    "topupSaved": "Bakiye yüklendi. Yeni bakiye: {balance}",
+    "refundSaved": "İade kaydedildi. Yeni bakiye: {balance}",
+    "adjustSaved": "Bakiye düzeltildi. Yeni bakiye: {balance}"
   }
 }

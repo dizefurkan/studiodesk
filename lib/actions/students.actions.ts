@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/getCurrentUser";
 import { getOrganization } from "@/lib/auth/getOrganization";
 import { logOperation } from "@/lib/actions/history.actions";
+import { sellPackage } from '@/lib/students/balance'
 import { getChanges } from "@/lib/utils/history-utils";
 import type { Database } from "@/lib/types/database.types";
 import { sanitizeSearch } from '@/lib/utils/search'
@@ -808,110 +809,17 @@ export async function purchasePackage(input: PurchasePackageInput) {
   if (!organization) return { error: await actionError('noOrganization') };
 
   try {
-    const supabase = await createServerSupabaseClient();
-
-    // Get student to find their branch
-    const { data: student, error: studentError } = await supabase
-      .from("students")
-      .select("id, organization_id, first_name, last_name")
-      .eq("id", input.studentId)
-      .eq("organization_id", organization.id)
-      .single();
-
-    if (studentError || !student) {
-      return { error: await actionError('studentNotFound') };
-    }
-
-    // Get package details
-    const { data: packageData, error: packageError } = await supabase.from("packages")
-      .select("*")
-      .eq("id", input.packageId)
-      .eq("organization_id", organization.id)
-      .single();
-
-    if (packageError || !packageData) {
-      return { error: await actionError('packageNotFound') };
-    }
-
-    const price = input.price || packageData.price;
-
-    // Branch of the sale: the chosen one (must belong to this organization), else the first branch
-    let branchId: string | null = null;
-    if (input.branchId) {
-      const { data: chosen } = await supabase
-        .from("branches")
-        .select("id")
-        .eq("id", input.branchId)
-        .eq("organization_id", organization.id)
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (!chosen) return { error: await actionError('invalidBranch') };
-      branchId = chosen.id;
-    } else {
-      const { data: branchesData } = await supabase
-        .from("branches")
-        .select("id")
-        .eq("organization_id", organization.id)
-        .is("deleted_at", null)
-        .order("created_at")
-        .limit(1);
-      branchId = branchesData?.[0]?.id ?? null;
-    }
-
-    // Create student_packages record
-    const { data: studentPackage, error: spError } = await supabase.from("student_packages")
-      .insert({
-        student_id: input.studentId,
-        package_id: input.packageId,
-        remaining_credits: packageData.total_credits,
-        purchase_date: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (spError || !studentPackage) {
-      console.error("Error creating student package:", spError);
-      return { error: await actionError('createPackageRecordFailed') };
-    }
-
-    // Create cash transaction if we have a branch
-    if (branchId) {
-      const { error: transError } = await supabase.from("cash_transactions").insert({
-        branch_id: branchId,
-        type: "income",
-        category: "package_sale",
-        amount: price,
-        description: `${packageData.name} – ${student.first_name} ${student.last_name}`,
-        student_package_id: studentPackage.id,
-      });
-
-      if (transError) {
-        console.error("Error creating transaction:", transError);
-        // Don't fail the whole operation if transaction fails
-      }
-    }
-
-    // Log the purchase operation
-    void logOperation(
-      "CREATE",
-      "student_package",
-      studentPackage.id,
-      {
-        after: {
-          studentId: input.studentId,
-          packageName: packageData.name,
-          packageId: input.packageId,
-          totalCredits: packageData.total_credits,
-          price: price,
-        },
-      },
-      organization.id
-    );
-
-    return {
-      success: true,
-      data: studentPackage,
-    };
+    // Money taken now: cash income + deposit on the balance, then the package bought from it
+    const result = await sellPackage(createAdminClient(), { organizationId: organization.id, userId: user.id }, {
+      studentId: input.studentId,
+      packageId: input.packageId,
+      mode: 'pay',
+      price: input.price,
+      branchId: input.branchId,
+    });
+    if ('error' in result) return { error: await actionError(result.error) };
+    if ('needsDebt' in result) return { error: await actionError('unexpected') };
+    return { success: true, data: { id: result.studentPackageId } };
   } catch (error) {
     console.error("Unexpected error:", error);
     return { error: await actionError('unexpected') };

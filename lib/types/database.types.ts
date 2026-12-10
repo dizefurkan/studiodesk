@@ -2371,6 +2371,75 @@ export type Database = {
           },
         ]
       }
+      student_balance_entries: {
+        Row: {
+          amount: number
+          cash_transaction_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          organization_id: string
+          student_id: string
+          student_package_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cash_transaction_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          organization_id: string
+          student_id: string
+          student_package_id?: string | null
+        }
+        Update: {
+          amount?: number
+          cash_transaction_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          organization_id?: string
+          student_id?: string
+          student_package_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_balance_entries_cash_transaction_id_fkey"
+            columns: ["cash_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "cash_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_balance_entries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_balance_entries_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_balance_entries_student_package_id_fkey"
+            columns: ["student_package_id"]
+            isOneToOne: false
+            referencedRelation: "student_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_labels: {
         Row: {
           created_at: string
@@ -2410,7 +2479,9 @@ export type Database = {
           created_at: string
           expire_date: string | null
           id: string
+          is_gift: boolean
           package_id: string
+          price: number | null
           purchase_date: string
           remaining_credits: number
           student_id: string
@@ -2421,7 +2492,9 @@ export type Database = {
           created_at?: string
           expire_date?: string | null
           id?: string
+          is_gift?: boolean
           package_id: string
+          price?: number | null
           purchase_date?: string
           remaining_credits: number
           student_id: string
@@ -2431,7 +2504,9 @@ export type Database = {
           created_at?: string
           expire_date?: string | null
           id?: string
+          is_gift?: boolean
           package_id?: string
+          price?: number | null
           purchase_date?: string
           remaining_credits?: number
           student_id?: string

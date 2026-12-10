@@ -7,9 +7,8 @@ import { actionError } from '@/lib/i18n/actionError'
 import { sanitizeSearch } from '@/lib/utils/search'
 import { MESSAGE_CHANNELS, normalizePhone } from '@/lib/messages/template'
 import { createStudent, purchasePackage } from '@/lib/actions/students.actions'
+import { sellPackage, settlePackageDebt } from '@/lib/students/balance'
 import { addStudentToCourse } from '@/lib/actions/course-students.actions'
-import { logOperation } from '@/lib/actions/history.actions'
-import { recalculateEarningsForStudentPackage } from '@/lib/earnings/sessionEarnings'
 import type { Json, TablesUpdate } from '@/lib/types/database.types'
 import {
   CONTACT_ACTIVITY_TYPES,
@@ -854,41 +853,28 @@ export async function logLeadMessage(leadId: string, input: { templateId?: strin
 // ---------------------------------------------------------------------------------------------
 
 /**
- * "Come now, pay later": the student gets the package's lessons without any cash income. The
- * pending promise linked to it is the debt; collecting it records the income.
+ * "Come now, pay later" (borçlu başlat): the student gets the package's lessons now and the
+ * price goes on their balance as debt. The pending promise linked to it says when the money is
+ * due; collecting it records the income and settles the debt.
  * The caller has checked that the student and the package belong to the organization.
  */
-async function grantPackageOnCredit(organizationId: string, studentId: string, packageId: string) {
-  const admin = createAdminClient()
-  const { data: pkg } = await admin
-    .from('packages')
-    .select('name, total_credits')
-    .eq('id', packageId)
-    .eq('organization_id', organizationId)
-    .maybeSingle()
-  if (!pkg) return null
-  const { data, error } = await admin
-    .from('student_packages')
-    .insert({
-      student_id: studentId,
-      package_id: packageId,
-      remaining_credits: pkg.total_credits,
-      purchase_date: new Date().toISOString(),
-    })
-    .select('id')
-    .single()
-  if (error || !data) {
-    console.error('Error granting package on credit:', error)
-    return null
-  }
-  void logOperation(
-    'CREATE',
-    'student_package',
-    data.id,
-    { after: { studentId, packageName: pkg.name, packageId, totalCredits: pkg.total_credits, onCredit: true } },
-    organizationId
-  )
-  return data.id
+async function grantPackageOnCredit(
+  organizationId: string,
+  userId: string,
+  studentId: string,
+  packageId: string,
+  price?: number | null
+) {
+  const result = await sellPackage(createAdminClient(), { organizationId, userId }, {
+    studentId,
+    packageId,
+    mode: 'balance',
+    allowDebt: true,
+    price: typeof price === 'number' && price >= 0 ? price : null,
+  })
+  if ('studentPackageId' in result) return result.studentPackageId
+  console.error('Error granting package on credit:', result)
+  return null
 }
 
 export interface PaymentPromiseInput {
@@ -959,7 +945,7 @@ export async function savePaymentPromise(input: PaymentPromiseInput, id?: string
     if (input.giveCredits) {
       if (!studentId) return { error: await actionError('convertToEnroll') }
       if (!owned.packageId) return { error: await actionError('packageNotFound') }
-      studentPackageId = await grantPackageOnCredit(org, studentId, owned.packageId)
+      studentPackageId = await grantPackageOnCredit(org, access.userId, studentId, owned.packageId, input.amount)
       if (!studentPackageId) return { error: await actionError('createPackageRecordFailed') }
     }
 
@@ -1060,21 +1046,17 @@ export async function collectPaymentPromise(id: string, input: { packageId: stri
         .select('id')
       if (!claimed?.length) return { error: await actionError('promiseNotPending') }
       const who = promise.students ? `${promise.students.first_name} ${promise.students.last_name}` : ''
-      const { error: cashError } = await admin.from('cash_transactions').insert({
-        branch_id: owned.branchId,
-        type: 'income',
-        category: 'package_sale',
+      // Income + deposit settle the debt on the balance; lessons are worth what was paid
+      const settled = await settlePackageDebt(admin, access.organizationId, access.userId, {
+        studentPackageId: promise.student_package_id,
         amount: input.price,
-        description: [promise.packages?.name, who].filter(Boolean).join(' – ') || null,
-        student_package_id: promise.student_package_id,
+        branchId: owned.branchId,
+        description: [promise.packages?.name, who].filter(Boolean).join(' – '),
       })
-      if (cashError) {
+      if ('error' in settled) {
         await admin.from('payment_promises').update({ status: 'pending', paid_at: null }).eq('id', id)
-        throw cashError
+        return { error: await actionError(settled.error) }
       }
-      // Lessons are now worth what was actually paid
-      const earnings = await recalculateEarningsForStudentPackage(promise.student_package_id)
-      if (earnings.error) console.error('[collectPaymentPromise] earnings', earnings.error)
       return { success: true }
     }
 
@@ -1176,6 +1158,31 @@ async function markWon(
     .eq('lead_id', lead.id)
     .eq('organization_id', organizationId)
     .is('student_id', null)
+  // Pre-registration fees the lead paid become the student's balance
+  const { data: fees } = await admin
+    .from('planned_class_entries')
+    .select('cash_transaction_id, deposit_amount')
+    .eq('organization_id', organizationId)
+    .eq('lead_id', lead.id)
+    .not('cash_transaction_id', 'is', null)
+  for (const fee of fees ?? []) {
+    if (!fee.cash_transaction_id || !(Number(fee.deposit_amount) > 0)) continue
+    const { data: existing } = await admin
+      .from('student_balance_entries')
+      .select('id')
+      .eq('cash_transaction_id', fee.cash_transaction_id)
+      .limit(1)
+    if (existing?.length) continue
+    await admin.from('student_balance_entries').insert({
+      organization_id: organizationId,
+      student_id: studentId,
+      kind: 'deposit',
+      amount: Number(fee.deposit_amount),
+      cash_transaction_id: fee.cash_transaction_id,
+      note: 'Ön kayıt ücreti',
+      created_by: userId,
+    })
+  }
   // Follow-ups are over: the person is a student now
   await admin
     .from('lead_reminders')
@@ -1273,7 +1280,9 @@ export async function convertLead(leadId: string, input: ConvertLeadInput) {
     const warnings: string[] = []
     if (input.packageId && payLaterDate) {
       const owned = await ownIds(org, { packageId: input.packageId, branchId: input.branchId ?? lead.branch_id })
-      const studentPackageId = owned.packageId ? await grantPackageOnCredit(org, studentId, owned.packageId) : null
+      const studentPackageId = owned.packageId
+        ? await grantPackageOnCredit(org, access.userId, studentId, owned.packageId, input.price)
+        : null
       if (!studentPackageId) {
         warnings.push(await actionError('createPackageRecordFailed'))
       } else {

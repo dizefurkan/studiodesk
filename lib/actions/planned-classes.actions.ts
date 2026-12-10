@@ -728,6 +728,19 @@ export async function recordPlannedClassDeposit(id: string, input: { amount: num
       await admin.from('cash_transactions').delete().eq('id', cash.id)
       throw error
     }
+    // A student's fee goes to their balance (a lead's when they become a student)
+    if (entry.student_id) {
+      const { error: balanceError } = await admin.from('student_balance_entries').insert({
+        organization_id: org,
+        student_id: entry.student_id,
+        kind: 'deposit',
+        amount,
+        cash_transaction_id: cash.id,
+        note: `Ön kayıt: ${entry.planned_classes.name}`.slice(0, 500),
+        created_by: access.userId,
+      })
+      if (balanceError) console.error('Error adding pre-registration deposit to balance:', balanceError)
+    }
     void logOperation(
       'CREATE',
       'cash_register',

@@ -38,16 +38,16 @@ export type EarningBreakdown = {
 }
 
 /**
- * The value of one lesson for each student package: what the student actually paid for the
- * package (its income entries in the cash register, or the list price when there are none)
- * divided by the package's number of lessons.
+ * The value of one lesson for each student package: what the student was charged for it (the
+ * price stored on the package; 0 for a gift), or for packages sold before the balance existed
+ * its income entries in the cash register or the list price, divided by the number of lessons.
  */
 export async function lessonValues(admin: Admin, studentPackageIds: string[]): Promise<Map<string, number>> {
   const values = new Map<string, number>()
   if (studentPackageIds.length === 0) return values
 
   const [{ data: pkgs }, { data: payments }] = await Promise.all([
-    admin.from('student_packages').select('id, packages(price, total_credits)').in('id', studentPackageIds),
+    admin.from('student_packages').select('id, price, packages(price, total_credits)').in('id', studentPackageIds),
     admin
       .from('cash_transactions')
       .select('student_package_id, amount')
@@ -64,7 +64,9 @@ export async function lessonValues(admin: Admin, studentPackageIds: string[]): P
   for (const sp of pkgs ?? []) {
     const pkg = sp.packages as { price: number; total_credits: number } | null
     if (!pkg || !pkg.total_credits) continue
-    const amount = paid.get(sp.id) ?? Number(pkg.price)
+    // What the student was charged (balance model, 0 for a gift); older packages: the income
+    // entries recorded for them, else the list price
+    const amount = sp.price !== null && sp.price !== undefined ? Number(sp.price) : (paid.get(sp.id) ?? Number(pkg.price))
     values.set(sp.id, amount / pkg.total_credits)
   }
   return values

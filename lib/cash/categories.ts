@@ -1,9 +1,10 @@
 /** Cash register categories. "other" needs a description; for the rest it's an optional note. */
-export const INCOME_CATEGORIES = ['package_sale', 'card_visit', 'pre_registration', 'private_lesson', 'event', 'product_sale', 'rental', 'other'] as const
+export const INCOME_CATEGORIES = ['package_sale', 'card_visit', 'pre_registration', 'balance_topup', 'private_lesson', 'event', 'product_sale', 'rental', 'other'] as const
 export const EXPENSE_CATEGORIES = [
   'rent',
   'utilities',
   'instructor_payment',
+  'balance_refund',
   'salary',
   'equipment',
   'cleaning',
@@ -26,7 +27,7 @@ export function isCategoryFor(type: 'income' | 'expense', category: string): cat
 }
 
 /** Recorded automatically (package sales, card visits, pre-registration fees, instructor payouts); not offered in the manual entry form */
-export const AUTOMATIC_CATEGORIES: readonly CashCategory[] = ['package_sale', 'card_visit', 'pre_registration', 'instructor_payment']
+export const AUTOMATIC_CATEGORIES: readonly CashCategory[] = ['package_sale', 'card_visit', 'pre_registration', 'balance_topup', 'balance_refund', 'instructor_payment']
 
 /** Categories for a manual entry of the given type */
 export function manualCategoriesFor(type: 'income' | 'expense'): CashCategory[] {
