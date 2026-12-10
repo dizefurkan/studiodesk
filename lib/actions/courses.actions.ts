@@ -62,6 +62,7 @@ type CourseWithStats = Course & {
 type CourseWithCounts = CourseWithStats & {
   course_students: Array<{ count: number }>
   course_sessions: Array<{ count: number }>
+  course_labels: Array<{ labels: { id: string; name: string } | null }>
 }
 
 export interface CourseListFilters {
@@ -153,7 +154,7 @@ export async function getCourses(
     // Data query
     const result = await admin
       .from('courses')
-      .select('*, branches!inner(name, organization_id), dance_types(name), course_instructors(instructor_id, instructors(id, first_name, last_name)), course_students(count), course_sessions(count)')
+      .select('*, branches!inner(name, organization_id), dance_types(name), course_instructors(instructor_id, instructors(id, first_name, last_name)), course_students(count), course_sessions(count), course_labels(labels(id, name))')
       .eq('branches.organization_id', organization.id)
       .in('id', pageIds)
       .overrideTypes<CourseWithCounts[]>()
@@ -165,8 +166,12 @@ export async function getCourses(
     }
     data?.sort((a, b) => pageIds.indexOf(a.id) - pageIds.indexOf(b.id))
 
-    const coursesWithStats = (data || []).map(({ course_students, course_sessions, ...course }) => ({
+    const coursesWithStats = (data || []).map(({ course_students, course_sessions, course_labels, ...course }) => ({
       ...course,
+      labels: (course_labels ?? [])
+        .map((cl) => cl.labels)
+        .filter((l): l is { id: string; name: string } => !!l)
+        .sort((a, b) => a.name.localeCompare(b.name, 'tr')),
       studentCount: course_students[0]?.count ?? 0,
       instructorCount: course.course_instructors?.length || 0,
       attendanceCount: course_sessions[0]?.count ?? 0,

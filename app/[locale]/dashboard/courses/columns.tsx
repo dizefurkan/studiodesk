@@ -22,6 +22,8 @@ export interface Course {
   course_instructors?: Array<{ instructors?: { id: string; first_name: string; last_name: string } }>
   studentCount?: number
   attendanceCount?: number
+  /** Labels such as level ("Başlangıç") */
+  labels?: Array<{ id: string; name: string }>
 }
 
 interface ColumnsProps {
@@ -61,12 +63,23 @@ export function getCourseColumns({
       accessorKey: 'name',
       header: () => <ColumnHeader k="name" />,
       cell: ({ row }) => (
-        <Link
-          href={`/dashboard/courses/${row.original.id}`}
-          className="font-medium text-foreground hover:text-primary"
-        >
-          {row.original.name}
-        </Link>
+        <div className="min-w-0 space-y-1">
+          <Link
+            href={`/dashboard/courses/${row.original.id}`}
+            className="font-medium text-foreground hover:text-primary"
+          >
+            {row.original.name}
+          </Link>
+          {!!row.original.labels?.length && (
+            <div className="flex flex-wrap gap-1">
+              {row.original.labels.map((l) => (
+                <Badge key={l.id} variant="outline" className="font-normal">
+                  {l.name}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </div>
       ),
     })
   }
