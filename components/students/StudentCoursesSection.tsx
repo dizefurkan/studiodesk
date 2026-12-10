@@ -41,7 +41,14 @@ interface CourseWithStats {
 }
 
 /** Courses the student is enrolled in: one row each with schedule, lessons attended and credits left. */
-export function StudentCoursesSection({ studentId }: { studentId: string }) {
+export function StudentCoursesSection({
+  studentId,
+  cardName = null,
+}: {
+  studentId: string
+  /** Card the student pays with (e.g. Multisport): shown instead of "0 credits left" */
+  cardName?: string | null
+}) {
   const tx = useTranslations('studentCourses')
   const { DAYS } = useLocaleNames()
   const { DAYS: SHORT_DAYS } = useLocaleNames({ weekday: 'short' })
@@ -222,9 +229,13 @@ export function StudentCoursesSection({ studentId }: { studentId: string }) {
           </div>
           <div className="hidden shrink-0 text-right sm:block">
             <p className="text-sm tabular-nums">{tx('lessons', { count: c.attendanceCount })}</p>
-            <p className={cn('text-xs tabular-nums', c.remainingCredits <= 1 ? 'text-warning' : 'text-muted-foreground')}>
-              {tx('creditsLeft', { count: c.remainingCredits })}
-            </p>
+            {cardName && c.remainingCredits <= 0 ? (
+              <p className="text-xs text-muted-foreground">{cardName}</p>
+            ) : (
+              <p className={cn('text-xs tabular-nums', c.remainingCredits <= 1 ? 'text-warning' : 'text-muted-foreground')}>
+                {tx('creditsLeft', { count: c.remainingCredits })}
+              </p>
+            )}
           </div>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
         </Link>

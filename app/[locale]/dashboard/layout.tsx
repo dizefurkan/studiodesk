@@ -5,7 +5,8 @@ import { TopBar } from '@/components/layout/TopBar'
 import { SidebarProvider } from '@/lib/context/SidebarContext'
 import { OrganizationPrefsProvider } from '@/lib/context/OrganizationPrefsContext'
 import { toBusinessType } from '@/lib/business/types'
-import { getCurrentUser } from '@/lib/auth/getCurrentUser'
+import { getCurrentUser, getCurrentUserProfile, getUserRoleInOrganization } from '@/lib/auth/getCurrentUser'
+import { getInitials } from '@/lib/utils/format'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { isPlatformAdmin } from '@/lib/auth/platformAdmin'
 import { mustChangePassword } from '@/lib/auth/passwordPolicy'
@@ -37,6 +38,12 @@ export default async function DashboardLayout({
     redirect({ href: '/no-access?reason=suspended', locale: await getLocale() })
   }
 
+  const [userProfile, userRoleData] = await Promise.all([
+    getCurrentUserProfile(),
+    getUserRoleInOrganization(organization.id),
+  ])
+  const userName = userProfile?.full_name || user.email || 'User'
+
   return (
     <OrganizationPrefsProvider
       value={{
@@ -54,7 +61,13 @@ export default async function DashboardLayout({
       <div className="flex-1 flex flex-col overflow-hidden w-full print:overflow-visible">
         {/* Top Bar */}
         <header className="bg-background border-b border-border h-14 md:h-16 print:hidden">
-          <TopBar />
+          <TopBar
+            organizationName={organization.name}
+            userName={userName}
+            userEmail={user.email || ''}
+            userRole={userRoleData?.role || 'staff'}
+            initials={getInitials(userName)}
+          />
         </header>
 
         {/* Page Content - Responsive padding */}

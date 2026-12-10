@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowLeft, Cake, Mail, Pencil, Phone } from 'lucide-react'
+import { ArrowLeft, Cake, CreditCard, Mail, Pencil, Phone } from 'lucide-react'
+import { formatCurrency } from '@/lib/utils/format'
 import { Link } from '@/i18n/navigation'
 import { getStudent, getStudentPackages } from '@/lib/actions/students.actions'
 import { getPackages } from '@/lib/actions/packages.actions'
@@ -76,6 +77,18 @@ export default async function StudentDetailPage({
     .filter((d): d is string => !!d)
     .sort()
     .at(-1)
+  // Card holders (e.g. Multisport) pay per visit through the card: credits, balance and payment
+  // promises only matter for them when something is actually there.
+  const card = student.payment_card && !student.payment_card.deleted_at ? student.payment_card : null
+  const monthPrefix = today.slice(0, 7)
+  const cardVisits = card ? present.filter((a) => a.payment_card_id === card.id) : []
+  const cardVisitsThisMonth = cardVisits.filter((a) => a.course_sessions?.session_date?.startsWith(monthPrefix)).length
+  const activeCredits = (packagesResult.data ?? []).some(
+    (p) => p.remaining_credits < 0 || (p.remaining_credits > 0 && (!p.expire_date || p.expire_date.slice(0, 10) >= today))
+  )
+  const showCredits = !card || activeCredits
+  const showBalance = !!balanceResult.data && (!card || balanceResult.data.balance !== 0)
+  const showPromises = !!promisesResult.data && !!crmOptions.data && (!card || promisesResult.data.length > 0)
   const initials = `${student.first_name[0] ?? ''}${student.last_name[0] ?? ''}`.toLocaleUpperCase(locale)
 
   const purchaseDialog = (
@@ -105,6 +118,11 @@ export default async function StudentDetailPage({
               <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight sm:text-3xl">
                 {student.first_name} {student.last_name}
               </h1>
+              {card && (
+                <Badge variant="secondary">
+                  <CreditCard /> {card.name}
+                </Badge>
+              )}
               {!student.is_active && <Badge variant="outline">{ts('passive')}</Badge>}
               {birthdayIn === 0 && (
                 <Badge className="bg-highlight text-highlight-foreground">
@@ -182,7 +200,7 @@ export default async function StudentDetailPage({
             <TabsTrigger value="activity">{tt('activity')}</TabsTrigger>
           </TabsList>
           <TabsContent value="courses" className="pt-3">
-            <StudentCoursesSection studentId={id} />
+            <StudentCoursesSection studentId={id} cardName={card?.name ?? null} />
           </TabsContent>
           <TabsContent value="attendance" className="pt-3">
             <StudentHistory view="attendance" attendanceHistory={attendance} packageHistory={purchases} />
@@ -204,19 +222,45 @@ export default async function StudentDetailPage({
 
         {/* Side: what matters at the desk */}
         <aside className="order-first grid items-start gap-4 sm:grid-cols-2 xl:sticky xl:top-6 xl:order-2 xl:grid-cols-1">
-          <StudentCredits
-            packages={packagesResult.data || []}
-            sellAction={
-              <StudentPurchaseDialog
-                studentId={id}
-                packages={availablePackagesResult.data || []}
-                currency={currency}
-                balance={balanceResult.data?.balance ?? 0}
-              />
-            }
-          />
+          {card && (
+            <Card className="gap-3 p-4">
+              <div className="flex items-center gap-2">
+                <CreditCard className="size-4 text-muted-foreground" />
+                <h2 className="font-medium">{card.name}</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">{tx('cardPays', { card: card.name })}</p>
+              <dl className="grid grid-cols-3 gap-2 border-t border-border pt-3">
+                <div>
+                  <dt className="text-xs text-muted-foreground">{tx('cardVisitFee')}</dt>
+                  <dd className="mt-1 text-sm font-medium tabular-nums">{formatCurrency(Number(card.visit_fee), currency)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{tx('cardThisMonth')}</dt>
+                  <dd className="mt-1 text-sm font-medium tabular-nums">{cardVisitsThisMonth}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{tx('cardTotal')}</dt>
+                  <dd className="mt-1 text-sm font-medium tabular-nums">{cardVisits.length}</dd>
+                </div>
+              </dl>
+            </Card>
+          )}
 
-          {balanceResult.data && <StudentBalance studentId={id} balance={balanceResult.data} />}
+          {showCredits && (
+            <StudentCredits
+              packages={packagesResult.data || []}
+              sellAction={
+                <StudentPurchaseDialog
+                  studentId={id}
+                  packages={availablePackagesResult.data || []}
+                  currency={currency}
+                  balance={balanceResult.data?.balance ?? 0}
+                />
+              }
+            />
+          )}
+
+          {showBalance && balanceResult.data && <StudentBalance studentId={id} balance={balanceResult.data} />}
 
           <StudentNotes
             studentId={id}
@@ -225,7 +269,7 @@ export default async function StudentDetailPage({
             done={studentNotes.done}
           />
 
-          {promisesResult.data && crmOptions.data && (
+          {showPromises && promisesResult.data && crmOptions.data && (
             <StudentPaymentPromises
               studentId={id}
               studentName={`${student.first_name} ${student.last_name}`}

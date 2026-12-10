@@ -13,6 +13,7 @@ export interface AttendanceHistoryItem {
   created_at: string
   is_present?: boolean
   deduct_credits?: boolean
+  payment_card_id?: string | null
   notes?: string | null
   course_sessions?: {
     id?: string

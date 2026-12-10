@@ -469,6 +469,8 @@ export async function getPollDetail(pollId: string) {
 
     // Credits left for the course's class type, per student (active packages only)
     const credits: Record<string, number> = {}
+    // Card holders (e.g. Multisport) pay per visit, so they show the card instead of "0 credits"
+    const cards: Record<string, string> = {}
     const studentIds = [
       ...new Set([...votes.map((v) => v.student?.id), ...silent.map((p) => p.student?.id)].filter((id): id is string => !!id)),
     ]
@@ -481,6 +483,13 @@ export async function getPollDetail(pollId: string) {
         .eq('packages.organization_id', orgId)
         .eq('packages.dance_type_id', course.danceTypeId)
       for (const id of studentIds) credits[id] = 0
+      const { data: cardHolders } = await admin
+        .from('students')
+        .select('id, payment_cards!inner(name, deleted_at)')
+        .in('id', studentIds)
+        .eq('organization_id', orgId)
+        .is('payment_cards.deleted_at', null)
+      for (const c of cardHolders ?? []) cards[c.id] = c.payment_cards.name
       for (const p of packs ?? []) {
         if (p.expire_date && p.expire_date.slice(0, 10) < today) continue
         credits[p.student_id] = (credits[p.student_id] ?? 0) + p.remaining_credits
@@ -533,6 +542,7 @@ export async function getPollDetail(pollId: string) {
         memberCount,
         course,
         credits,
+        cards,
         votes,
         silent,
         balance,

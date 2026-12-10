@@ -1177,6 +1177,10 @@
     "branchTimeline": "Bu şubeyle ilgili tüm değişiklikler ve işlemler"
   },
   "studentDetail": {
+    "cardPays": "Derslerini {card} ile ödüyor; kredi ve bakiye takibi gerekmez.",
+    "cardVisitFee": "Ders başı",
+    "cardThisMonth": "Bu ay",
+    "cardTotal": "Toplam ders",
     "backToList": "Öğrencilere dön",
     "subtitle": "Öğrenci profili",
     "contact": "İletişim bilgileri",
@@ -3789,6 +3793,7 @@
       "openChat": "{name} ile WhatsApp'ta yazış",
       "findPartners": "Partner bul",
       "group": "WhatsApp grubu",
+      "paysWithCard": "Derslerini {card} ile ödüyor",
       "creditsShort": "{count} kr",
       "creditsLeft": "{count, plural, one {Bu ders türü için # kredi kaldı} other {Bu ders türü için # kredi kaldı}}"
     }

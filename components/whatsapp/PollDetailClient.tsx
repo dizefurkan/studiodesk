@@ -74,7 +74,7 @@ const displayName = (name: string) => {
 }
 
 /** One person as a compact pill: name (links to the student), credits left, and quick actions. */
-function PersonPill({ person, credits }: { person: Person; credits: number | null }) {
+function PersonPill({ person, credits, card }: { person: Person; credits: number | null; card: string | null }) {
   const t = useTranslations('whatsapp.poll')
   const gender = genderOf(person)
   return (
@@ -94,7 +94,11 @@ function PersonPill({ person, credits }: { person: Person; credits: number | nul
           {displayName(person.name)}
         </span>
       )}
-      {credits !== null && (
+      {card && (credits === null || credits <= 0) ? (
+        <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground" title={t('paysWithCard', { card })}>
+          {card}
+        </span>
+      ) : credits !== null && (
         <span
           className={cn(
             'rounded-full px-1.5 text-xs tabular-nums',
@@ -123,7 +127,17 @@ function PersonPill({ person, credits }: { person: Person; credits: number | nul
 }
 
 /** People split into women, men and unknown, each group a wrap of pills with its count. */
-function GenderGroupedList({ people, empty, credits }: { people: Person[]; empty: string; credits: Record<string, number> | null }) {
+function GenderGroupedList({
+  people,
+  empty,
+  credits,
+  cards,
+}: {
+  people: Person[]
+  empty: string
+  credits: Record<string, number> | null
+  cards: Record<string, string>
+}) {
   const t = useTranslations('whatsapp.poll')
   const tg = useTranslations('whatsapp.gender')
   if (people.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>
@@ -149,6 +163,7 @@ function GenderGroupedList({ people, empty, credits }: { people: Person[]; empty
                   key={v.key}
                   person={v}
                   credits={credits && v.student ? (credits[v.student.id] ?? 0) : null}
+                  card={v.student ? (cards[v.student.id] ?? null) : null}
                 />
               ))}
             </ul>
@@ -301,7 +316,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <GenderGroupedList people={coming.map(fromVote)} empty={t('nobody')} credits={credits} />
+            <GenderGroupedList people={coming.map(fromVote)} empty={t('nobody')} credits={credits} cards={poll.cards} />
           </CardContent>
         </Card>
         <Card>
@@ -311,7 +326,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <GenderGroupedList people={notComing.map(fromVote)} empty={t('nobody')} credits={credits} />
+            <GenderGroupedList people={notComing.map(fromVote)} empty={t('nobody')} credits={credits} cards={poll.cards} />
           </CardContent>
         </Card>
         <Card>
@@ -331,6 +346,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
               }))}
               empty={t('nobody')}
               credits={credits}
+              cards={poll.cards}
             />
           </CardContent>
         </Card>

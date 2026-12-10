@@ -1,25 +1,23 @@
-import { getCurrentUser, getUserRoleInOrganization } from '@/lib/auth/getCurrentUser'
-import { getOrganization } from '@/lib/auth/getOrganization'
-import { getCurrentUserProfile } from '@/lib/auth/getCurrentUser'
-import { getInitials } from '@/lib/utils/format'
-import { getTranslations } from 'next-intl/server'
+import { useTranslations } from 'next-intl'
 import { UserMenu } from './UserMenu'
 import { TopBarClient } from './TopBarClient'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/common/ThemeSwitcher'
 
-export async function TopBar() {
-  const [t, user, userProfile, organization] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
-    getCurrentUserProfile(),
-    getOrganization(),
-  ])
-  const userRoleData = organization ? await getUserRoleInOrganization(organization.id) : null
-  const userRole = userRoleData?.role || 'staff'
+interface TopBarProps {
+  organizationName: string | null
+  userName: string
+  userEmail: string
+  userRole: string
+  initials: string
+}
 
-  const userName = userProfile?.full_name || user?.email || 'User'
-  const userInitials = getInitials(userName)
+/**
+ * Not async on purpose: the dashboard layout loads the data. An async server component here
+ * made React give the menus below different ids on the server and in the browser (hydration error).
+ */
+export function TopBar({ organizationName, userName, userEmail, userRole, initials }: TopBarProps) {
+  const t = useTranslations()
 
   const content = (
     <>
@@ -30,10 +28,10 @@ export async function TopBar() {
         <ThemeSwitcher />
 
         {/* Organization Name - Hide on mobile and tablet */}
-        {organization && (
+        {organizationName && (
           <div className="hidden lg:block text-sm">
             <p className="text-muted-foreground/70 text-xs uppercase tracking-wider">{t('settings.organization')}</p>
-            <p className="font-semibold text-foreground truncate">{organization.name}</p>
+            <p className="font-semibold text-foreground truncate">{organizationName}</p>
           </div>
         )}
 
@@ -43,9 +41,9 @@ export async function TopBar() {
         {/* User Profile Menu */}
         <UserMenu
           userName={userName}
-          userEmail={user?.email || ''}
+          userEmail={userEmail}
           userRole={userRole}
-          initials={userInitials}
+          initials={initials}
         />
       </div>
     </>

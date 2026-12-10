@@ -481,7 +481,7 @@ export async function getStudent(id: string) {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("students")
-      .select("*")
+      .select("*, payment_card:payment_cards(id, name, visit_fee, deleted_at)")
       .eq("id", id)
       .eq("organization_id", organization.id)
       .single();
@@ -491,7 +491,7 @@ export async function getStudent(id: string) {
       return { error: await actionError('studentNotFound') };
     }
 
-    return { data: data as Student };
+    return { data };
   } catch (error) {
     console.error("Unexpected error:", error);
     return { error: await actionError('unexpected') };

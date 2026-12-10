@@ -132,6 +132,7 @@ export async function getStudentAttendanceHistory(studentId: string) {
         created_at,
         is_present,
         deduct_credits,
+        payment_card_id,
         notes,
         course_sessions!inner(
           id,

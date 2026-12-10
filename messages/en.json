@@ -1177,6 +1177,10 @@
     "branchTimeline": "All changes and actions related to this branch"
   },
   "studentDetail": {
+    "cardPays": "Pays for lessons with {card}; no credits or balance to track.",
+    "cardVisitFee": "Per lesson",
+    "cardThisMonth": "This month",
+    "cardTotal": "Total lessons",
     "backToList": "Back to students",
     "subtitle": "Student profile",
     "contact": "Contact information",
@@ -3789,6 +3793,7 @@
       "openChat": "Chat with {name} on WhatsApp",
       "findPartners": "Find partners",
       "group": "WhatsApp group",
+      "paysWithCard": "Pays for lessons with {card}",
       "creditsShort": "{count} cr",
       "creditsLeft": "{count, plural, one {# credit left for this class type} other {# credits left for this class type}}"
     }
