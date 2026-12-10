@@ -101,6 +101,8 @@
     }
   },
   "table": {
+    "gender": "Cinsiyet",
+    "sortBy": "{column} sütununa göre sırala",
     "studentName": "Öğrenci Adı",
     "name": "Ad",
     "email": "E-posta",
@@ -175,7 +177,7 @@
     "crmPackage": "Paket",
     "whatsappGroup": "WhatsApp grubu",
     "matchedMembers": "Eşleşen üye",
-    "coursePoll": "Kurs / Anket",
+    "pollCourse": "Anket / Kurs",
     "poll": "Anket",
     "answers": "Cevaplar"
   },

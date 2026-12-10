@@ -15,6 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useConfirm } from '@/components/common/ConfirmProvider'
 import { DataTable } from '@/components/table/data-table'
 import { ColumnHeader } from '@/components/table/column-header'
+import { SortableColumnHeader } from '@/components/table/sortable-column-header'
 import { StudentCourseDialog } from '@/components/students/StudentCourseDialog'
 import { ExtendPackageDialog, type ExtendablePackage } from './ExtendPackageDialog'
 import { creditBalance } from '@/lib/utils/credits'
@@ -58,6 +59,7 @@ export function CourseStudentsSection({
   onChanged,
 }: CourseStudentsSectionProps) {
   const tx = useTranslations('courseStudents')
+  const tg = useTranslations('whatsapp.gender')
   const locale = useLocale()
   const router = useRouter()
   const confirm = useConfirm()
@@ -196,7 +198,9 @@ export function CourseStudentsSection({
   const columns: ColumnDef<CourseStudent>[] = [
     {
       id: 'name',
-      header: () => <ColumnHeader k="studentName" />,
+      accessorFn: (s) => `${s.students.first_name} ${s.students.last_name}`,
+      header: ({ column }) => <SortableColumnHeader column={column} k="studentName" />,
+      sortingFn: (a, b, id) => String(a.getValue(id)).localeCompare(String(b.getValue(id)), locale),
       cell: ({ row }) =>
         nameCell(
           row.original.students.id,
@@ -206,8 +210,28 @@ export function CourseStudentsSection({
         ),
     },
     {
+      id: 'gender',
+      // Women, then men, then unknown
+      accessorFn: (s) => (s.students.gender === 'female' ? 0 : s.students.gender === 'male' ? 1 : 2),
+      header: ({ column }) => <SortableColumnHeader column={column} k="gender" />,
+      sortingFn: 'basic',
+      sortDescFirst: false,
+      cell: ({ row }) => {
+        const g = row.original.students.gender
+        return (
+          <span className={cn('whitespace-nowrap', !g && 'text-muted-foreground')}>
+            {g === 'female' ? tg('female') : g === 'male' ? tg('male') : '—'}
+          </span>
+        )
+      },
+    },
+    {
       id: 'credits',
-      header: () => <ColumnHeader k="credits" />,
+      // Card students need no credits: they sort after everyone with a credit count
+      accessorFn: (s) => (s.students.payment_cards && creditsOf(s) <= 0 ? Number.MAX_SAFE_INTEGER : creditsOf(s)),
+      header: ({ column }) => <SortableColumnHeader column={column} k="credits" />,
+      sortingFn: 'basic',
+      sortDescFirst: false,
       cell: ({ row }) => {
         const credits = creditsOf(row.original)
         const price = lessonPrice(row.original)

@@ -6,7 +6,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ChevronRight } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/table/data-table'
 import { ColumnHeader } from '@/components/table/column-header'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -23,13 +22,26 @@ export function PollsTab({ polls, connected }: { polls: Poll[]; connected: boole
     () => [
       {
         accessorKey: 'question',
-        header: () => <ColumnHeader k="coursePoll" />,
+        header: () => <ColumnHeader k="pollCourse" />,
         cell: ({ row }) => {
           const p = row.original
           return (
             <div className="min-w-0 space-y-0.5">
+              <Link
+                href={`/dashboard/whatsapp/polls/${p.id}`}
+                className="group/poll inline-flex max-w-full items-center gap-2 font-medium"
+              >
+                <span className="truncate group-hover/poll:underline">{p.question || t('untitled')}</span>
+                <Badge variant="outline" className="shrink-0 group-hover/poll:bg-muted">
+                  {t('open')}
+                  <ChevronRight />
+                </Badge>
+              </Link>
               {p.courseId ? (
-                <Link href={`/dashboard/courses/${p.courseId}`} className="block truncate text-sm font-medium hover:underline">
+                <Link
+                  href={`/dashboard/courses/${p.courseId}`}
+                  className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline"
+                >
                   {p.courseName}
                 </Link>
               ) : (
@@ -38,24 +50,18 @@ export function PollsTab({ polls, connected }: { polls: Poll[]; connected: boole
                   {p.groupSubject && ` · ${p.groupSubject}`}
                 </p>
               )}
-              <Link
-                href={`/dashboard/whatsapp/polls/${p.id}`}
-                className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline"
-              >
-                {p.question || t('untitled')}
-              </Link>
+              <p className="text-xs text-muted-foreground">
+                <FormattedDate value={p.sentAt} withTime />
+              </p>
             </div>
           )
         },
       },
       {
-        accessorKey: 'sentAt',
-        header: () => <ColumnHeader k="date" />,
-        cell: ({ row }) => <FormattedDate value={row.original.sentAt} withTime />,
-      },
-      {
         id: 'answers',
         header: () => <ColumnHeader k="answers" />,
+        // Takes the spare width so the answers sit right next to the poll, not mid-table
+        meta: { className: 'w-full' },
         cell: ({ row }) => {
           const p = row.original
           const { female, male, unknown } = p.yesByGender
@@ -71,8 +77,8 @@ export function PollsTab({ polls, connected }: { polls: Poll[]; connected: boole
                 })
               : t('yes', { count: p.yes })
           return (
-            <div className="space-y-1">
-              <div className="flex flex-wrap gap-1">
+            <div className="space-y-1 text-left">
+              <div className="flex flex-wrap justify-start gap-1">
                 <Badge variant="secondary">{yesLabel}</Badge>
                 <Badge variant="outline">{t('no', { count: p.no })}</Badge>
               </div>
@@ -82,18 +88,6 @@ export function PollsTab({ polls, connected }: { polls: Poll[]; connected: boole
             </div>
           )
         },
-      },
-      {
-        id: 'open',
-        header: () => <ColumnHeader k="actions" />,
-        cell: ({ row }) => (
-          <Button asChild variant="ghost" size="sm">
-            <Link href={`/dashboard/whatsapp/polls/${row.original.id}`}>
-              {t('open')}
-              <ChevronRight />
-            </Link>
-          </Button>
-        ),
       },
     ],
     [t]

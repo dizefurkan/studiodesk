@@ -101,6 +101,8 @@
     }
   },
   "table": {
+    "gender": "Gender",
+    "sortBy": "Sort by {column}",
     "studentName": "Student Name",
     "name": "Name",
     "email": "Email",
@@ -175,7 +177,7 @@
     "crmPackage": "Package",
     "whatsappGroup": "WhatsApp group",
     "matchedMembers": "Matched members",
-    "coursePoll": "Course / Poll",
+    "pollCourse": "Poll / Course",
     "poll": "Poll",
     "answers": "Answers"
   },
