@@ -21,6 +21,8 @@ export function SearchInput({ value, onChange, placeholder, onClear }: SearchInp
       </InputGroupAddon>
       <InputGroupInput
         type="search"
+        // Our own clear button replaces the browser's built-in one
+        className="[&::-webkit-search-cancel-button]:appearance-none"
         placeholder={placeholder || t('common.search')}
         value={value}
         onChange={(e) => onChange(e.target.value)}

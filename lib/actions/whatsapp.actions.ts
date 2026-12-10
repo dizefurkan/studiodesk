@@ -7,6 +7,7 @@ import { getMemberAccess } from '@/lib/auth/memberAccess'
 import { actionError } from '@/lib/i18n/actionError'
 import { normalizePhone } from '@/lib/messages/template'
 import { todayInTimeZone } from '@/lib/i18n/dates'
+import { sanitizeSearch } from '@/lib/utils/search'
 import {
   GENDERS,
   OPTION_ROLES,
@@ -571,5 +572,47 @@ export async function getPollDetail(pollId: string) {
     unstable_rethrow(error)
     console.error('getPollDetail failed:', error)
     return { error: await actionError('fetchDataFailed'), data: null }
+  }
+}
+
+/**
+ * Any active student by name or phone, for the partner dialog of a poll (beyond the suggested
+ * same-level ones). Students who opted out of messages are left out. At most 20.
+ */
+export async function searchPartnerStudents(query: string) {
+  const res = await whatsappAccess()
+  if ('error' in res) return { error: res.error }
+  const orgId = res.access.organizationId
+  const words = sanitizeSearch(query).split(' ').filter(Boolean)
+  if (words.length === 0) return { data: [] }
+  try {
+    const admin = createAdminClient()
+    let q = admin
+      .from('students')
+      .select('id, first_name, last_name, phone, gender, course_students(courses(id, name, deleted_at))')
+      .eq('organization_id', orgId)
+      .eq('is_active', true)
+      .is('deleted_at', null)
+      .eq('messages_opt_out', false)
+    // Every word must match the first name, last name or phone
+    for (const w of words) q = q.or(`first_name.ilike.%${w}%,last_name.ilike.%${w}%,phone.ilike.%${w}%`)
+    const { data, error } = await q.order('first_name').limit(20)
+    if (error) throw error
+    return {
+      data: (data ?? []).map((s) => ({
+        id: s.id,
+        name: fullName(s),
+        phone: normalizePhone(s.phone),
+        gender: asGender(s.gender),
+        courses: (s.course_students ?? [])
+          .map((cs) => cs.courses)
+          .filter((x): x is NonNullable<typeof x> => !!x && !x.deleted_at)
+          .map((x) => x.name),
+      })),
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('searchPartnerStudents failed:', error)
+    return { error: await actionError('fetchDataFailed') }
   }
 }

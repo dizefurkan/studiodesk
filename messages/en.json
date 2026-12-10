@@ -3770,6 +3770,8 @@
       "nobody": "Nobody",
       "notMatched": "Not matched to a student",
       "partners": "Partner suggestions",
+      "partnerSearch": "Search students (name or phone)",
+      "partnerSearchEmpty": "No active student matches this search.",
       "partnersDescription": "Active students with the same level label who are not in this class. Messages go from your own WhatsApp.",
       "hints": {
         "noCourse": "Link this group to a class in the Groups tab to get suggestions.",

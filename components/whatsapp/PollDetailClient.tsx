@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, BookOpen, CalendarDays, MessageCircle, MessagesSquare, Scale, SlidersHorizontal, UserCheck, UserPlus, UserX, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
@@ -19,7 +19,9 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/common/ResponsiveDialog'
 import { useServerAction } from '@/hooks/useServerAction'
-import { setPollOptionRole, type getPollDetail } from '@/lib/actions/whatsapp.actions'
+import { searchPartnerStudents, setPollOptionRole, type getPollDetail } from '@/lib/actions/whatsapp.actions'
+import { SearchInput } from '@/components/table/search-input'
+import { Spinner } from '@/components/ui/spinner'
 import { whatsappLink } from '@/lib/messages/template'
 import type { ActionData } from '@/lib/types/actions'
 import { OPTION_ROLES, type Gender, type OptionRole } from '@/lib/whatsapp/polls'
@@ -29,6 +31,37 @@ import { GroupMembersSheet } from './GroupMembersSheet'
 
 type Poll = ActionData<typeof getPollDetail>
 type Vote = Poll['votes'][number]
+type PartnerCandidate = { id: string; name: string; phone: string | null; courses: string[]; gender?: Gender | null }
+
+/** Search box over all students for the partner dialog; `null` while the box is empty. */
+function usePartnerSearch(query: string) {
+  const [debounced, setDebounced] = useState('')
+  const [results, setResults] = useState<PartnerCandidate[] | null>(null)
+  const [loading, startLoading] = useTransition()
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(query.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  useEffect(() => {
+    let cancelled = false
+    if (debounced.length < 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setResults(null)
+      return
+    }
+    startLoading(async () => {
+      const res = await searchPartnerStudents(debounced)
+      if (!cancelled) setResults(res.data ?? [])
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [debounced])
+
+  return { results, loading: loading || query.trim() !== debounced }
+}
 
 function OptionRoleSelect({ pollId, option, role }: { pollId: string; option: string; role: OptionRole }) {
   const t = useTranslations('whatsapp.poll')
@@ -190,11 +223,37 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
   const credits = poll.course ? poll.credits : null
   const [body, setBody] = useState(() => t('invite.body', { course: poll.course?.name ?? '' }))
   const [partnersOpen, setPartnersOpen] = useState(false)
+  const [partnerQuery, setPartnerQuery] = useState('')
+  const partnerSearch = usePartnerSearch(partnerQuery)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
 
   const firstName = (name: string) => name.split(' ')[0]
   const inviteText = (name: string) => `${t('invite.greeting', { name: firstName(name) })}\n${body}`
+
+  const partnerRow = (c: PartnerCandidate) => (
+    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <Link href={`/dashboard/students/${c.id}`} className="truncate text-sm font-medium hover:underline">
+            {c.name}
+          </Link>
+          {c.gender && <span className="text-xs text-muted-foreground">{tg(c.gender)}</span>}
+        </div>
+        {c.courses.length > 0 && <p className="truncate text-xs text-muted-foreground">{c.courses.join(', ')}</p>}
+      </div>
+      {c.phone ? (
+        <Button asChild variant="outline" size="sm">
+          <a href={whatsappLink(c.phone, inviteText(c.name))} target="_blank" rel="noopener noreferrer">
+            <MessageCircle />
+            {t('invite.send')}
+          </a>
+        </Button>
+      ) : (
+        <Badge variant="outline">{t('noPhone')}</Badge>
+      )}
+    </li>
+  )
 
   return (
     <div className="space-y-6">
@@ -363,42 +422,31 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
               <ResponsiveDialogDescription>{t('partnersDescription')}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
             <div className="space-y-4">
-              {!poll.course ? (
+              <Field>
+                <FieldLabel htmlFor="invite-body">{t('invite.label')}</FieldLabel>
+                <Textarea id="invite-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} />
+                <FieldDescription>{t('invite.help')}</FieldDescription>
+              </Field>
+              <div className="flex items-center gap-2">
+                <SearchInput value={partnerQuery} onChange={setPartnerQuery} placeholder={t('partnerSearch')} />
+                {partnerSearch.loading && partnerQuery.trim().length >= 2 && <Spinner />}
+              </div>
+              {partnerSearch.results !== null ? (
+                partnerSearch.results.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t('partnerSearchEmpty')}</p>
+                ) : (
+                  <ul className="divide-y">
+                    {partnerSearch.results.map((c) => partnerRow(c))}
+                  </ul>
+                )
+              ) : !poll.course ? (
                 <p className="text-sm text-muted-foreground">{t('hints.noCourse')}</p>
               ) : poll.course.labels.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('hints.noLabels')}</p>
               ) : poll.candidates.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('hints.noCandidates', { gender: tg(`${poll.need.gender}Lower`) })}</p>
               ) : (
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="invite-body">{t('invite.label')}</FieldLabel>
-                    <Textarea id="invite-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} />
-                    <FieldDescription>{t('invite.help')}</FieldDescription>
-                  </Field>
-                  <ul className="divide-y">
-                    {poll.candidates.map((c) => (
-                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                        <div className="min-w-0">
-                          <Link href={`/dashboard/students/${c.id}`} className="truncate text-sm font-medium hover:underline">
-                            {c.name}
-                          </Link>
-                          {c.courses.length > 0 && <p className="truncate text-xs text-muted-foreground">{c.courses.join(', ')}</p>}
-                        </div>
-                        {c.phone ? (
-                          <Button asChild variant="outline" size="sm">
-                            <a href={whatsappLink(c.phone, inviteText(c.name))} target="_blank" rel="noopener noreferrer">
-                              <MessageCircle />
-                              {t('invite.send')}
-                            </a>
-                          </Button>
-                        ) : (
-                          <Badge variant="outline">{t('noPhone')}</Badge>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+                <ul className="divide-y">{poll.candidates.map((c) => partnerRow(c))}</ul>
               )}
             </div>
           </ResponsiveDialogContent>
