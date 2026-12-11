@@ -38,7 +38,7 @@ const emptyCounts = () => ({ confirmed: 0, deposit: 0, maybe: 0, other_date: 0, 
 
 async function loadOptions(organizationId: string) {
   const admin = createAdminClient()
-  const [branches, danceTypes, courses] = await Promise.all([
+  const [branches, danceTypes, courses, cards] = await Promise.all([
     admin.from('branches').select('id, name').eq('organization_id', organizationId).is('deleted_at', null).order('name'),
     admin.from('dance_types').select('id, name').eq('organization_id', organizationId).is('deleted_at', null).order('name'),
     admin
@@ -47,12 +47,27 @@ async function loadOptions(organizationId: string) {
       .eq('branches.organization_id', organizationId)
       .is('deleted_at', null)
       .order('name'),
+    admin.from('payment_cards').select('id, name').eq('organization_id', organizationId).is('deleted_at', null).order('name'),
   ])
   return {
+    cards: cards.data ?? [],
     branches: branches.data ?? [],
     danceTypes: danceTypes.data ?? [],
     courses: (courses.data ?? []).map((c) => ({ id: c.id, name: c.name, branchId: c.branch_id, danceTypeId: c.dance_type_id })),
   }
+}
+
+/** The card id if it is an active card of the organization, otherwise null. */
+async function ownCardId(organizationId: string, cardId: string | null | undefined) {
+  if (!cardId) return null
+  const { data } = await createAdminClient()
+    .from('payment_cards')
+    .select('id')
+    .eq('id', cardId)
+    .eq('organization_id', organizationId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  return data?.id ?? null
 }
 
 /** Keeps only ids that belong to the organization (a foreign id is dropped, never trusted). */
@@ -225,9 +240,9 @@ export async function getPlannedClass(id: string) {
         .from('planned_class_entries')
         .select(
           `id, lead_id, student_id, status, status_changed_at, preferred_note, deposit_amount, deposit_paid_at,
-           cash_transaction_id, note, created_at,
+           cash_transaction_id, note, created_at, payment_card_id, payment_cards(id, name),
            leads(id, first_name, last_name, phone, status, student_id, deleted_at),
-           students(id, first_name, last_name, phone)`
+           students(id, first_name, last_name, phone, payment_cards(id, name))`
         )
         .eq('planned_class_id', id)
         .eq('organization_id', org)
@@ -270,7 +285,13 @@ export async function getPlannedClass(id: string) {
           .filter((e) => !e.leads?.deleted_at)
           .map((e) => {
             const person = e.students ?? e.leads
+            // A student's own card wins over what was marked on the list
+            const studentCard = e.students?.payment_cards ?? null
+            const card = studentCard ?? e.payment_cards
             return {
+              cardId: card?.id ?? null,
+              cardName: card?.name ?? null,
+              cardFromStudent: !!studentCard,
               id: e.id,
               leadId: e.lead_id,
               studentId: e.student_id ?? e.leads?.student_id ?? null,
@@ -323,7 +344,7 @@ export async function searchPeopleForPlannedClass(query: string) {
         .limit(10),
       admin
         .from('students')
-        .select('id, first_name, last_name, phone')
+        .select('id, first_name, last_name, phone, payment_card_id')
         .eq('organization_id', org)
         .is('deleted_at', null)
         .or(filters.join(','))
@@ -336,10 +357,16 @@ export async function searchPeopleForPlannedClass(query: string) {
     const studentIds = new Set((students.data ?? []).map((s) => s.id))
     return {
       data: [
-        ...(students.data ?? []).map((s) => ({ kind: 'student' as const, id: s.id, name: personName(s), phone: s.phone })),
+        ...(students.data ?? []).map((s) => ({
+          kind: 'student' as const,
+          id: s.id,
+          name: personName(s),
+          phone: s.phone,
+          cardId: s.payment_card_id,
+        })),
         ...(leads.data ?? [])
           .filter((l) => !l.student_id || !studentIds.has(l.student_id))
-          .map((l) => ({ kind: 'lead' as const, id: l.id, name: personName(l), phone: l.phone })),
+          .map((l) => ({ kind: 'lead' as const, id: l.id, name: personName(l), phone: l.phone, cardId: null as string | null })),
       ],
     }
   } catch (error) {
@@ -470,6 +497,8 @@ export type EntryInput = {
   status: string
   preferredNote?: string | null
   note?: string | null
+  /** Payment card (Multisport, Benefit, …); null = none */
+  paymentCardId?: string | null
 }
 
 /** Adds a lead, a student, or a new lead (created in the CRM) to the class list. */
@@ -542,6 +571,7 @@ export async function addPlannedClassEntry(classId: string, person: PlannedClass
         status,
         preferred_note: status === 'other_date' ? clean(input.preferredNote, 200) : null,
         note: clean(input.note, 500),
+        payment_card_id: await ownCardId(org, input.paymentCardId),
         created_by: access.userId,
       })
       .select('id')
@@ -595,6 +625,8 @@ export async function updatePlannedClassEntry(id: string, input: EntryInput) {
       preferred_note: input.status === 'other_date' ? clean(input.preferredNote, 200) : null,
       note: clean(input.note, 500),
     }
+    // Quick status changes don't send the card, so leave it as it is then
+    if (input.paymentCardId !== undefined) update.payment_card_id = await ownCardId(org, input.paymentCardId)
     if (entry.status !== input.status) {
       update.status = input.status
       update.status_changed_at = new Date().toISOString()
@@ -678,20 +710,35 @@ export async function removePlannedClassEntry(id: string) {
 
 /**
  * Records the pre-registration fee: an income in the cash register (category
- * "pre_registration") and the person moves to "deposit".
+ * "pre_registration") and the person moves to "deposit". A card holder can be marked here
+ * too; without an amount only the card is saved and nothing goes to the cash register.
  */
-export async function recordPlannedClassDeposit(id: string, input: { amount: number; branchId?: string | null }) {
+export async function recordPlannedClassDeposit(
+  id: string,
+  input: { amount: number; branchId?: string | null; paymentCardId?: string | null }
+) {
   const res = await crmAccess()
   if ('error' in res) return { error: res.error }
   const { access } = res
   const org = access.organizationId
   const amount = money(input.amount)
-  if (!amount || amount <= 0) return { error: await actionError('invalidAmount') }
+  if (amount === null || (amount <= 0 && !input.paymentCardId)) return { error: await actionError('invalidAmount') }
 
   try {
     const entry = await loadEntry(org, id)
     if (!entry) return { error: await actionError('plannedClassEntryNotFound') }
     if (entry.deposit_amount !== null) return { error: await actionError('depositAlreadyRecorded') }
+    const cardId = await ownCardId(org, input.paymentCardId)
+    if (input.paymentCardId && !cardId) return { error: await actionError('paymentCardNotFound') }
+    if (amount === 0) {
+      const { error } = await createAdminClient()
+        .from('planned_class_entries')
+        .update({ payment_card_id: cardId })
+        .eq('id', id)
+        .eq('organization_id', org)
+      if (error) throw error
+      return { success: true }
+    }
     const refs = await ownRefs(org, { branchId: entry.planned_classes.branch_id ?? input.branchId })
     if (!refs.branchId) return { error: await actionError('invalidBranch') }
 
@@ -720,6 +767,7 @@ export async function recordPlannedClassDeposit(id: string, input: { amount: num
         deposit_amount: amount,
         deposit_paid_at: now,
         cash_transaction_id: cash.id,
+        ...(cardId ? { payment_card_id: cardId } : {}),
       })
       .eq('id', id)
       .eq('organization_id', org)

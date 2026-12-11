@@ -2123,6 +2123,7 @@ export type Database = {
           lead_id: string | null
           note: string | null
           organization_id: string
+          payment_card_id: string | null
           planned_class_id: string
           preferred_note: string | null
           status: string
@@ -2141,6 +2142,7 @@ export type Database = {
           lead_id?: string | null
           note?: string | null
           organization_id: string
+          payment_card_id?: string | null
           planned_class_id: string
           preferred_note?: string | null
           status?: string
@@ -2158,6 +2160,7 @@ export type Database = {
           lead_id?: string | null
           note?: string | null
           organization_id?: string
+          payment_card_id?: string | null
           planned_class_id?: string
           preferred_note?: string | null
           status?: string
@@ -2199,6 +2202,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_class_entries_payment_card_id_fkey"
+            columns: ["payment_card_id"]
+            isOneToOne: false
+            referencedRelation: "payment_cards"
             referencedColumns: ["id"]
           },
         ]

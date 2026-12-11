@@ -9,6 +9,7 @@ import {
   CalendarCheck,
   CalendarDays,
   Clock,
+  CreditCard,
   ExternalLink,
   MapPin,
   MessageCircle,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Link, useRouter } from '@/i18n/navigation'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -385,9 +387,9 @@ export function PlannedClassDetailClient({ detail }: { detail: PlannedClassDetai
       </Button>
 
       <PlannedClassFormDialog open={editOpen} onOpenChange={setEditOpen} options={options} plannedClass={pc} />
-      <AddPersonDialog classId={pc.id} open={addOpen} onOpenChange={setAddOpen} />
+      <AddPersonDialog classId={pc.id} cards={options.cards} open={addOpen} onOpenChange={setAddOpen} />
       <OpenClassDialog plannedClass={pc} options={options} open={openClassOpen} onOpenChange={setOpenClassOpen} />
-      <EntryDialog entry={entryTarget} onOpenChange={(o) => !o && setEntryTarget(null)} />
+      <EntryDialog entry={entryTarget} cards={options.cards} onOpenChange={(o) => !o && setEntryTarget(null)} />
       <DepositDialog
         entry={depositTarget}
         plannedClass={pc}
@@ -451,6 +453,11 @@ function EntryRow({
             entry.name
           )}
           <EntryStatusBadge status={entry.status} />
+          {entry.cardName && (
+            <Badge variant="outline">
+              <CreditCard /> {entry.cardName}
+            </Badge>
+          )}
           <span className="text-xs font-normal text-muted-foreground">{entry.isStudent ? t('student') : t('lead')}</span>
         </ItemTitle>
         <ItemDescription className="line-clamp-none space-y-0.5">

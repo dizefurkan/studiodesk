@@ -3968,7 +3968,10 @@
       "branchRequired": "Please select a branch",
       "cancel": "Cancel",
       "save": "Record in cash register",
-      "saved": "Pre-registration fee recorded"
+      "saved": "Pre-registration fee recorded",
+      "cardHint": "Leave the amount empty if the card holder pays no fee; only the card is saved.",
+      "saveCard": "Save card",
+      "cardSaved": "Card saved"
     },
     "moveDialog": {
       "title": "Move to another class",
@@ -3990,6 +3993,11 @@
       "cancel": "Cancel",
       "save": "Mark as opened",
       "saved": "Class marked as opened"
+    },
+    "cardField": {
+      "label": "Payment card",
+      "none": "No card",
+      "fromStudent": "The card comes from the student record; change it there."
     }
   },
   "studentBalance": {

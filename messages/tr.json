@@ -3968,7 +3968,10 @@
       "branchRequired": "Lütfen bir şube seçin",
       "cancel": "İptal",
       "save": "Kasaya işle",
-      "saved": "Ön kayıt ücreti kasaya işlendi"
+      "saved": "Ön kayıt ücreti kasaya işlendi",
+      "cardHint": "Kartlı kişi ücret ödemiyorsa tutarı boş bırakın; yalnızca kart kaydedilir.",
+      "saveCard": "Kartı kaydet",
+      "cardSaved": "Kart kaydedildi"
     },
     "moveDialog": {
       "title": "Başka sınıfa taşı",
@@ -3990,6 +3993,11 @@
       "cancel": "İptal",
       "save": "Açıldı olarak işaretle",
       "saved": "Sınıf açıldı olarak işaretlendi"
+    },
+    "cardField": {
+      "label": "Ödeme kartı",
+      "none": "Kart yok",
+      "fromStudent": "Kart öğrenci kaydından geliyor; oradan değiştirilir."
     }
   },
   "studentBalance": {

@@ -89,16 +89,56 @@ function StatusFields({
   )
 }
 
+/** Which payment card (Multisport, Benefit, …) the person attends with. */
+function CardField({
+  id,
+  cards,
+  value,
+  onChange,
+  locked,
+}: {
+  id: string
+  cards: PlannedClassOptions['cards']
+  value: string
+  onChange: (v: string) => void
+  /** The card comes from the student record and is changed there */
+  locked?: boolean
+}) {
+  const t = useTranslations('preRegistration.cardField')
+  if (cards.length === 0) return null
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{t('label')}</FieldLabel>
+      <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? '' : v)} disabled={locked}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>{t('none')}</SelectItem>
+          {cards.map((c) => (
+            <SelectItem key={c.id} value={c.id}>
+              {c.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {locked && <FieldDescription>{t('fromStudent')}</FieldDescription>}
+    </Field>
+  )
+}
+
 // ---------------------------------------------------------------------------------------------
 // Add someone to the list
 // ---------------------------------------------------------------------------------------------
 
 export function AddPersonDialog({
   classId,
+  cards,
   open,
   onOpenChange,
 }: {
   classId: string
+  cards: PlannedClassOptions['cards']
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -110,13 +150,21 @@ export function AddPersonDialog({
           <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        {open && <AddPersonForm classId={classId} onClose={() => onOpenChange(false)} />}
+        {open && <AddPersonForm classId={classId} cards={cards} onClose={() => onOpenChange(false)} />}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )
 }
 
-function AddPersonForm({ classId, onClose }: { classId: string; onClose: () => void }) {
+function AddPersonForm({
+  classId,
+  cards,
+  onClose,
+}: {
+  classId: string
+  cards: PlannedClassOptions['cards']
+  onClose: () => void
+}) {
   const t = useTranslations('preRegistration.addDialog')
   const tf = useTranslations('preRegistration.entryForm')
   const { pending, run } = useServerAction()
@@ -129,7 +177,10 @@ function AddPersonForm({ classId, onClose }: { classId: string; onClose: () => v
   const [status, setStatus] = useState<EntryStatus>('confirmed')
   const [preferredNote, setPreferredNote] = useState('')
   const [note, setNote] = useState('')
+  const [cardId, setCardId] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const studentCardId = mode === 'existing' ? (picked?.cardId ?? '') : ''
+  const effectiveCardId = studentCardId || cardId
 
   useEffect(() => {
     const q = query.trim()
@@ -156,7 +207,10 @@ function AddPersonForm({ classId, onClose }: { classId: string; onClose: () => v
       who = { kind: 'new', ...person }
     }
     setError(null)
-    run(() => addPlannedClassEntry(classId, who, { status, preferredNote, note }), { success: t('added'), onSuccess: onClose })
+    run(() => addPlannedClassEntry(classId, who, { status, preferredNote, note, paymentCardId: effectiveCardId || null }), {
+      success: t('added'),
+      onSuccess: onClose,
+    })
   }
 
   return (
@@ -260,6 +314,7 @@ function AddPersonForm({ classId, onClose }: { classId: string; onClose: () => v
           onPreferredNote={setPreferredNote}
           allowDeposit={false}
         />
+        <CardField id="entry-card" cards={cards} value={effectiveCardId} onChange={setCardId} locked={!!studentCardId} />
         <Field>
           <FieldLabel htmlFor="entry-note">{tf('note')}</FieldLabel>
           <Input id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tf('notePlaceholder')} />
@@ -282,7 +337,15 @@ function AddPersonForm({ classId, onClose }: { classId: string; onClose: () => v
 // Status and notes of one person
 // ---------------------------------------------------------------------------------------------
 
-export function EntryDialog({ entry, onOpenChange }: { entry: PlannedClassEntry | null; onOpenChange: (open: boolean) => void }) {
+export function EntryDialog({
+  entry,
+  cards,
+  onOpenChange,
+}: {
+  entry: PlannedClassEntry | null
+  cards: PlannedClassOptions['cards']
+  onOpenChange: (open: boolean) => void
+}) {
   const t = useTranslations('preRegistration.entryForm')
   return (
     <ResponsiveDialog open={!!entry} onOpenChange={onOpenChange}>
@@ -291,21 +354,39 @@ export function EntryDialog({ entry, onOpenChange }: { entry: PlannedClassEntry 
           <ResponsiveDialogTitle>{entry?.name}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        {entry && <EntryForm entry={entry} onClose={() => onOpenChange(false)} />}
+        {entry && <EntryForm entry={entry} cards={cards} onClose={() => onOpenChange(false)} />}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )
 }
 
-function EntryForm({ entry, onClose }: { entry: PlannedClassEntry; onClose: () => void }) {
+function EntryForm({
+  entry,
+  cards,
+  onClose,
+}: {
+  entry: PlannedClassEntry
+  cards: PlannedClassOptions['cards']
+  onClose: () => void
+}) {
   const t = useTranslations('preRegistration.entryForm')
   const { pending, run } = useServerAction()
   const [status, setStatus] = useState<EntryStatus>(entry.status)
   const [preferredNote, setPreferredNote] = useState(entry.preferredNote ?? '')
   const [note, setNote] = useState(entry.note ?? '')
+  const [cardId, setCardId] = useState(entry.cardId ?? '')
 
   const submit = () =>
-    run(() => updatePlannedClassEntry(entry.id, { status, preferredNote, note }), { success: t('saved'), onSuccess: onClose })
+    run(
+      () =>
+        updatePlannedClassEntry(entry.id, {
+          status,
+          preferredNote,
+          note,
+          paymentCardId: entry.cardFromStudent ? undefined : cardId || null,
+        }),
+      { success: t('saved'), onSuccess: onClose }
+    )
 
   return (
     <>
@@ -317,6 +398,7 @@ function EntryForm({ entry, onClose }: { entry: PlannedClassEntry; onClose: () =
           onPreferredNote={setPreferredNote}
           allowDeposit={entry.depositAmount !== null}
         />
+        <CardField id="entry-edit-card" cards={cards} value={cardId} onChange={setCardId} locked={entry.cardFromStudent} />
         <Field>
           <FieldLabel htmlFor="entry-edit-note">{t('note')}</FieldLabel>
           <Input id="entry-edit-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('notePlaceholder')} />
@@ -376,18 +458,28 @@ function DepositForm({
 }) {
   const t = useTranslations('preRegistration.depositDialog')
   const { pending, run } = useServerAction()
-  const [amount, setAmount] = useState(plannedClass.depositAmount != null ? String(plannedClass.depositAmount) : '')
+  const defaultAmount = plannedClass.depositAmount != null ? String(plannedClass.depositAmount) : ''
+  const [cardId, setCardId] = useState(entry.cardId ?? '')
+  // A card holder usually pays no fee, so the suggested amount is only filled in for the others
+  const [amount, setAmount] = useState(entry.cardId ? '' : defaultAmount)
   const needsBranch = !plannedClass.branchId
   const [branchId, setBranchId] = useState(options.branches.length === 1 ? options.branches[0].id : '')
   const [error, setError] = useState<string | null>(null)
 
-  const submit = () => {
-    const value = Number.parseFloat(amount.replace(',', '.'))
-    if (!Number.isFinite(value) || value <= 0) return setError(t('amountRequired'))
-    if (needsBranch && !branchId) return setError(t('branchRequired'))
+  const pickCard = (id: string) => {
+    setCardId(id)
+    setAmount(id ? '' : defaultAmount)
     setError(null)
-    run(() => recordPlannedClassDeposit(entry.id, { amount: value, branchId: branchId || null }), {
-      success: t('saved'),
+  }
+  const cardOnly = !!cardId && !amount.trim()
+
+  const submit = () => {
+    const value = cardOnly ? 0 : Number.parseFloat(amount.replace(',', '.'))
+    if (!cardOnly && (!Number.isFinite(value) || value <= 0)) return setError(t('amountRequired'))
+    if (!cardOnly && needsBranch && !branchId) return setError(t('branchRequired'))
+    setError(null)
+    run(() => recordPlannedClassDeposit(entry.id, { amount: value, branchId: branchId || null, paymentCardId: cardId || null }), {
+      success: cardOnly ? t('cardSaved') : t('saved'),
       onSuccess: onClose,
     })
   }
@@ -395,6 +487,7 @@ function DepositForm({
   return (
     <>
       <FieldGroup>
+        <CardField id="deposit-card" cards={options.cards} value={cardId} onChange={pickCard} locked={entry.cardFromStudent} />
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor="deposit-amount">{t('amount')}</FieldLabel>
           <Input
@@ -407,6 +500,7 @@ function DepositForm({
             onChange={(e) => setAmount(e.target.value)}
             autoFocus
           />
+          {cardId && <FieldDescription>{t('cardHint')}</FieldDescription>}
         </Field>
         {needsBranch && options.branches.length > 1 && (
           <Field>
@@ -432,7 +526,7 @@ function DepositForm({
           {t('cancel')}
         </Button>
         <Button onClick={submit} disabled={pending}>
-          {pending && <Spinner />} {t('save')}
+          {pending && <Spinner />} {cardOnly ? t('saveCard') : t('save')}
         </Button>
       </ResponsiveDialogFooter>
     </>
