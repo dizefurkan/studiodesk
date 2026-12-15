@@ -101,6 +101,8 @@
     }
   },
   "table": {
+    "labels": "Etiketler",
+    "fillIns": "Eksik",
     "gender": "Cinsiyet",
     "sortBy": "{column} sütununa göre sırala",
     "studentName": "Öğrenci Adı",
@@ -3796,6 +3798,12 @@
       "maleLower": "erkek"
     },
     "polls": {
+      "gapFilled": "Eksik tamamlandı",
+      "gapOpen": "{count} {gender} eksik",
+      "balanced": "Dengeli",
+      "labelFilter": "Etiket",
+      "gapFilter": "Eksik durumu",
+      "gapFilters": {"open": "Eksiği olanlar", "filled": "Eksiği tamamlananlar", "invited": "Davet edilen var"},
       "untitled": "Adsız anket",
       "noCourse": "Sınıf eşleşmedi",
       "yes": "{count} geliyor",
@@ -3810,6 +3818,44 @@
       "emptyConnected": "Sınıf gruplarında açılan yeni anketler burada görünür.",
       "emptyNotConnected": "Anketlerin gelmesi için önce Bağlantı sekmesinden okuyucuyu bağlayın.",
       "search": "Anket ya da sınıf ara"
+    },
+    "fillIn": {
+      "statusLabel": "Durum",
+      "statuses": {
+        "invited": "Davet edildi",
+        "coming": "Geliyor",
+        "declined": "Gelemiyor"
+      },
+      "complete": "Eksik tamamlandı: {count} {gender} geliyor",
+      "summary": "{invited, plural, =0 {Bekleyen davet yok} other {# kişi cevap bekliyor}} · {coming} kişi geliyor",
+      "remove": "{name} listeden çıkar",
+      "dialogHint": "Eksiği kapatmak için öğrenci seçip listeye ekleyin, mesajla davet edin.",
+      "source": "Kimler",
+      "sources": {
+        "suggested": "Önerilenler (aynı seviye)",
+        "classes": "Aktif sınıflardaki öğrenciler",
+        "active": "Tüm aktif öğrenciler",
+        "all": "Tüm öğrenciler (pasifler dahil)"
+      },
+      "gender": "Cinsiyet",
+      "unknownGender": "Cinsiyeti belirtilmemiş",
+      "allGenders": "Tüm cinsiyetler",
+      "course": "Sınıf",
+      "allCourses": "Tüm sınıflar",
+      "label": "Etiket",
+      "allLabels": "Tüm etiketler",
+      "sort": "Sıralama",
+      "sorts": {
+        "name": "Ada göre",
+        "label": "Etikete göre",
+        "course": "Sınıfa göre"
+      },
+      "noMatch": "Bu filtrelere uyan öğrenci yok.",
+      "count": "{count, plural, one {# öğrenci} other {# öğrenci}}",
+      "added": "Eksikte",
+      "add": "Eksiğe ekle",
+      "passive": "Pasif",
+      "genderHint": "Cinsiyeti girilmemiş öğrenciler de listede; K/E ile buradan işaretleyebilirsiniz."
     },
     "poll": {
       "back": "WhatsApp",

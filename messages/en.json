@@ -101,6 +101,8 @@
     }
   },
   "table": {
+    "labels": "Labels",
+    "fillIns": "Gap",
     "gender": "Gender",
     "sortBy": "Sort by {column}",
     "studentName": "Student Name",
@@ -3796,6 +3798,12 @@
       "maleLower": "male"
     },
     "polls": {
+      "gapFilled": "Gap filled",
+      "gapOpen": "{count} {gender} short",
+      "balanced": "Balanced",
+      "labelFilter": "Label",
+      "gapFilter": "Gap",
+      "gapFilters": {"open": "Still short", "filled": "Gap filled", "invited": "Someone invited"},
       "untitled": "Untitled poll",
       "noCourse": "No class linked",
       "yes": "{count} coming",
@@ -3810,6 +3818,44 @@
       "emptyConnected": "New polls opened in class groups appear here.",
       "emptyNotConnected": "Link the reader in the Connection tab first so the polls come in.",
       "search": "Search polls or classes"
+    },
+    "fillIn": {
+      "statusLabel": "Status",
+      "statuses": {
+        "invited": "Invited",
+        "coming": "Coming",
+        "declined": "Can't come"
+      },
+      "complete": "Gap filled: {count} {gender} coming",
+      "summary": "{invited, plural, =0 {No pending invitations} one {# waiting for an answer} other {# waiting for an answer}} · {coming} coming",
+      "remove": "Remove {name} from the list",
+      "dialogHint": "Pick students to fill the gap, add them to the list and invite them by message.",
+      "source": "Who",
+      "sources": {
+        "suggested": "Suggested (same level)",
+        "classes": "Students in current classes",
+        "active": "All active students",
+        "all": "All students (passive too)"
+      },
+      "gender": "Gender",
+      "unknownGender": "Gender not set",
+      "allGenders": "All genders",
+      "course": "Class",
+      "allCourses": "All classes",
+      "label": "Label",
+      "allLabels": "All labels",
+      "sort": "Sort",
+      "sorts": {
+        "name": "By name",
+        "label": "By label",
+        "course": "By class"
+      },
+      "noMatch": "No student matches these filters.",
+      "count": "{count, plural, one {# student} other {# students}}",
+      "added": "On the list",
+      "add": "Add to fill-ins",
+      "passive": "Passive",
+      "genderHint": "Students without a gender are listed too; set it here with F/M."
     },
     "poll": {
       "back": "WhatsApp",

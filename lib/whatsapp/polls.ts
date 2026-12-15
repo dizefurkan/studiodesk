@@ -6,6 +6,10 @@ export type AttendanceRole = 'yes' | 'no' | 'ignore'
 export const GENDERS = ['female', 'male'] as const
 export type Gender = (typeof GENDERS)[number]
 
+/** A student asked to fill a gap in a lesson: asked, coming, or can't come */
+export const INVITATION_STATUSES = ['invited', 'coming', 'declined'] as const
+export type InvitationStatus = (typeof INVITATION_STATUSES)[number]
+
 const NO = /(gelemi|gelmi|gelmeyece|katılam|katılmı|katilam|katilmi|yokum|hayır|hayir|\bno\b|\bnot\b|can't|cannot|❌|👎|✖|🙁|☹|😞|😔|😢|😭|🚫|⛔)/iu
 const FEMALE = /(kad[ıi]n|bayan|\bkız|\bkiz|\bfemale|\bwom[ae]n|follower|takip[çc]i|💃|👩)/iu
 const MALE = /(erkek|\bbay\b|\bmale\b|\bm[ae]n\b|leader|lider|🕺|👨)/iu

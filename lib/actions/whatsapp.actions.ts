@@ -18,6 +18,8 @@ import {
   voteRole,
   type Gender,
   type OptionRole,
+  INVITATION_STATUSES,
+  type InvitationStatus,
 } from '@/lib/whatsapp/polls'
 
 // Reading groups, polls and partner suggestions: anyone who may message students.
@@ -63,7 +65,7 @@ export async function getWhatsAppOverview() {
         .order('subject'),
       admin
         .from('courses')
-        .select('id, name, day_of_week, start_time, branches!inner(organization_id)')
+        .select('id, name, day_of_week, start_time, branches!inner(organization_id), course_labels(labels(id, name))')
         .eq('branches.organization_id', orgId)
         .is('deleted_at', null)
         .order('name'),
@@ -79,6 +81,15 @@ export async function getWhatsAppOverview() {
     if (polls.error) throw polls.error
 
     const courseName = new Map((courses.data ?? []).map((c) => [c.id, c.name]))
+    const courseLabels = new Map(
+      (courses.data ?? []).map((c) => [
+        c.id,
+        (c.course_labels ?? [])
+          .map((cl) => cl.labels)
+          .filter((l): l is NonNullable<typeof l> => !!l)
+          .map((l) => ({ id: l.id, name: l.name })),
+      ])
+    )
     const groupRows = (groups.data ?? []).map((g) => {
       const members = g.whatsapp_group_members ?? []
       return {
@@ -102,6 +113,16 @@ export async function getWhatsAppOverview() {
       return true
     })
 
+    // Students asked to fill the gap of each poll
+    const { data: invited } = latestPolls.length
+      ? await admin
+          .from('whatsapp_poll_invitations')
+          .select('poll_id, status, students(first_name, last_name, gender)')
+          .in('poll_id', latestPolls.map((p) => p.id))
+          .eq('organization_id', orgId)
+          .order('created_at')
+      : { data: [] }
+
     const pollRows = latestPolls.map((p) => {
       const roles = parseOptionRoles(p.option_roles)
       let yes = 0
@@ -118,6 +139,16 @@ export async function getWhatsAppOverview() {
         } else if (role === 'no') no++
       }
       const group = groupById.get(p.group_id)
+      const diff = yesByGender.female - yesByGender.male
+      const need: { gender: Gender; count: number } | null =
+        diff > 0 ? { gender: 'male', count: diff } : diff < 0 ? { gender: 'female', count: -diff } : null
+      const invitations = (invited ?? [])
+        .filter((i) => i.poll_id === p.id && i.students)
+        .map((i) => ({
+          name: fullName(i.students!),
+          gender: asGender(i.students!.gender),
+          status: i.status as InvitationStatus,
+        }))
       return {
         id: p.id,
         question: p.question,
@@ -129,6 +160,9 @@ export async function getWhatsAppOverview() {
         yes,
         yesByGender,
         no,
+        need,
+        invitations,
+        labels: group?.courseId ? (courseLabels.get(group.courseId) ?? []) : [],
       }
     })
 
@@ -549,6 +583,24 @@ export async function getPollDetail(pollId: string) {
       candidates = candidates.sort((a, b) => Number(!b.phone) - Number(!a.phone) || a.name.localeCompare(b.name, 'tr'))
     }
 
+    // Students asked to come and fill the gap, with where each stands
+    const { data: invited } = await admin
+      .from('whatsapp_poll_invitations')
+      .select('id, status, created_at, students(id, first_name, last_name, phone, gender)')
+      .eq('poll_id', poll.id)
+      .eq('organization_id', orgId)
+      .order('created_at')
+    const invitations = (invited ?? [])
+      .filter((i) => i.students)
+      .map((i) => ({
+        id: i.id,
+        status: i.status as InvitationStatus,
+        studentId: i.students!.id,
+        name: fullName(i.students!),
+        phone: normalizePhone(i.students!.phone),
+        gender: asGender(i.students!.gender),
+      }))
+
     return {
       data: {
         id: poll.id,
@@ -566,6 +618,7 @@ export async function getPollDetail(pollId: string) {
         balance,
         need,
         candidates,
+        invitations,
       },
     }
   } catch (error) {
@@ -575,44 +628,217 @@ export async function getPollDetail(pollId: string) {
   }
 }
 
-/**
- * Any active student by name or phone, for the partner dialog of a poll (beyond the suggested
- * same-level ones). Students who opted out of messages are left out. At most 20.
- */
-export async function searchPartnerStudents(query: string) {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const PARTNER_PAGE_SIZE = 20
+
+/** Classes and labels of the organization, for the filters of the partner dialog. */
+export async function getPartnerFilterOptions() {
   const res = await whatsappAccess()
   if ('error' in res) return { error: res.error }
   const orgId = res.access.organizationId
-  const words = sanitizeSearch(query).split(' ').filter(Boolean)
-  if (words.length === 0) return { data: [] }
   try {
     const admin = createAdminClient()
+    const [courses, labels] = await Promise.all([
+      admin
+        .from('courses')
+        .select('id, name, branches!inner(organization_id)')
+        .eq('branches.organization_id', orgId)
+        .is('deleted_at', null)
+        .order('name'),
+      admin.from('labels').select('id, name').eq('organization_id', orgId).order('name'),
+    ])
+    return {
+      data: {
+        courses: (courses.data ?? []).map((c) => ({ id: c.id, name: c.name })),
+        labels: (labels.data ?? []).map((l) => ({ id: l.id, name: l.name })),
+      },
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('getPartnerFilterOptions failed:', error)
+    return { error: await actionError('fetchDataFailed') }
+  }
+}
+
+/**
+ * One page of students for the partner dialog of a poll, filtered and sorted on the server.
+ *  - source: suggested (the given same-level ids), classes (in a current class), active, all
+ *    (passive ones too). Students who opted out of messages are never listed.
+ *  - gender: female / male / unknown (not set yet) / all.
+ *  - excludeIds: those who already said they are coming.
+ */
+export async function getPartnerPage(input: {
+  source: string
+  gender: string
+  courseId?: string | null
+  labelId?: string | null
+  query?: string
+  sort: string
+  page: number
+  suggestedIds?: string[]
+  excludeIds?: string[]
+}) {
+  const res = await whatsappAccess()
+  if ('error' in res) return { error: res.error }
+  const orgId = res.access.organizationId
+  const validIds = (ids?: string[]) => (ids ?? []).filter((id) => UUID_RE.test(id)).slice(0, 1000)
+  const empty = { data: { rows: [], total: 0, page: 1, pageSize: PARTNER_PAGE_SIZE } }
+  try {
+    const admin = createAdminClient()
+    // Students the filters narrow the list down to (null = no restriction)
+    let only: Set<string> | null = null
+    const narrow = (ids: string[]) => {
+      only = only ? new Set(ids.filter((id) => only!.has(id))) : new Set(ids)
+    }
+    if (input.source === 'suggested') narrow(validIds(input.suggestedIds))
+    if (input.source === 'classes' || (input.courseId && UUID_RE.test(input.courseId))) {
+      let q = admin
+        .from('course_students')
+        .select('student_id, courses!inner(deleted_at, branches!inner(organization_id))')
+        .is('courses.deleted_at', null)
+        .eq('courses.branches.organization_id', orgId)
+      if (input.courseId && UUID_RE.test(input.courseId)) q = q.eq('course_id', input.courseId)
+      const { data } = await q
+      narrow((data ?? []).map((r) => r.student_id))
+    }
+    if (input.labelId && UUID_RE.test(input.labelId)) {
+      const { data } = await admin
+        .from('student_labels')
+        .select('student_id, labels!inner(organization_id)')
+        .eq('label_id', input.labelId)
+        .eq('labels.organization_id', orgId)
+      narrow((data ?? []).map((r) => r.student_id))
+    }
+    const restricted = only as Set<string> | null
+    if (restricted && restricted.size === 0) return empty
+
     let q = admin
       .from('students')
-      .select('id, first_name, last_name, phone, gender, course_students(courses(id, name, deleted_at))')
+      .select(
+        'id, first_name, last_name, phone, gender, is_active, course_students(courses(id, name, deleted_at)), student_labels(labels(id, name))'
+      )
       .eq('organization_id', orgId)
-      .eq('is_active', true)
       .is('deleted_at', null)
       .eq('messages_opt_out', false)
-    // Every word must match the first name, last name or phone
-    for (const w of words) q = q.or(`first_name.ilike.%${w}%,last_name.ilike.%${w}%,phone.ilike.%${w}%`)
-    const { data, error } = await q.order('first_name').limit(20)
+    if (input.source !== 'all') q = q.eq('is_active', true)
+    if (restricted) q = q.in('id', [...restricted])
+    if (input.gender === 'female' || input.gender === 'male') q = q.eq('gender', input.gender)
+    else if (input.gender === 'unknown') q = q.is('gender', null)
+    for (const w of sanitizeSearch(input.query ?? '').split(' ').filter(Boolean)) {
+      q = q.or(`first_name.ilike.%${w}%,last_name.ilike.%${w}%,phone.ilike.%${w}%`)
+    }
+    const { data, error } = await q
     if (error) throw error
-    return {
-      data: (data ?? []).map((s) => ({
+
+    const exclude = new Set(validIds(input.excludeIds))
+    const rows = (data ?? [])
+      .filter((s) => !exclude.has(s.id))
+      .map((s) => ({
         id: s.id,
         name: fullName(s),
         phone: normalizePhone(s.phone),
         gender: asGender(s.gender),
+        isActive: s.is_active,
         courses: (s.course_students ?? [])
           .map((cs) => cs.courses)
           .filter((x): x is NonNullable<typeof x> => !!x && !x.deleted_at)
-          .map((x) => x.name),
-      })),
+          .map((x) => ({ id: x.id, name: x.name })),
+        labels: (s.student_labels ?? [])
+          .map((sl) => sl.labels)
+          .filter((l): l is NonNullable<typeof l> => !!l)
+          .map((l) => ({ id: l.id, name: l.name })),
+      }))
+    const first = (xs: { name: string }[]) => xs.map((x) => x.name).sort((a, b) => a.localeCompare(b, 'tr'))[0] ?? '\uffff'
+    const byName = (a: (typeof rows)[number], b: (typeof rows)[number]) => a.name.localeCompare(b.name, 'tr')
+    rows.sort((a, b) =>
+      input.sort === 'label'
+        ? first(a.labels).localeCompare(first(b.labels), 'tr') || byName(a, b)
+        : input.sort === 'course'
+          ? first(a.courses).localeCompare(first(b.courses), 'tr') || byName(a, b)
+          : byName(a, b)
+    )
+    const pages = Math.max(1, Math.ceil(rows.length / PARTNER_PAGE_SIZE))
+    const page = Math.min(Math.max(1, Math.floor(input.page) || 1), pages)
+    return {
+      data: {
+        rows: rows.slice((page - 1) * PARTNER_PAGE_SIZE, page * PARTNER_PAGE_SIZE),
+        total: rows.length,
+        page,
+        pageSize: PARTNER_PAGE_SIZE,
+      },
     }
   } catch (error) {
     unstable_rethrow(error)
-    console.error('searchPartnerStudents failed:', error)
+    console.error('getPartnerPage failed:', error)
     return { error: await actionError('fetchDataFailed') }
+  }
+}
+
+/** Puts a student on the poll's fill-in list (asked to come and even out the couples). */
+export async function invitePartner(pollId: string, studentId: string) {
+  const res = await whatsappAccess()
+  if ('error' in res) return { error: res.error }
+  const orgId = res.access.organizationId
+  try {
+    const admin = createAdminClient()
+    const [{ data: poll }, { data: student }] = await Promise.all([
+      admin.from('whatsapp_polls').select('id').eq('id', pollId).eq('organization_id', orgId).maybeSingle(),
+      admin.from('students').select('id').eq('id', studentId).eq('organization_id', orgId).is('deleted_at', null).maybeSingle(),
+    ])
+    if (!poll) return { error: await actionError('whatsappNotFound') }
+    if (!student) return { error: await actionError('studentNotFound') }
+    const { error } = await admin
+      .from('whatsapp_poll_invitations')
+      .upsert(
+        { organization_id: orgId, poll_id: poll.id, student_id: student.id, created_by: res.access.userId },
+        { onConflict: 'poll_id,student_id', ignoreDuplicates: true }
+      )
+    if (error) throw error
+    return {}
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('invitePartner failed:', error)
+    return { error: await actionError('whatsappSaveFailed') }
+  }
+}
+
+/** Where an invited student stands: asked, coming or can't come. */
+export async function setInvitationStatus(invitationId: string, status: string) {
+  const res = await whatsappAccess()
+  if ('error' in res) return { error: res.error }
+  if (!(INVITATION_STATUSES as readonly string[]).includes(status)) return { error: await actionError('invalidInput') }
+  try {
+    const { data, error } = await createAdminClient()
+      .from('whatsapp_poll_invitations')
+      .update({ status })
+      .eq('id', invitationId)
+      .eq('organization_id', res.access.organizationId)
+      .select('id')
+    if (error) throw error
+    if (!data?.length) return { error: await actionError('whatsappNotFound') }
+    return {}
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('setInvitationStatus failed:', error)
+    return { error: await actionError('whatsappSaveFailed') }
+  }
+}
+
+/** Takes a student off the poll's fill-in list. */
+export async function removeInvitation(invitationId: string) {
+  const res = await whatsappAccess()
+  if ('error' in res) return { error: res.error }
+  try {
+    const { error } = await createAdminClient()
+      .from('whatsapp_poll_invitations')
+      .delete()
+      .eq('id', invitationId)
+      .eq('organization_id', res.access.organizationId)
+    if (error) throw error
+    return {}
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('removeInvitation failed:', error)
+    return { error: await actionError('whatsappDeleteFailed') }
   }
 }
