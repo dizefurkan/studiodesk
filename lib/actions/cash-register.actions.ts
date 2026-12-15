@@ -416,6 +416,38 @@ function startOfDayUtc(day: string, timeZone: string): string {
  * Cash entries for the cash register page, filtered on the server: branch, type, category and
  * a day range (inclusive, in the studio's time zone). Not paginated; capped for safety.
  */
+/**
+ * What is in the cash register now: every income minus every expense since the start, not just
+ * the chosen period (the "Mevcut bakiye" of the old portal). Optionally for one branch.
+ */
+export async function getCashBalance(branchId?: string) {
+  const organization = await getOrganization()
+  if (!organization) return { error: await actionError('noOrganization'), data: 0 }
+  try {
+    const admin = createAdminClient()
+    let total = 0
+    // Read in pages: the API returns at most 1000 rows at a time
+    for (let from = 0; ; from += 1000) {
+      let query = admin
+        .from('cash_transactions')
+        .select('type, amount, branches!inner(organization_id)')
+        .eq('branches.organization_id', organization.id)
+        .order('id')
+        .range(from, from + 999)
+      if (branchId) query = query.eq('branch_id', branchId)
+      const { data, error } = await query
+      if (error) throw error
+      for (const t of data ?? []) total += t.type === 'income' ? Number(t.amount) : -Number(t.amount)
+      if (!data || data.length < 1000) break
+    }
+    return { data: Math.round(total * 100) / 100 }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('Error in getCashBalance:', error)
+    return { error: await actionError('fetchTransactionsFailed'), data: 0 }
+  }
+}
+
 export async function getCashTransactions(filters: {
   branchId?: string
   type?: 'income' | 'expense'

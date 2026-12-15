@@ -1231,7 +1231,9 @@
     "newTransaction": "Yeni işlem",
     "expenses": "Giderler",
     "instructorPay": "Eğitmen ödemeleri",
-    "netBalance": "Net bakiye",
+    "currentBalance": "Mevcut bakiye",
+    "currentBalanceHint": "Kasadaki para: başlangıçtan bugüne gelir − gider",
+    "netBalance": "Dönem neti",
     "loadError": "Kasa yüklenirken hata oluştu",
     "loadErrorHint": "Sayfayı yenilemeyi deneyin",
     "instructorPayment": "Eğitmen ödemesi — {name}",
@@ -1253,7 +1255,7 @@
     "searchPlaceholder": "Açıklama, kategori veya şube ara…",
     "empty": "Bu dönemde kayıt yok",
     "accruedHint": "Derslerden doğan, kasadan çıkmaz",
-    "netHint": "Gelir − gider"
+    "netHint": "Seçili dönemde gelir − gider"
   },
   "addStudentDialog": {
     "activeOnly": "Yalnızca bu ders türünde aktif paketi ya da kartı olan öğrencileri göster",

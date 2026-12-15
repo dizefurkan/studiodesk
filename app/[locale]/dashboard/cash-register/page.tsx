@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
-import { Plus, TrendingDown, TrendingUp, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Landmark, Plus, TrendingDown, TrendingUp, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import { getCashTransactions, getInstructorEarningsByBranch } from '@/lib/actions/cash-register.actions'
+import { getCashBalance, getCashTransactions, getInstructorEarningsByBranch } from '@/lib/actions/cash-register.actions'
 import { getBranches } from '@/lib/actions/branches.actions'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { getPayAccess } from '@/lib/auth/payAccess'
@@ -52,11 +52,13 @@ export default async function CashRegisterPage({
 
   const access = await getPayAccess()
   const canSeePay = !!access?.canManage
-  const [transactionsResult, branchesResult, earningsResult] = await Promise.all([
+  const [transactionsResult, branchesResult, earningsResult, balanceResult] = await Promise.all([
     // Branch and period apply to the totals; type and category only narrow the list
     getCashTransactions({ branchId, from: range.from, to: range.to }),
     getBranches(undefined, 1, 500),
     canSeePay ? getInstructorEarningsByBranch(branchId, range.from, range.to) : Promise.resolve({ data: [] }),
+    // All-time: what is in the register now, whatever period is chosen
+    getCashBalance(branchId),
   ])
   const transactions = transactionsResult.data ?? []
   const branches = (branchesResult.data ?? []).map((b) => ({ id: b.id, name: b.name }))
@@ -85,7 +87,15 @@ export default async function CashRegisterPage({
         }))),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
 
+  const cashBalance = balanceResult.data ?? 0
   const cards: Array<{ label: string; value: number; icon: LucideIcon; tone: string; hint?: string }> = [
+    {
+      label: tx('currentBalance'),
+      value: cashBalance,
+      icon: Landmark,
+      tone: cashBalance >= 0 ? 'text-foreground' : 'text-danger',
+      hint: tx('currentBalanceHint'),
+    },
     { label: tx('income'), value: income, icon: TrendingUp, tone: 'text-success' },
     { label: tx('expenses'), value: expenses, icon: TrendingDown, tone: 'text-danger' },
     ...(canSeePay
@@ -108,7 +118,7 @@ export default async function CashRegisterPage({
         }
       />
 
-      <div className={cn('grid grid-cols-2 gap-3', cards.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
+      <div className={cn('grid grid-cols-2 gap-3', cards.length === 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4')}>
         {cards.map((c) => (
           <Card key={c.label} className="min-w-0 gap-1 p-4">
             <div className="flex items-center justify-between gap-2">

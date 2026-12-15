@@ -1231,7 +1231,9 @@
     "newTransaction": "New transaction",
     "expenses": "Expenses",
     "instructorPay": "Instructor pay",
-    "netBalance": "Net balance",
+    "currentBalance": "Current balance",
+    "currentBalanceHint": "Money in the register: all income − expenses to date",
+    "netBalance": "Period net",
     "loadError": "Error loading the cash register",
     "loadErrorHint": "Please try refreshing the page",
     "instructorPayment": "Instructor payment — {name}",
@@ -1253,7 +1255,7 @@
     "searchPlaceholder": "Search description, category or branch…",
     "empty": "No entries in this period",
     "accruedHint": "Owed for lessons; not cash out",
-    "netHint": "Income − expenses"
+    "netHint": "Income − expenses in the chosen period"
   },
   "addStudentDialog": {
     "activeOnly": "Show only students with an active package for this class type or a card",
