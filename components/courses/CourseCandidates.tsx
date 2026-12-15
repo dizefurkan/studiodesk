@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Send, Tag, UserPlus, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
@@ -19,10 +21,7 @@ import {
 } from '@/components/common/ResponsiveDialog'
 import { getCourseCandidateSummary, getCourseCandidates } from '@/lib/actions/labels.actions'
 import { addStudentToCourse } from '@/lib/actions/course-students.actions'
-import type { ActionData } from '@/lib/types/actions'
 
-type Summary = ActionData<typeof getCourseCandidateSummary>
-type CandidatePage = ActionData<typeof getCourseCandidates>
 
 /**
  * Button with the number of active students who share a label (e.g. level) with the course
@@ -31,18 +30,11 @@ type CandidatePage = ActionData<typeof getCourseCandidates>
  */
 export function CourseCandidates({ courseId, onAdded }: { courseId: string; onAdded: () => void }) {
   const t = useTranslations('labels.candidates')
-  const [summary, setSummary] = useState<Summary | null>(null)
   const [open, setOpen] = useState(false)
-
-  const loadSummary = () =>
-    getCourseCandidateSummary(courseId).then((res) => {
-      if (res.data) setSummary(res.data)
-    })
-
-  useEffect(() => {
-    void loadSummary()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when the course changes
-  }, [courseId])
+  const { data: summary } = useQuery({
+    queryKey: ['course-candidates', courseId, 'summary'],
+    queryFn: () => unwrap(getCourseCandidateSummary(courseId)),
+  })
 
   return (
     <>
@@ -63,10 +55,7 @@ export function CourseCandidates({ courseId, onAdded }: { courseId: string; onAd
           {open && (
             <CandidateList
               courseId={courseId}
-              onAdded={() => {
-                void loadSummary()
-                onAdded()
-              }}
+              onAdded={onAdded}
             />
           )}
         </ResponsiveDialogContent>
@@ -80,10 +69,8 @@ function CandidateList({ courseId, onAdded }: { courseId: string; onAdded: () =>
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
   const [page, setPage] = useState(1)
-  const [result, setResult] = useState<CandidatePage | null>(null)
-  const [loading, startLoading] = useTransition()
   const [adding, setAdding] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -93,18 +80,12 @@ function CandidateList({ courseId, onAdded }: { courseId: string; onAdded: () =>
     return () => clearTimeout(timer)
   }, [query])
 
-  useEffect(() => {
-    let cancelled = false
-    startLoading(async () => {
-      const res = await getCourseCandidates(courseId, { query: debounced, page })
-      if (cancelled) return
-      if (res.error) toast.error(res.error)
-      if (res.data) setResult(res.data)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [courseId, debounced, page, reloadKey])
+  // Pages already seen come from the cache; the previous page stays on screen while the next loads
+  const { data: result, isFetching: loading } = useQuery({
+    queryKey: ['course-candidates', courseId, 'list', debounced, page],
+    queryFn: () => unwrap(getCourseCandidates(courseId, { query: debounced, page })),
+    placeholderData: keepPreviousData,
+  })
 
   const add = async (studentId: string) => {
     setAdding(studentId)
@@ -115,7 +96,7 @@ function CandidateList({ courseId, onAdded }: { courseId: string; onAdded: () =>
       return
     }
     toast.success(t('added'))
-    setReloadKey((k) => k + 1)
+    void queryClient.invalidateQueries({ queryKey: ['course-candidates', courseId] })
     onAdded()
   }
 

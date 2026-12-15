@@ -2,11 +2,13 @@
 
 import { useRouter } from '@/i18n/navigation'
 import { useTransition } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-/** Runs a server action, toasts its error/success and refreshes server data. */
+/** Runs a server action, toasts its error/success and refreshes server data (pages and cached lists). */
 export function useServerAction() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [pending, startTransition] = useTransition()
 
   function run(
@@ -22,6 +24,7 @@ export function useServerAction() {
       if (success) toast.success(success)
       onSuccess?.()
       router.refresh()
+      void queryClient.invalidateQueries()
     })
   }
 

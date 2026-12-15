@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,24 +24,14 @@ export function PerformancePanel({ branches }: { branches: { id: string; name: s
   const t = useTranslations('crm.performance')
   const [range, setRange] = useState<PerformanceRange>('90d')
   const [branch, setBranch] = useState(ALL)
-  const [data, setData] = useState<Performance | null>(null)
-  // The filters the shown numbers belong to; loading while they differ from the chosen ones
-  const key = `${range}|${branch}`
-  const [loadedKey, setLoadedKey] = useState<string | null>(null)
-  const loading = loadedKey !== key
-
-  useEffect(() => {
-    let cancelled = false
-    getCrmPerformance({ range, branchId: branch === ALL ? null : branch }).then((res) => {
-      if (cancelled) return
-      setLoadedKey(`${range}|${branch}`)
-      if (res.error || !res.data) return void toast.error(res.error)
-      setData(res.data)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [range, branch])
+  // Cached per range and branch; the numbers shown stay while new ones load
+  const query = useQuery({
+    queryKey: ['crm-performance', range, branch],
+    queryFn: () => unwrap(getCrmPerformance({ range, branchId: branch === ALL ? null : branch })),
+    placeholderData: keepPreviousData,
+  })
+  const data: Performance | null = query.data ?? null
+  const loading = query.isFetching
 
   return (
     <div className="space-y-4">

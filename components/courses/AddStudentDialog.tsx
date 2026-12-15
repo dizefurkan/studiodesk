@@ -1,7 +1,9 @@
 'use client'
 
 import { useRouter } from '@/i18n/navigation'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, CircleAlert, Plus } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -82,40 +84,33 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
   const locale = useLocale()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
-  const [students, setStudents] = useState<Student[]>([])
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set())
   const [searchQuery, setSearchQuery] = useState('')
-  const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set())
   const [payFilter, setPayFilter] = useState<PayFilter>('canAttend')
   const [genderFilter, setGenderFilter] = useState<GenderFilter>('all')
   const [sort, setSort] = useState<Sort>('name')
-  const [loading, setLoading] = useState(false)
   const [addingStudents, setAddingStudents] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Load students when dialog opens
-  useEffect(() => {
-    if (!isOpen) return
-
-    const loadStudents = async () => {
-      setLoading(true)
-      setError(null)
-
-      // The class's current students are left out of the list
-      const [result, enrolled] = await Promise.all([getStudentsWithPackages(), getCourseStudents(courseId)])
-
-      if (result.error) {
-        setError(result.error)
-      } else if (result.data) {
-        setStudents(result.data)
-      }
-      setEnrolledIds(new Set((enrolled.data ?? []).map((e) => e.student_id)))
-
-      setLoading(false)
-    }
-
-    loadStudents()
-  }, [isOpen, courseId])
+  // Loaded when the dialog opens; cached, so opening it again is instant
+  const studentsQuery = useQuery({
+    queryKey: ['students-with-packages'],
+    queryFn: () => unwrap(getStudentsWithPackages()),
+    enabled: isOpen,
+  })
+  // The class's current students are left out of the list
+  const enrolledQuery = useQuery({
+    queryKey: ['course-students', courseId],
+    queryFn: () => unwrap(getCourseStudents(courseId)),
+    enabled: isOpen,
+  })
+  const students = useMemo<Student[]>(() => studentsQuery.data ?? [], [studentsQuery.data])
+  const enrolledIds = useMemo(
+    () => new Set((enrolledQuery.data ?? []).map((e) => e.student_id)),
+    [enrolledQuery.data]
+  )
+  const loading = studentsQuery.isPending && isOpen
+  const loadError = studentsQuery.error?.message ?? null
 
   // Search (name, e-mail, phone), filters and sort; students already in the class are left out
   const filteredStudents = useMemo(() => {
@@ -216,10 +211,10 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
           </DialogDescription>
         </DialogHeader>
 
-        {error && (
+        {(error || loadError) && (
           <Alert variant="destructive">
             <CircleAlert />
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{error ?? loadError}</AlertDescription>
           </Alert>
         )}
 

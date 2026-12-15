@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useTranslations } from 'next-intl'
 import { ArrowRightLeft, BookOpen, ChevronRight, MoreHorizontal, Plus, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -54,32 +56,23 @@ export function StudentCoursesSection({
   const { DAYS: SHORT_DAYS } = useLocaleNames({ weekday: 'short' })
   const router = useRouter()
   const confirm = useConfirm()
-  const [courses, setCourses] = useState<CourseWithStats[] | null>(null)
-  const [past, setPast] = useState<PastCourse[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  const queryClient = useQueryClient()
   // null: closed; {}: add a class; { fromCourse }: move out of that class
   const [dialog, setDialog] = useState<{ fromCourse?: { id: string; name: string } } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    getStudentEnrolledCourses(studentId).then((res) => {
-      if (cancelled) return
-      if (res.error) setError(res.error)
-      else {
-        setCourses([...(res.data?.active ?? []), ...(res.data?.completed ?? [])])
-        setPast(res.data?.past ?? [])
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [studentId, reloadKey])
+  // Cached per student: shown at once when the page is opened again, refreshed in the background
+  const query = useQuery({
+    queryKey: ['student-courses', studentId],
+    queryFn: () => unwrap(getStudentEnrolledCourses(studentId)),
+  })
+  const courses: CourseWithStats[] | null = query.data ? [...query.data.active, ...query.data.completed] : null
+  const past: PastCourse[] = query.data?.past ?? []
+  const error = query.error ? query.error.message : null
 
   const reload = useCallback(() => {
-    setReloadKey((k) => k + 1)
+    void queryClient.invalidateQueries({ queryKey: ['student-courses', studentId] })
+    void queryClient.invalidateQueries({ queryKey: ['course-students'] })
     router.refresh()
-  }, [router])
+  }, [queryClient, router, studentId])
 
   const remove = async (c: CourseWithStats) => {
     const ok = await confirm({

@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
@@ -24,24 +24,15 @@ export function GroupMembersSheet({
 }) {
   const t = useTranslations('whatsapp.members')
   const { pending, run } = useServerAction()
-  const [data, setData] = useState<Members | null>(null)
   const groupId = group?.id ?? null
-
-  // The parent remounts this sheet per group (key), so one load on mount is enough
-  const load = useCallback(() => {
-    if (!groupId) return
-    void getGroupMembers(groupId).then((res) => {
-      if (res.error || !res.data) {
-        toast.error(res.error)
-        return
-      }
-      setData(res.data)
-    })
-  }, [groupId])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  // Cached per group: reopening the members of a group is instant
+  const membersQuery = useQuery({
+    queryKey: ['group-members', groupId],
+    queryFn: () => unwrap(getGroupMembers(groupId!)),
+    enabled: !!groupId,
+  })
+  const data: Members | null = membersQuery.data ?? null
+  const load = () => void membersQuery.refetch()
 
   const studentById = new Map((data?.students ?? []).map((s) => [s.id, s]))
 

@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ArrowRightLeft, CalendarPlus, UserMinus, UserPlus } from 'lucide-react'
@@ -64,9 +66,19 @@ export function CourseStudentsSection({
   const router = useRouter()
   const confirm = useConfirm()
   const { currency } = useOrganizationPrefs()
-  const [students, setStudents] = useState<CourseStudent[]>([])
-  const [former, setFormer] = useState<FormerStudent[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const queryClient = useQueryClient()
+  // Cached per course: shown at once when the page is opened again, refreshed in the background
+  const studentsQuery = useQuery({
+    queryKey: ['course-students', courseId],
+    queryFn: () => unwrap(getCourseStudents(courseId)),
+  })
+  const formerQuery = useQuery({
+    queryKey: ['course-former', courseId],
+    queryFn: () => unwrap(getFormerCourseStudents(courseId)),
+  })
+  const students = useMemo<CourseStudent[]>(() => studentsQuery.data ?? [], [studentsQuery.data])
+  const former: FormerStudent[] = formerQuery.data ?? []
+  const isLoading = studentsQuery.isPending
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = useState<Filter>('active')
   const [moving, setMoving] = useState<{ studentId: string } | null>(null)
@@ -78,24 +90,14 @@ export function CourseStudentsSection({
     onLoadedRef.current = onStudentsLoaded
   })
 
-  const load = useCallback(async () => {
-    setIsLoading(true)
-    const [current, past] = await Promise.all([getCourseStudents(courseId), getFormerCourseStudents(courseId)])
-    if (current.data) {
-      setStudents(current.data)
-      onLoadedRef.current?.(current.data.filter((s) => s.students?.is_active !== false).length)
-    }
-    setFormer(past.data ?? [])
-    setIsLoading(false)
-  }, [courseId])
-
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load()
-  }, [load])
+    if (studentsQuery.data) onLoadedRef.current?.(studentsQuery.data.filter((s) => s.students?.is_active !== false).length)
+  }, [studentsQuery.data])
 
   const changed = () => {
-    void load()
+    void queryClient.invalidateQueries({ queryKey: ['course-students', courseId] })
+    void queryClient.invalidateQueries({ queryKey: ['course-former', courseId] })
+    void queryClient.invalidateQueries({ queryKey: ['course-candidates', courseId] })
     onChanged?.()
     router.refresh()
   }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { CourseStudentsSection } from './CourseStudentsSection'
 import { AddStudentDialog } from './AddStudentDialog'
@@ -19,15 +20,15 @@ interface CourseStudentsContainerProps {
 
 export function CourseStudentsContainer({ courseId, courseName, danceTypeId, branchId, labelIds = [] }: CourseStudentsContainerProps) {
   const t = useTranslations()
-  const [refreshKey, setRefreshKey] = useState(0)
+  const queryClient = useQueryClient()
   const [studentCount, setStudentCount] = useState(0)
-  // Bumped when someone leaves or rejoins the class, so the same-level list reloads too
-  const [candidatesKey, setCandidatesKey] = useState(0)
 
+  // Someone joined the class: reload its students and the same-level suggestions
   const handleStudentsAdded = () => {
-    // Trigger a re-render of CourseStudentsSection by changing the key
-    // This will cause the component to unmount and remount, reloading the student list
-    setRefreshKey((prev) => prev + 1)
+    void queryClient.invalidateQueries({ queryKey: ['course-students', courseId] })
+    void queryClient.invalidateQueries({ queryKey: ['course-former', courseId] })
+    void queryClient.invalidateQueries({ queryKey: ['course-candidates', courseId] })
+    void queryClient.invalidateQueries({ queryKey: ['students-with-packages'] })
   }
 
   return (
@@ -42,7 +43,7 @@ export function CourseStudentsContainer({ courseId, courseName, danceTypeId, bra
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <CourseCandidates
-            key={`candidates-${refreshKey}-${candidatesKey}-${labelIds.join(',')}`}
+            key={`candidates-${labelIds.join(',')}`}
             courseId={courseId}
             onAdded={handleStudentsAdded}
           />
@@ -54,14 +55,12 @@ export function CourseStudentsContainer({ courseId, courseName, danceTypeId, bra
           />
         </div>
       </div>
-      <CourseStudentsSection 
-        key={`students-${refreshKey}`} 
+      <CourseStudentsSection
         courseId={courseId}
         courseName={courseName}
         danceTypeId={danceTypeId}
         branchId={branchId}
         onStudentsLoaded={setStudentCount}
-        onChanged={() => setCandidatesKey((k) => k + 1)}
       />
     </div>
   )

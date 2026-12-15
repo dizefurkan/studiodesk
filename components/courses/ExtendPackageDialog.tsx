@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
+import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
@@ -98,24 +100,20 @@ export function ExtendPackageDialog({
     })
 
   // --- new package ---
-  const [catalog, setCatalog] = useState<CatalogPackage[] | null>(null)
   const [catalogPackageId, setCatalogPackageId] = useState('')
   const [price, setPrice] = useState('')
   const [branchId, setBranchId] = useState('')
-  useEffect(() => {
-    let cancelled = false
-    getPackages(undefined, 1, 200).then((res) => {
-      if (cancelled) return
-      setCatalog(
-        (res.data ?? [])
-          .filter((p) => p.dance_type_id === danceTypeId)
-          .map((p) => ({ id: p.id, name: p.name, total_credits: p.total_credits, price: Number(p.price) }))
-      )
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [danceTypeId])
+  // The studio's packages, cached for every class page; this class's dance type only
+  const packagesQuery = useQuery({
+    queryKey: ['packages'],
+    queryFn: () => unwrap(getPackages(undefined, 1, 200)),
+    staleTime: 5 * 60_000,
+  })
+  const catalog: CatalogPackage[] | null = packagesQuery.data
+    ? packagesQuery.data
+        .filter((p) => p.dance_type_id === danceTypeId)
+        .map((p) => ({ id: p.id, name: p.name, total_credits: p.total_credits, price: Number(p.price) }))
+    : null
   const chosen = catalog?.find((p) => p.id === catalogPackageId)
   const total = price ? Number(price) : chosen?.price
 

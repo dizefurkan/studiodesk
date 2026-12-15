@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -23,9 +25,7 @@ import {
   getCourseOptionsForStudent,
   moveStudentToCourse,
 } from '@/lib/actions/course-students.actions'
-import type { ActionData } from '@/lib/types/actions'
 
-type CourseOption = ActionData<typeof getCourseOptionsForStudent>[number]
 
 /**
  * Pick a class for the student: either to add them to it, or to move them there from
@@ -47,19 +47,15 @@ export function StudentCourseDialog({
 }) {
   const t = useTranslations('studentCourses.change')
   const { DAYS } = useLocaleNames()
-  const [options, setOptions] = useState<CourseOption[] | null>(null)
   const [selected, setSelected] = useState('')
-  const [loading, startLoading] = useTransition()
   const [saving, startSaving] = useTransition()
+  const queryClient = useQueryClient()
 
-  useEffect(() => {
-    if (!open) return
-    startLoading(async () => {
-      const res = await getCourseOptionsForStudent(studentId)
-      if (res.error) toast.error(res.error)
-      setOptions(res.data ?? [])
-    })
-  }, [open, studentId])
+  const { data: options, isPending: loading } = useQuery({
+    queryKey: ['student-course-options', studentId],
+    queryFn: () => unwrap(getCourseOptionsForStudent(studentId)),
+    enabled: open,
+  })
 
   const choices = (options ?? [])
     .filter((c) => !c.enrolled)
@@ -75,6 +71,10 @@ export function StudentCourseDialog({
         return
       }
       toast.success(fromCourse ? t('moved') : t('added'))
+      // Class lists changed: this student's classes and both classes' student lists
+      void queryClient.invalidateQueries({ queryKey: ['student-course-options', studentId] })
+      void queryClient.invalidateQueries({ queryKey: ['course-students'] })
+      void queryClient.invalidateQueries({ queryKey: ['course-candidates'] })
       onOpenChange(false)
       onDone()
     })

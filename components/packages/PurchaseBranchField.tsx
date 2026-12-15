@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useTranslations } from 'next-intl'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -24,23 +26,20 @@ export function PurchaseBranchField({
   disabled?: boolean
 }) {
   const t = useTranslations('purchaseBranch')
-  const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([])
+  // The organization's branches, cached for every sale form
+  const { data: branches = [] } = useQuery({
+    queryKey: ['branches'],
+    queryFn: async () => (await unwrap(getBranches(undefined, 1, 200))).map((b) => ({ id: b.id, name: b.name })),
+    staleTime: 5 * 60_000,
+  })
 
+  // Preselect once the branches are known; the parent keeps the chosen value afterwards
   useEffect(() => {
-    let cancelled = false
-    getBranches(undefined, 1, 200).then((res) => {
-      if (cancelled) return
-      const list = (res.data ?? []).map((b) => ({ id: b.id, name: b.name }))
-      setBranches(list)
-      const preferred = list.find((b) => b.id === defaultBranchId) ?? list[0]
-      if (preferred) onChange(preferred.id)
-    })
-    return () => {
-      cancelled = true
-    }
-    // Load once; the parent keeps the chosen value afterwards
+    if (value || branches.length === 0) return
+    const preferred = branches.find((b) => b.id === defaultBranchId) ?? branches[0]
+    if (preferred) onChange(preferred.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [branches])
 
   if (branches.length < 2) return null
 

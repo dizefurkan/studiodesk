@@ -1,7 +1,8 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { Card } from '@/components/ui/card'
 import {
   getInstructorAttendanceHistory,
@@ -23,25 +24,12 @@ export function InstructorAttendanceHistory({
 }: InstructorAttendanceHistoryProps) {
   const tx = useTranslations('instructorAttendance')
   const locale = useLocale()
-  const [sessions, setSessions] = useState<Session[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const loadHistory = async () => {
-      try {
-        const result = await getInstructorAttendanceHistory(instructorId)
-        if (result.data) {
-          setSessions(result.data)
-        }
-      } catch (error) {
-        console.error('Error loading instructor attendance history:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadHistory()
-  }, [instructorId])
+  // Cached per instructor: going back to the page shows it at once
+  const { data, isPending: loading } = useQuery({
+    queryKey: ['instructor-attendance', instructorId],
+    queryFn: () => unwrap(getInstructorAttendanceHistory(instructorId)),
+  })
+  const sessions = (data ?? []) as Session[]
 
   if (loading) {
     return (

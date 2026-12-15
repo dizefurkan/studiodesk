@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { Check, CheckCheck, ChevronsUpDown, ExternalLink, MessageCircle, MessageSquare, SkipForward } from 'lucide-react'
@@ -160,9 +162,7 @@ export function SendPanel({
   const [courseIds, setCourseIds] = useState<string[]>(initialCourseIds ?? [])
   const [labelId, setLabelId] = useState(initialLabelId ?? '')
   const needsCourse = COURSE_AUDIENCES.includes(audience)
-  const [recipients, setRecipients] = useState<Recipient[]>([])
   const [sent, setSent] = useState<Set<string>>(new Set())
-  const [loading, startLoading] = useTransition()
   const [query, setQuery] = useState('')
   const [creditFilter, setCreditFilter] = useState<CreditFilter>('all')
   const [sort, setSort] = useState<Sort>('credits')
@@ -170,18 +170,29 @@ export function SendPanel({
   const [pageSize, setPageSize] = useState(20)
   const courseKey = courseIds.join(',')
 
-  useEffect(() => {
-    startLoading(async () => {
-      const res = await getMessageRecipients({
-        audience,
-        courseIds: courseKey ? courseKey.split(',') : undefined,
-        labelId: labelId || undefined,
-      })
-      setRecipients(res.data ?? [])
-      setSent(new Set())
-      setPage(1)
-    })
-  }, [audience, courseKey, labelId])
+  // Cached per audience: switching back to a list seen before shows it at once
+  const recipientsQuery = useQuery({
+    queryKey: ['message-recipients', audience, courseKey, labelId],
+    queryFn: () =>
+      unwrap(
+        getMessageRecipients({
+          audience,
+          courseIds: courseKey ? courseKey.split(',') : undefined,
+          labelId: labelId || undefined,
+        })
+      ),
+  })
+  const recipients = useMemo<Recipient[]>(() => recipientsQuery.data ?? [], [recipientsQuery.data])
+  const loading = recipientsQuery.isPending
+
+  // A different audience starts with nothing opened, on the first page
+  const audienceKey = `${audience}|${courseKey}|${labelId}`
+  const [lastAudienceKey, setLastAudienceKey] = useState(audienceKey)
+  if (audienceKey !== lastAudienceKey) {
+    setLastAudienceKey(audienceKey)
+    setSent(new Set())
+    setPage(1)
+  }
 
   // Keep the choice in the URL so a reload or a shared link opens the same list
   const syncUrl = (patch: Record<string, string | null>) => {

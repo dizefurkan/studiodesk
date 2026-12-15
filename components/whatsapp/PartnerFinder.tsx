@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { unwrap } from '@/lib/query/action'
 import { useTranslations } from 'next-intl'
 import { Check, CircleCheck, MessageCircle, Plus, Scale, UserPlus, X } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
@@ -36,8 +38,6 @@ import type { ActionData } from '@/lib/types/actions'
 import { INVITATION_STATUSES, type InvitationStatus } from '@/lib/whatsapp/polls'
 
 type Poll = ActionData<typeof getPollDetail>
-type PartnerPage = ActionData<typeof getPartnerPage>
-type FilterOptions = ActionData<typeof getPartnerFilterOptions>
 
 const SOURCES = ['suggested', 'classes', 'active', 'all'] as const
 type Source = (typeof SOURCES)[number]
@@ -205,9 +205,6 @@ export function PartnerDialog({
   const tf = useTranslations('whatsapp.fillIn')
   const tg = useTranslations('whatsapp.gender')
   const { pending, run } = useServerAction()
-  const [options, setOptions] = useState<FilterOptions | null>(null)
-  const [result, setResult] = useState<PartnerPage | null>(null)
-  const [loading, startLoading] = useTransition()
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
   // Every filter starts wide open: all students, all genders, all classes and labels
@@ -232,33 +229,33 @@ export function PartnerDialog({
     return () => clearTimeout(timer)
   }, [query])
 
-  useEffect(() => {
-    if (!open || options) return
-    void getPartnerFilterOptions().then((res) => setOptions(res.data ?? { courses: [], labels: [] }))
-  }, [open, options])
+  const { data: options } = useQuery({
+    queryKey: ['partner-filter-options'],
+    queryFn: () => unwrap(getPartnerFilterOptions()),
+    enabled: open,
+  })
 
-  // One page of students for the current filters, fetched from the server
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    startLoading(async () => {
-      const res = await getPartnerPage({
-        source,
-        gender,
-        courseId: courseId === ALL ? null : courseId,
-        labelId: labelId === ALL ? null : labelId,
-        query: debounced,
-        sort,
-        page,
-        suggestedIds,
-        excludeIds: comingIds,
-      })
-      if (!cancelled) setResult(res.data ?? null)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [open, source, gender, courseId, labelId, debounced, sort, page, suggestedIds, comingIds])
+  // One page of students for the current filters, fetched from the server. Pages already seen
+  // come from the cache; the previous page stays on screen while the next one loads.
+  const { data: result, isFetching: loading } = useQuery({
+    queryKey: ['partner-page', poll.id, source, gender, courseId, labelId, debounced, sort, page],
+    queryFn: () =>
+      unwrap(
+        getPartnerPage({
+          source,
+          gender,
+          courseId: courseId === ALL ? null : courseId,
+          labelId: labelId === ALL ? null : labelId,
+          query: debounced,
+          sort,
+          page,
+          suggestedIds,
+          excludeIds: comingIds,
+        })
+      ),
+    enabled: open,
+    placeholderData: keepPreviousData,
+  })
 
   // Any filter change starts again from the first page
   const filterKey = `${source}|${gender}|${courseId}|${labelId}|${debounced}|${sort}`
@@ -368,15 +365,7 @@ export function PartnerDialog({
                           {s.gender ? (
                             <span className="text-xs text-muted-foreground">{tg(s.gender)}</span>
                           ) : (
-                            <GenderToggle
-                              studentId={s.id}
-                              value={null}
-                              onSaved={(g) =>
-                                setResult((prev) =>
-                                  prev ? { ...prev, rows: prev.rows.map((x) => (x.id === s.id ? { ...x, gender: g } : x)) } : prev
-                                )
-                              }
-                            />
+                            <GenderToggle studentId={s.id} value={null} />
                           )}
                           {!s.isActive && <Badge variant="outline">{tf('passive')}</Badge>}
                           {s.labels.map((l) => (
