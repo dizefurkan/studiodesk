@@ -76,7 +76,7 @@ export default async function MessagesPage({
             labels={setup.labels}
             studioName={setup.studioName}
             initialAudience={audience}
-            initialCourseId={str('course')}
+            initialCourseIds={str('course')?.split(',').filter(Boolean)}
             initialLabelId={str('label')}
             initialTemplateId={initialTemplateId}
           />

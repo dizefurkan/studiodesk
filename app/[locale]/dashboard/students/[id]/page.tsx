@@ -200,7 +200,12 @@ export default async function StudentDetailPage({
             <TabsTrigger value="activity">{tt('activity')}</TabsTrigger>
           </TabsList>
           <TabsContent value="courses" className="pt-3">
-            <StudentCoursesSection studentId={id} cardName={card?.name ?? null} />
+            {/* Reloads its own data; the key makes it refetch when credits change (e.g. after a correction) */}
+            <StudentCoursesSection
+              key={(packagesResult.data ?? []).map((p) => `${p.id}:${p.remaining_credits}`).join(',')}
+              studentId={id}
+              cardName={card?.name ?? null}
+            />
           </TabsContent>
           <TabsContent value="attendance" className="pt-3">
             <StudentHistory view="attendance" attendanceHistory={attendance} packageHistory={purchases} />

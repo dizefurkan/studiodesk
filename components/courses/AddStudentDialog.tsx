@@ -1,13 +1,14 @@
 'use client'
 
 import { useRouter } from '@/i18n/navigation'
-import { useState, useEffect } from 'react'
-import { useTranslations } from 'next-intl'
-import { Check, CircleAlert, Plus, Search } from 'lucide-react'
+import { useState, useEffect, useMemo } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Check, CircleAlert, Plus } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -18,12 +19,11 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { SearchInput } from '@/components/table/search-input'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { getStudentsWithPackages } from '@/lib/actions/students.actions'
-import { addStudentToCourse } from '@/lib/actions/course-students.actions'
+import { addStudentToCourse, getCourseStudents } from '@/lib/actions/course-students.actions'
 import { creditBalance } from '@/lib/utils/credits'
 import { toDateString } from '@/lib/i18n/dates'
 
@@ -33,6 +33,7 @@ interface Student {
   last_name: string
   email: string | null
   phone?: string | null
+  gender?: string | null
   payment_cards?: { id: string; name: string } | null
   student_packages?: Array<{
     id: string
@@ -60,6 +61,13 @@ function balanceOf(s: Student, danceTypeId: string) {
 /** Can attend: has credits for the class type, or pays per visit with a card */
 const canAttend = (s: Student, danceTypeId: string) => !!s.payment_cards || balanceOf(s, danceTypeId).balance > 0
 
+const PAY_FILTERS = ['canAttend', 'all', 'noCredits', 'card'] as const
+type PayFilter = (typeof PAY_FILTERS)[number]
+const GENDER_FILTERS = ['all', 'female', 'male', 'unknown'] as const
+type GenderFilter = (typeof GENDER_FILTERS)[number]
+const SORTS = ['name', 'creditsDesc', 'creditsAsc', 'newest'] as const
+type Sort = (typeof SORTS)[number]
+
 interface AddStudentDialogProps {
   courseId: string
   danceTypeId: string
@@ -70,13 +78,17 @@ interface AddStudentDialogProps {
 export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [], onStudentsAdded }: AddStudentDialogProps) {
   const tx = useTranslations('addStudentDialog')
   const t = useTranslations()
+  const tg = useTranslations('whatsapp.gender')
+  const locale = useLocale()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const [students, setStudents] = useState<Student[]>([])
-  const [filteredStudents, setFilteredStudents] = useState<Student[]>([])
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set())
   const [searchQuery, setSearchQuery] = useState('')
-  const [filterHasPackage, setFilterHasPackage] = useState(true)
+  const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set())
+  const [payFilter, setPayFilter] = useState<PayFilter>('canAttend')
+  const [genderFilter, setGenderFilter] = useState<GenderFilter>('all')
+  const [sort, setSort] = useState<Sort>('name')
   const [loading, setLoading] = useState(false)
   const [addingStudents, setAddingStudents] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -89,44 +101,47 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
       setLoading(true)
       setError(null)
 
-      const result = await getStudentsWithPackages()
+      // The class's current students are left out of the list
+      const [result, enrolled] = await Promise.all([getStudentsWithPackages(), getCourseStudents(courseId)])
 
       if (result.error) {
         setError(result.error)
       } else if (result.data) {
         setStudents(result.data)
       }
+      setEnrolledIds(new Set((enrolled.data ?? []).map((e) => e.student_id)))
 
       setLoading(false)
     }
 
     loadStudents()
-  }, [isOpen])
+  }, [isOpen, courseId])
 
-  // Filter students based on search and package filter
-  useEffect(() => {
-    let filtered = students
-
-    // Exclude already enrolled students
-    filtered = filtered.filter((s) => !enrolledStudentIds.includes(s.id))
-
-    // Handle search query
-    if (searchQuery) {
-      filtered = filtered.filter(
-        (s) =>
-          s.first_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          s.last_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (s.email ?? '').toLowerCase().includes(searchQuery.toLowerCase()),
-      )
-    }
-
-    // Handle package filter
-    if (filterHasPackage) {
-      filtered = filtered.filter((s) => canAttend(s, danceTypeId))
-    }
-
-    setFilteredStudents(filtered)
-  }, [students, searchQuery, filterHasPackage, danceTypeId, enrolledStudentIds])
+  // Search (name, e-mail, phone), filters and sort; students already in the class are left out
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLocaleLowerCase(locale)
+    const qDigits = q.replace(/\D/g, '')
+    const credits = (s: Student) => balanceOf(s, danceTypeId).balance
+    const rows = students.filter((s) => {
+      if (enrolledIds.has(s.id) || enrolledStudentIds.includes(s.id)) return false
+      if (q) {
+        const text = `${s.first_name} ${s.last_name} ${s.email ?? ''}`.toLocaleLowerCase(locale)
+        const phoneHit = qDigits.length >= 3 && (s.phone ?? '').replace(/\D/g, '').includes(qDigits)
+        if (!text.includes(q) && !phoneHit) return false
+      }
+      if (payFilter === 'canAttend' && !canAttend(s, danceTypeId)) return false
+      if (payFilter === 'noCredits' && (s.payment_cards || credits(s) > 0)) return false
+      if (payFilter === 'card' && !s.payment_cards) return false
+      if (genderFilter === 'unknown' ? !!s.gender : genderFilter !== 'all' && s.gender !== genderFilter) return false
+      return true
+    })
+    const byName = (a: Student, b: Student) =>
+      `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`, locale)
+    if (sort === 'name') return rows.sort(byName)
+    if (sort === 'newest') return rows // already newest first from the server
+    const dir = sort === 'creditsDesc' ? -1 : 1
+    return rows.sort((a, b) => dir * (credits(a) - credits(b)) || byName(a, b))
+  }, [students, searchQuery, payFilter, genderFilter, sort, danceTypeId, enrolledIds, enrolledStudentIds, locale])
 
   const handleStudentSelect = (studentId: string) => {
     const newSelected = new Set(selectedStudents)
@@ -176,7 +191,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
     }
   }
 
-  const hasPackageCount = students.filter((s) => canAttend(s, danceTypeId)).length
+  const hasPackageCount = students.filter((s) => !enrolledIds.has(s.id) && canAttend(s, danceTypeId)).length
 
   const allVisibleSelected = filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudents.has(s.id))
   const toggleAllVisible = () => {
@@ -208,28 +223,44 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
           </Alert>
         )}
 
-        <div className="space-y-3">
-          <InputGroup>
-            <InputGroupAddon>
-              <Search />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              placeholder={tx('searchPlaceholder')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </InputGroup>
-          <Field orientation="horizontal">
-            <Checkbox
-              id="filter-has-package"
-              checked={filterHasPackage}
-              onCheckedChange={(c) => setFilterHasPackage(c === true)}
-            />
-            <FieldLabel htmlFor="filter-has-package" className="font-normal">
-              {tx('activeOnly')}
-            </FieldLabel>
-          </Field>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={tx('searchPlaceholder')} />
+          <Select value={payFilter} onValueChange={(v) => setPayFilter(v as PayFilter)}>
+            <SelectTrigger className="w-auto" aria-label={tx('payFilter')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAY_FILTERS.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {tx(`payFilters.${f}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={genderFilter} onValueChange={(v) => setGenderFilter(v as GenderFilter)}>
+            <SelectTrigger className="w-auto" aria-label={tx('genderFilter')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {GENDER_FILTERS.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {f === 'female' || f === 'male' ? tg(f) : tx(`genderFilters.${f}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+            <SelectTrigger className="w-auto" aria-label={tx('sort')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORTS.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {tx(`sorts.${f}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border">
@@ -241,7 +272,7 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
             <Empty>
               <EmptyHeader>
                 <EmptyDescription>
-                  {filterHasPackage && students.filter((s) => !enrolledStudentIds.includes(s.id)).length === 0
+                  {payFilter === 'canAttend' && students.filter((s) => !enrolledIds.has(s.id) && !enrolledStudentIds.includes(s.id)).length === 0
                     ? tx('noneAvailable')
                     : tx('noneFound')}
                 </EmptyDescription>
@@ -255,7 +286,8 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
                     <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAllVisible} aria-label={tx('selectAll')} />
                   </TableHead>
                   <TableHead>{tx('name')}</TableHead>
-                  <TableHead>{tx('email')}</TableHead>
+                  <TableHead>{tx('phone')}</TableHead>
+                  <TableHead>{tx('gender')}</TableHead>
                   <TableHead>{tx('credits')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -274,14 +306,17 @@ export function AddStudentDialog({ courseId, danceTypeId, enrolledStudentIds = [
                       <TableCell className="font-medium">
                         {student.first_name} {student.last_name}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{student.email ?? '—'}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{student.phone || '—'}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {student.gender === 'female' || student.gender === 'male' ? tg(student.gender) : '—'}
+                      </TableCell>
                       <TableCell>
                         {student.payment_cards ? (
                           <Badge variant="secondary">{student.payment_cards.name}</Badge>
                         ) : !hasPackage ? (
                           <Badge variant="outline">—</Badge>
                         ) : balance > 0 ? (
-                          <Badge className="bg-green-100 text-green-700">{balance}</Badge>
+                          <Badge className="bg-success/15 text-success">{balance}</Badge>
                         ) : balance < 0 ? (
                           <Badge className="bg-danger/10 text-danger">{balance}</Badge>
                         ) : (

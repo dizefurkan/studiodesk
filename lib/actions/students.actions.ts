@@ -11,6 +11,7 @@ import { sellPackage } from '@/lib/students/balance'
 import { getChanges } from "@/lib/utils/history-utils";
 import type { Database } from "@/lib/types/database.types";
 import { sanitizeSearch } from '@/lib/utils/search'
+import { GENDERS } from '@/lib/whatsapp/polls'
 import { actionError } from '@/lib/i18n/actionError'
 import { todayInTimeZone } from '@/lib/i18n/dates'
 import { matchesCreditFilter, matchesPaymentFilter, usableCredits, type CreditFilter, type CreditSort } from '@/lib/students/listOptions'
@@ -435,6 +436,7 @@ export async function getStudentsWithPackages(searchQuery?: string) {
         last_name, 
         email, 
         phone,
+        gender,
         payment_cards(id, name),
         student_packages(
           id, 
@@ -507,6 +509,11 @@ function validBirthDate(value: string | null | undefined): string | null {
   return value;
 }
 
+/** 'female' / 'male', anything else = not set */
+function validGender(value: string | null | undefined): string | null {
+  return (GENDERS as readonly string[]).includes(value ?? '') ? value! : null;
+}
+
 /** A card of this organization (not deleted), or null for "pays with packages". */
 async function resolvePaymentCardId(
   organizationId: string,
@@ -532,6 +539,8 @@ interface CreateStudentInput {
   notes?: string;
   messagesOptOut?: boolean;
   birthDate?: string | null;
+  /** 'female' / 'male'; empty = not set */
+  gender?: string | null;
   /** The card the student pays with per visit; empty = packages */
   paymentCardId?: string | null;
 }
@@ -559,6 +568,7 @@ export async function createStudent(input: CreateStudentInput) {
         notes: input.notes || null,
         messages_opt_out: input.messagesOptOut ?? false,
         birth_date: validBirthDate(input.birthDate),
+        gender: validGender(input.gender),
         payment_card_id: card.id,
       })
       .select()
@@ -602,6 +612,8 @@ interface UpdateStudentInput {
   notes?: string | null;
   messagesOptOut?: boolean;
   birthDate?: string | null;
+  /** 'female' / 'male'; null = not set */
+  gender?: string | null;
   /** null = packages */
   paymentCardId?: string | null;
 }
@@ -619,7 +631,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
     // Get before state for history log
     const { data: beforeStudent } = await supabase
       .from("students")
-      .select("first_name, last_name, email, phone, notes, messages_opt_out, birth_date, payment_card_id")
+      .select("first_name, last_name, email, phone, notes, messages_opt_out, birth_date, gender, payment_card_id")
       .eq("id", id)
       .eq("organization_id", organization.id)
       .single();
@@ -638,6 +650,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
     if (input.notes !== undefined) updateData.notes = input.notes;
     if (input.messagesOptOut !== undefined) updateData.messages_opt_out = input.messagesOptOut;
     if (input.birthDate !== undefined) updateData.birth_date = validBirthDate(input.birthDate);
+    if (input.gender !== undefined) updateData.gender = validGender(input.gender);
     if (input.paymentCardId !== undefined) {
       const card = await resolvePaymentCardId(organization.id, input.paymentCardId);
       if (card.invalid) return { error: await actionError('paymentCardNotFound') };
@@ -664,6 +677,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
       phone: beforeStudent.phone,
       notes: beforeStudent.notes,
       birthDate: beforeStudent.birth_date,
+      gender: beforeStudent.gender,
       paymentCardId: beforeStudent.payment_card_id,
     };
     const afterObj = {
@@ -673,6 +687,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput) {
       phone: data.phone,
       notes: data.notes,
       birthDate: data.birth_date,
+      gender: data.gender,
       paymentCardId: data.payment_card_id,
     };
     const changes = getChanges(beforeObj, afterObj);
@@ -994,12 +1009,15 @@ export async function updateStudentPackageCredits(
       return { error: await actionError('packageNotFound') };
     }
 
-    const totalCredits = studentPackage.package?.total_credits || 0;
     const beforeCredits = studentPackage.remaining_credits;
     const packageName = studentPackage.package?.name || "Unknown Package";
 
-    // Credits may not exceed the package total; they can go below 0 (attendance taken on credit)
-    const finalCredits = Math.min(newCreditsAmount, totalCredits);
+    // A manual correction: may go above the package total (extra lessons given) or below 0
+    // (attendance taken on credit). Only a sane whole number is accepted.
+    if (!Number.isInteger(newCreditsAmount) || Math.abs(newCreditsAmount) > 999) {
+      return { error: await actionError('invalidInput') };
+    }
+    const finalCredits = newCreditsAmount;
 
     // Update credits
     const { data, error } = await supabase.from("student_packages")

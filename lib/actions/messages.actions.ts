@@ -183,7 +183,13 @@ export async function getMessageSetup() {
  * Active students for an audience, with what templates need (credits, package, expiry).
  * Students who opted out are returned flagged so the screen can say why they are skipped.
  */
-export async function getMessageRecipients(input: { audience: string; courseId?: string; labelId?: string }) {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Students who get a message. `courseIds`: for "course", students of those classes (none picked =
+ * students of every current class); for "course_invite", same-level students not in them yet.
+ */
+export async function getMessageRecipients(input: { audience: string; courseIds?: string[]; labelId?: string }) {
   const res = await messageAccess()
   if ('error' in res) return { error: res.error }
   const { access } = res
@@ -199,25 +205,42 @@ export async function getMessageRecipients(input: { audience: string; courseId?:
     // Students to include (null = everyone) and to leave out
     let include: Set<string> | null = null
     let exclude: Set<string> | null = null
+    // Classes each student is in, among the picked ones (for "course")
+    const studentCourses = new Map<string, string[]>()
     if (audience === 'course' || audience === 'course_invite') {
-      if (!input.courseId) return { data: [] }
-      const { data: course } = await admin
+      const ids = [...new Set(input.courseIds ?? [])].filter((id) => UUID.test(id))
+      if (audience === 'course_invite' && ids.length === 0) return { data: [] }
+      let courseQuery = admin
         .from('courses')
-        .select('id, branches!inner(organization_id), course_students(student_id), course_labels(label_id)')
-        .eq('id', input.courseId)
+        .select('id, name, branches!inner(organization_id), course_students(student_id), course_labels(label_id)')
         .eq('branches.organization_id', access.organizationId)
-        .maybeSingle()
-      if (!course) return { data: [] }
-      const enrolled = new Set((course.course_students ?? []).map((e) => e.student_id))
+        .is('deleted_at', null)
+        .order('name')
+      if (ids.length > 0) courseQuery = courseQuery.in('id', ids)
+      const { data: courses, error: courseError } = await courseQuery
+      if (courseError) throw courseError
+      if (!courses?.length) return { data: [] }
+      const enrolled = new Set<string>()
+      for (const c of courses) {
+        for (const e of c.course_students ?? []) {
+          enrolled.add(e.student_id)
+          studentCourses.set(e.student_id, [...(studentCourses.get(e.student_id) ?? []), c.name])
+        }
+      }
       if (audience === 'course') {
         include = enrolled
       } else {
-        // Same level, not in the class yet
-        const labelIds = (course.course_labels ?? []).map((l) => l.label_id)
+        // Same level as the picked classes, not in them yet
+        const labelIds = [...new Set(courses.flatMap((c) => (c.course_labels ?? []).map((l) => l.label_id)))]
         if (labelIds.length === 0) return { data: [] }
-        const { data: labelled } = await admin.from('student_labels').select('student_id').in('label_id', labelIds)
+        const { data: labelled } = await admin
+          .from('student_labels')
+          .select('student_id, labels!inner(organization_id)')
+          .in('label_id', labelIds)
+          .eq('labels.organization_id', access.organizationId)
         include = new Set((labelled ?? []).map((l) => l.student_id))
         exclude = enrolled
+        studentCourses.clear()
       }
     } else if (audience === 'label') {
       if (!input.labelId) return { data: [] }
@@ -265,6 +288,7 @@ export async function getMessageRecipients(input: { audience: string; courseId?:
           optOut: s.messages_opt_out,
           // Pays per visit with a card: no credits to run out, so no payment reminders
           paysWithCard: !!s.payment_card_id,
+          courses: studentCourses.get(s.id) ?? [],
           credits,
           packageName: pkg?.packages?.name ?? null,
           expires,

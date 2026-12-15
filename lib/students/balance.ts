@@ -142,6 +142,9 @@ export async function sellPackage(
     mode: SaleMode
     /** Price override (pay / balance); the package's price otherwise */
     price?: number | null
+    /** Gifts only: credits given, when not the package's own count (e.g. a 3-lesson gift).
+     *  Paid packages keep their count, since a lesson's value is price ÷ the package's lessons. */
+    credits?: number | null
     branchId?: string | null
     allowDebt?: boolean
     method?: PaymentMethod | null
@@ -181,7 +184,14 @@ export async function sellPackage(
     .insert({
       student_id: student.id,
       package_id: pkg.id,
-      remaining_credits: pkg.total_credits,
+      remaining_credits:
+        input.mode === 'gift' &&
+        typeof input.credits === 'number' &&
+        Number.isInteger(input.credits) &&
+        input.credits > 0 &&
+        input.credits <= 999
+          ? input.credits
+          : pkg.total_credits,
       purchase_date: new Date().toISOString(),
       price,
       is_gift: input.mode === 'gift',

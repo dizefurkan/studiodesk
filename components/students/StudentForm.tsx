@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useOrganizationPrefs } from '@/lib/context/OrganizationPrefsContext'
 import { formatCurrency } from '@/lib/utils/format'
@@ -39,6 +40,7 @@ function createStudentSchema(t: ReturnType<typeof useTranslations>) {
     notes: z.string().optional(),
     messagesOptOut: z.boolean(),
     birthDate: z.string(),
+    gender: z.enum(['', 'female', 'male']),
     paymentCardId: z.string(),
   })
 }
@@ -70,6 +72,7 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
       notes: student?.notes || '',
       messagesOptOut: student?.messages_opt_out ?? false,
       birthDate: student?.birth_date ?? '',
+      gender: student?.gender === 'female' || student?.gender === 'male' ? student.gender : '',
       paymentCardId: student?.payment_card_id ?? '',
     },
   })
@@ -88,6 +91,7 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
             notes: data.notes || null,
             messagesOptOut: data.messagesOptOut,
             birthDate: data.birthDate || null,
+            gender: data.gender || null,
             paymentCardId: data.paymentCardId || null,
           })
         : await createStudent({
@@ -98,6 +102,7 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
             notes: data.notes,
             messagesOptOut: data.messagesOptOut,
             birthDate: data.birthDate || null,
+            gender: data.gender || null,
             paymentCardId: data.paymentCardId || null,
           })
 
@@ -220,6 +225,35 @@ export function StudentForm({ student, paymentCards = [] }: StudentFormProps) {
                     )}
                   </div>
                   <FieldDescription>{tx('birthDateHint')}</FieldDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="gender"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{tx('gender')}</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={isLoading}
+                      className="flex flex-wrap gap-4"
+                    >
+                      {(['female', 'male', ''] as const).map((g) => (
+                        <Field key={g || 'none'} orientation="horizontal" className="w-auto">
+                          <RadioGroupItem value={g} id={`gender-${g || 'none'}`} />
+                          <FieldLabel htmlFor={`gender-${g || 'none'}`} className="font-normal">
+                            {g ? t(`whatsapp.gender.${g}`) : tx('genderUnset')}
+                          </FieldLabel>
+                        </Field>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FieldDescription>{tx('genderHint')}</FieldDescription>
                   <FormMessage />
                 </FormItem>
               )}

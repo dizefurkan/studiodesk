@@ -320,7 +320,7 @@ function TimeGrid({ columns, today, showRoom = false }: { columns: Column[]; tod
               return (
                 <Link
                   key={lesson.course.id}
-                  href={`/dashboard/attendance?course=${lesson.course.id}&date=${lesson.date}`}
+                  href={`/dashboard/courses/${lesson.course.id}`}
                   title={[
                     lesson.course.name,
                     `${formatTime(lesson.course.start_time)}–${formatTime(lesson.course.end_time)}`,

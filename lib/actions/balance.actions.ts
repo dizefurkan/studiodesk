@@ -118,6 +118,7 @@ export async function givePackage(input: {
   packageId: string
   mode: string
   price?: number | null
+  credits?: number | null
   branchId?: string | null
   allowDebt?: boolean
   method?: string | null
@@ -136,6 +137,7 @@ export async function givePackage(input: {
         packageId: input.packageId,
         mode: input.mode,
         price: input.price,
+        credits: input.credits,
         branchId: input.branchId,
         allowDebt: !!input.allowDebt,
         method: isPaymentMethod(input.method) ? input.method : null,

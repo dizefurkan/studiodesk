@@ -1260,7 +1260,7 @@
     "email": "E-posta",
     "credits": "Kredi",
     "cancel": "İptal",
-    "searchPlaceholder": "Ad veya e-posta ile ara…",
+    "searchPlaceholder": "Ad, e-posta veya telefon ile ara…",
     "selectAll": "Tümünü seç",
     "selectAtLeastOne": "En az bir öğrenci seçin",
     "addFailed": "Öğrenciler eklenemedi",
@@ -1270,7 +1270,28 @@
     "adding": "Ekleniyor…",
     "addCount": "{count} öğrenci ekle",
     "withActivePackages": "Aktif paketi ya da kartı olan {count} öğrenci",
-    "selectedCount": "{count} öğrenci seçildi"
+    "selectedCount": "{count} öğrenci seçildi",
+    "phone": "Telefon",
+    "gender": "Cinsiyet",
+    "payFilter": "Ödeme filtresi",
+    "payFilters": {
+      "canAttend": "Kredisi ya da kartı olanlar",
+      "all": "Tüm aktif öğrenciler",
+      "noCredits": "Kredisi olmayanlar",
+      "card": "Kartla gelenler"
+    },
+    "genderFilter": "Cinsiyet filtresi",
+    "genderFilters": {
+      "all": "Tüm cinsiyetler",
+      "unknown": "Cinsiyeti belirtilmemiş"
+    },
+    "sort": "Sıralama",
+    "sorts": {
+      "name": "Ada göre",
+      "creditsDesc": "Kredisi çok olan önce",
+      "creditsAsc": "Kredisi az olan önce",
+      "newest": "En yeni kayıt önce"
+    }
   },
   "forms": {
     "firstName": "Ad",
@@ -1302,6 +1323,9 @@
     "genderMale": "Erkek"
   },
   "studentForm": {
+    "gender": "Cinsiyet",
+    "genderUnset": "Belirtilmemiş",
+    "genderHint": "İsteğe bağlı. Çift derslerinde kadın/erkek dengesi ve partner önerisi için kullanılır.",
     "notesPlaceholder": "Öğrenciyle ilgili notlar…",
     "birthDate": "Doğum tarihi",
     "birthDatePlaceholder": "Tarih seç",
@@ -1384,6 +1408,8 @@
     "saved": "Ücret kaydedildi"
   },
   "purchaseDialog": {
+    "creditsOverride": "Kredi sayısı (isteğe bağlı)",
+    "creditsHint": "Boş bırakırsanız paketin kendi ders sayısı verilir. Örneğin 3 derslik hediye için 3 yazın.",
     "title": "Paket satın al",
     "description": "Bu öğrenci için bir paket seçin.",
     "selectPackage": "Paket seç",
@@ -1414,21 +1440,39 @@
       "eft": "EFT",
       "card": "Kart"
     },
-    "shortTitle": "Bakiye {amount} yetersiz",
+    "shortTitle": "Bakiyede {amount} eksik",
     "startOnDebt": "Borçlu başlat (bakiye eksiye düşer)",
-    "debtRequired": "Bakiye yetersiz. Borçlu başlatmak için kutuyu işaretleyin ya da önce bakiye yükleyin.",
+    "debtRequired": "Bakiye yetersiz. Önce bakiye ekleyin ya da borçlu başlatın.",
     "balanceAfter": "İşlem sonrası bakiye",
     "charged": "Paket ücreti",
     "confirmModes": {
       "pay": "Ödemeyi al ve paketi ver",
-      "balance": "Bakiyeden ver",
+      "balance": "Paketi ver",
       "gift": "Hediye et"
     },
     "done": {
       "pay": "Ödeme alındı, paket verildi",
-      "balance": "Paket bakiyeden verildi",
+      "balance": "Paket verildi, ücret bakiyeden düştü",
       "gift": "Hediye paket verildi"
-    }
+    },
+    "balanceNow": "Mevcut bakiye: {balance}. Bir paket seçin.",
+    "confirmDescription": "Paket ücreti öğrencinin bakiyesinden düşer. Hediye seçerseniz ücret alınmaz.",
+    "kinds": {
+      "buy": "Satın al",
+      "gift": "Hediye et"
+    },
+    "changePrice": "Değiştir",
+    "balance": "Mevcut bakiye",
+    "shortHint": "Önce bakiye ekleyin ya da paketi borçlu başlatın.",
+    "addBalance": "Bakiye ekle",
+    "topUpTitle": "Bakiye ekle",
+    "topUpDescription": "Alınan para kasaya girer ve öğrencinin bakiyesine eklenir. Ardından paket adımına dönersiniz.",
+    "amount": "Tutar",
+    "amountHint": "Paket ücreti: {price}",
+    "amountRequired": "Lütfen geçerli bir tutar girin",
+    "addToBalance": "Bakiyeye ekle",
+    "topUpDone": "{amount} bakiyeye eklendi",
+    "back": "Geri"
   },
   "studentHistory": {
     "title": "Geçmiş",
@@ -2789,7 +2833,7 @@
     },
     "audiences": {
       "all": "Tüm aktif öğrenciler",
-      "course": "Bir kursun öğrencileri",
+      "course": "Kurs öğrencileri",
       "low_credits": "Kredisi 1 veya daha az olanlar",
       "expiring": "Paketi 7 gün içinde bitecekler",
       "label": "Bir etikete sahip öğrenciler",
@@ -2812,6 +2856,20 @@
       "course": "Salsa Orta"
     },
     "send": {
+      "courses": "Kurslar",
+      "allCourses": "Tüm kurslar",
+      "coursesHint": "Kurs seçmezseniz tüm mevcut kursların öğrencileri listelenir.",
+      "coursesPicked": "{count} kurs seçili",
+      "searchCourse": "Kurs ara",
+      "noCourseMatch": "Kurs bulunamadı",
+      "clearCourses": "Seçimi temizle",
+      "previewFor": "Önizleme: {name}",
+      "searchRecipients": "Öğrenci ara",
+      "creditFilter": "Kredi filtresi",
+      "creditFilters": {"all": "Tüm krediler", "atMost": "{count} kredi ve altı", "none": "Kredisi bitmiş"},
+      "sort": "Sıralama",
+      "sorts": {"credits": "Krediye göre", "name": "Ada göre", "course": "Kursa göre"},
+      "noFilterMatch": "Bu filtrelere uyan öğrenci yok.",
       "compose": "Mesaj",
       "composeHint": "Şablonu seçin; her öğrenci için ad, kredi gibi alanlar otomatik dolar.",
       "template": "Şablon",
@@ -2822,7 +2880,7 @@
       "audience": "Kime",
       "course": "Kurs",
       "selectCourse": "Kurs seç",
-      "pickCourse": "Öğrencilerini görmek için bir kurs seçin.",
+      "pickCourse": "Davet edilecek öğrencileri görmek için en az bir kurs seçin.",
       "recipients": "Alıcılar",
       "recipientsSummary": "{total, plural, one {# alıcı} other {# alıcı}} · {sent} açıldı",
       "openNext": "Sıradakini aç: {name}",

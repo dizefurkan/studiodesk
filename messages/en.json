@@ -1260,7 +1260,7 @@
     "email": "Email",
     "credits": "Credits",
     "cancel": "Cancel",
-    "searchPlaceholder": "Search by name or email…",
+    "searchPlaceholder": "Search by name, e-mail or phone…",
     "selectAll": "Select all",
     "selectAtLeastOne": "Please select at least one student",
     "addFailed": "Failed to add students",
@@ -1270,7 +1270,28 @@
     "adding": "Adding…",
     "addCount": "Add {count, plural, one {# student} other {# students}}",
     "withActivePackages": "{count} students with an active package or a card",
-    "selectedCount": "{count, plural, one {# student} other {# students}} selected"
+    "selectedCount": "{count, plural, one {# student} other {# students}} selected",
+    "phone": "Phone",
+    "gender": "Gender",
+    "payFilter": "Payment filter",
+    "payFilters": {
+      "canAttend": "With credits or a card",
+      "all": "All active students",
+      "noCredits": "Without credits",
+      "card": "Paying with a card"
+    },
+    "genderFilter": "Gender filter",
+    "genderFilters": {
+      "all": "All genders",
+      "unknown": "Gender not set"
+    },
+    "sort": "Sort",
+    "sorts": {
+      "name": "By name",
+      "creditsDesc": "Most credits first",
+      "creditsAsc": "Fewest credits first",
+      "newest": "Newest first"
+    }
   },
   "forms": {
     "firstName": "First name",
@@ -1302,6 +1323,9 @@
     "genderMale": "Male"
   },
   "studentForm": {
+    "gender": "Gender",
+    "genderUnset": "Not set",
+    "genderHint": "Optional. Used for the women/men balance and partner suggestions in couple classes.",
     "notesPlaceholder": "Add any notes about the student…",
     "birthDate": "Date of birth",
     "birthDatePlaceholder": "Pick a date",
@@ -1384,6 +1408,8 @@
     "saved": "Rate saved"
   },
   "purchaseDialog": {
+    "creditsOverride": "Number of credits (optional)",
+    "creditsHint": "Leave empty to give the package's own number of lessons. For a 3-lesson gift, enter 3.",
     "title": "Purchase package",
     "description": "Choose a package for this student.",
     "selectPackage": "Select package",
@@ -1416,19 +1442,37 @@
     },
     "shortTitle": "Balance is {amount} short",
     "startOnDebt": "Start on debt (balance goes negative)",
-    "debtRequired": "The balance is too low. Tick the box to start on debt, or add money first.",
+    "debtRequired": "The balance is short. Add balance first or start on debt.",
     "balanceAfter": "Balance after",
     "charged": "Package price",
     "confirmModes": {
       "pay": "Take payment and give package",
-      "balance": "Pay from balance",
+      "balance": "Give the package",
       "gift": "Give as a gift"
     },
     "done": {
       "pay": "Payment taken, package given",
-      "balance": "Package paid from balance",
+      "balance": "Package given, paid from the balance",
       "gift": "Gift package given"
-    }
+    },
+    "balanceNow": "Current balance: {balance}. Pick a package.",
+    "confirmDescription": "The package price is taken from the student's balance. A gift costs nothing.",
+    "kinds": {
+      "buy": "Buy",
+      "gift": "Give as gift"
+    },
+    "changePrice": "Change",
+    "balance": "Current balance",
+    "shortHint": "Add to the balance first, or start the package on debt.",
+    "addBalance": "Add balance",
+    "topUpTitle": "Add balance",
+    "topUpDescription": "The money goes into the cash register and onto the student's balance. Then you're back at the package.",
+    "amount": "Amount",
+    "amountHint": "Package price: {price}",
+    "amountRequired": "Please enter a valid amount",
+    "addToBalance": "Add to balance",
+    "topUpDone": "{amount} added to the balance",
+    "back": "Back"
   },
   "studentHistory": {
     "title": "History",
@@ -2789,7 +2833,7 @@
     },
     "audiences": {
       "all": "All active students",
-      "course": "Students of a course",
+      "course": "Course students",
       "low_credits": "1 credit or fewer left",
       "expiring": "Package ends within 7 days",
       "label": "Students with a label",
@@ -2812,6 +2856,20 @@
       "course": "Salsa Intermediate"
     },
     "send": {
+      "courses": "Classes",
+      "allCourses": "All classes",
+      "coursesHint": "With no class picked, students of every current class are listed.",
+      "coursesPicked": "{count, plural, one {# class} other {# classes}} picked",
+      "searchCourse": "Search classes",
+      "noCourseMatch": "No class found",
+      "clearCourses": "Clear selection",
+      "previewFor": "Preview: {name}",
+      "searchRecipients": "Search students",
+      "creditFilter": "Credit filter",
+      "creditFilters": {"all": "All credits", "atMost": "{count, plural, one {# credit} other {# credits}} or fewer", "none": "Out of credits"},
+      "sort": "Sort",
+      "sorts": {"credits": "By credits", "name": "By name", "course": "By class"},
+      "noFilterMatch": "No student matches these filters.",
       "compose": "Message",
       "composeHint": "Pick a template; fields like name and credits are filled in for each student.",
       "template": "Template",
@@ -2822,7 +2880,7 @@
       "audience": "To",
       "course": "Course",
       "selectCourse": "Select course",
-      "pickCourse": "Select a course to see its students.",
+      "pickCourse": "Pick at least one class to see whom to invite.",
       "recipients": "Recipients",
       "recipientsSummary": "{total, plural, one {# recipient} other {# recipients}} · {sent} opened",
       "openNext": "Open next: {name}",

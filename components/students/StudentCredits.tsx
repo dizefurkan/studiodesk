@@ -77,7 +77,8 @@ export function StudentCredits({ packages, sellAction }: StudentCreditsProps) {
   // Taking credits: from the package that expires (or was bought) first; when nothing is
   // left, the newest package takes the rest and goes below zero. Giving credits back:
   // negative packages first (settling the debt), then the package that expires first and
-  // has room. Returns null when the packages cannot hold the requested total.
+  // has room, and whatever is left goes on the newest package (a manual correction may go
+  // above what was bought, e.g. extra lessons given).
   const byExpiry = (a: Pkg, b: Pkg) =>
     (a.expire_date ?? '9999').localeCompare(b.expire_date ?? '9999') ||
     (a.purchase_date ?? '').localeCompare(b.purchase_date ?? '')
@@ -85,18 +86,25 @@ export function StudentCredits({ packages, sellAction }: StudentCreditsProps) {
     const changes: Array<{ pkg: Pkg; value: number }> = []
     let rest = Math.abs(delta)
     if (delta > 0) {
-      const debts = g.packages.filter((p) => p.remaining_credits < 0).sort((a, b) => a.remaining_credits - b.remaining_credits)
-      const room = g.packages.filter((p) => p.remaining_credits >= 0).sort(byExpiry)
-      for (const pkg of [...debts, ...room]) {
-        if (rest === 0) break
-        const cap = pkg.remaining_credits < 0 ? 0 : (pkg.packages?.total_credits ?? 0)
-        const add = Math.min(rest, Math.max(0, cap - pkg.remaining_credits))
-        if (add > 0) {
-          changes.push({ pkg, value: pkg.remaining_credits + add })
-          rest -= add
-        }
+      const value = new Map(g.packages.map((p) => [p.id, p.remaining_credits]))
+      const give = (pkg: Pkg, add: number) => {
+        if (add <= 0) return
+        value.set(pkg.id, (value.get(pkg.id) ?? 0) + add)
+        rest -= add
       }
-      return rest === 0 ? changes : null
+      // Settle debts first, then fill packages up to what they hold, then the newest takes the rest
+      for (const pkg of g.packages.filter((p) => p.remaining_credits < 0)) give(pkg, Math.min(rest, -pkg.remaining_credits))
+      for (const pkg of [...g.packages].sort(byExpiry)) {
+        give(pkg, Math.min(rest, Math.max(0, (pkg.packages?.total_credits ?? 0) - (value.get(pkg.id) ?? 0))))
+      }
+      if (rest > 0) {
+        const newest = [...g.packages].sort((a, b) => (b.purchase_date ?? '').localeCompare(a.purchase_date ?? ''))[0]
+        give(newest, rest)
+      }
+      for (const pkg of g.packages) {
+        if (value.get(pkg.id) !== pkg.remaining_credits) changes.push({ pkg, value: value.get(pkg.id)! })
+      }
+      return changes
     }
     if (delta < 0) {
       for (const pkg of g.packages.filter((p) => p.remaining_credits > 0).sort(byExpiry)) {
