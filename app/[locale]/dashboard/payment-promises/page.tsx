@@ -16,6 +16,7 @@ export default async function PaymentPromisesPage() {
     <PaymentPromisesClient
       promises={promises.data}
       students={form.data.students}
+      courses={form.data.courses}
       options={form.data.options}
       today={todayInTimeZone(organization?.timezone)}
     />

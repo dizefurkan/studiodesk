@@ -3351,6 +3351,8 @@
       "saved": "Hatırlatma kuruldu"
     },
     "promiseDialog": {
+      "changeStudent": "Değiştir",
+      "picker": {"course": "Sınıf", "allCourses": "Tüm sınıflar", "search": "Ad veya telefon ara", "filter": "Kredi durumu", "filters": {"all": "Tüm öğrenciler", "debt": "Borçlu (eksi kredi)", "noCredits": "Kredisi yok", "hasCredits": "Kredisi var", "card": "Kart sahipleri"}, "sort": "Sıralama", "sorts": {"name": "Ada göre", "creditsAsc": "Kredisi en az önce", "creditsDesc": "Kredisi en çok önce", "newest": "En yeni kayıt önce"}, "credits": "{count} kredi", "empty": "Öğrenci bulunamadı", "count": "{count, plural, one {# öğrenci} other {# öğrenci}}", "selected": "Seçilen: {name}"},
       "titleAdd": "Ödeme sözü",
       "titleEdit": "Ödeme sözünü düzenle",
       "description": "Kişinin ödeme yapacağını söylediği tarih ve tutar.",
@@ -3614,6 +3616,16 @@
     }
   },
   "paymentPromises": {
+    "search": "Ad, not ya da paket ara",
+    "when": "Vade",
+    "whens": {"all": "Tüm vadeler", "overdue": "Gecikenler ({count})", "today": "Bugün", "week": "Önümüzdeki 7 gün", "later": "Daha ileri"},
+    "who": "Kim",
+    "whos": {"all": "Öğrenci ve aday", "students": "Öğrenciler", "leads": "Adaylar", "onCredit": "Borçlu başlatılanlar"},
+    "package": "Paket",
+    "allPackages": "Tüm paketler",
+    "sort": "Sıralama",
+    "sorts": {"dueAsc": "Vadesi en yakın önce", "dueDesc": "Vadesi en uzak önce", "amountDesc": "Tutarı en yüksek önce", "name": "Ada göre"},
+    "noMatch": "Bu filtrelere uyan ödeme sözü yok.",
     "title": "Ödeme sözleri",
     "description": "Ödemesini sonra yapacak öğrenci ve adaylar",
     "add": "Ödeme sözü ekle",

@@ -3351,6 +3351,8 @@
       "saved": "Reminder set"
     },
     "promiseDialog": {
+      "changeStudent": "Change",
+      "picker": {"course": "Class", "allCourses": "All classes", "search": "Search name or phone", "filter": "Credit status", "filters": {"all": "All students", "debt": "In debt (negative credits)", "noCredits": "No credits", "hasCredits": "Has credits", "card": "Card holders"}, "sort": "Sort", "sorts": {"name": "By name", "creditsAsc": "Fewest credits first", "creditsDesc": "Most credits first", "newest": "Newest first"}, "credits": "{count, plural, one {# credit} other {# credits}}", "empty": "No student found", "count": "{count, plural, one {# student} other {# students}}", "selected": "Selected: {name}"},
       "titleAdd": "Payment promise",
       "titleEdit": "Edit payment promise",
       "description": "The date and amount the person said they will pay.",
@@ -3614,6 +3616,16 @@
     }
   },
   "paymentPromises": {
+    "search": "Search name, note or package",
+    "when": "Due",
+    "whens": {"all": "Any due date", "overdue": "Overdue ({count})", "today": "Today", "week": "Next 7 days", "later": "Later"},
+    "who": "Who",
+    "whos": {"all": "Students and leads", "students": "Students", "leads": "Leads", "onCredit": "Started on credit"},
+    "package": "Package",
+    "allPackages": "All packages",
+    "sort": "Sort",
+    "sorts": {"dueAsc": "Soonest due first", "dueDesc": "Latest due first", "amountDesc": "Highest amount first", "name": "By name"},
+    "noMatch": "No payment promise matches these filters.",
     "title": "Payment promises",
     "description": "Students and leads who will pay later",
     "add": "Add promise",

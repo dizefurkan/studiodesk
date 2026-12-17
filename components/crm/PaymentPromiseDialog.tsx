@@ -8,6 +8,7 @@ import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogDescription,
 import { Switch } from '@/components/ui/switch'
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { DatePicker } from '@/components/common/DatePicker'
@@ -17,6 +18,7 @@ import { useOrganizationPrefs } from '@/lib/context/OrganizationPrefsContext'
 import { toDateString } from '@/lib/i18n/dates'
 import { formatCurrency } from '@/lib/utils/format'
 import { NONE, dateOnlyToDate } from './types'
+import { PromiseStudentPicker, StudentCreditBadge, type PromiseCourse, type PromiseStudent } from './PromiseStudentPicker'
 
 export type PromiseFormValue = {
   id: string
@@ -42,6 +44,7 @@ export function PaymentPromiseDialog({
   promise,
   defaultBranchId,
   students,
+  courses,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -51,7 +54,9 @@ export function PaymentPromiseDialog({
   promise?: PromiseFormValue
   defaultBranchId?: string | null
   /** Offer a student picker (used where the dialog isn't opened for one person) */
-  students?: { id: string; name: string }[]
+  students?: PromiseStudent[]
+  /** Classes for the student picker's class filter */
+  courses?: PromiseCourse[]
 }) {
   const t = useTranslations('crm.promiseDialog')
   return (
@@ -69,6 +74,7 @@ export function PaymentPromiseDialog({
             promise={promise}
             defaultBranchId={defaultBranchId}
             students={students}
+            courses={courses}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -84,6 +90,7 @@ function PromiseForm({
   promise,
   defaultBranchId,
   students,
+  courses,
   onClose,
 }: {
   options: Options
@@ -91,7 +98,8 @@ function PromiseForm({
   studentId?: string
   promise?: PromiseFormValue
   defaultBranchId?: string | null
-  students?: { id: string; name: string }[]
+  students?: PromiseStudent[]
+  courses?: PromiseCourse[]
   onClose: () => void
 }) {
   const t = useTranslations('crm.promiseDialog')
@@ -148,25 +156,37 @@ function PromiseForm({
     )
   }
 
+  const chosen = pickStudent ? students?.find((s) => s.id === pickedStudent) : undefined
+
+  // Step 1 of a new promise from the list page: who promised
+  if (pickStudent && !chosen)
+    return (
+      <>
+        <PromiseStudentPicker students={students ?? []} courses={courses ?? []} onPick={setPickedStudent} />
+        <ResponsiveDialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {t('cancel')}
+          </Button>
+        </ResponsiveDialogFooter>
+      </>
+    )
+
   return (
     <>
       <FieldGroup>
-        {pickStudent && (
-          <Field>
-            <FieldLabel htmlFor="promise-student">{t('student')}</FieldLabel>
-            <Select value={pickedStudent} onValueChange={setPickedStudent}>
-              <SelectTrigger id="promise-student" className="w-full">
-                <SelectValue placeholder={t('studentPlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {students?.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+        {chosen && (
+          <Item variant="outline" size="sm">
+            <ItemContent>
+              <ItemTitle>
+                {chosen.name} <StudentCreditBadge student={chosen} />
+              </ItemTitle>
+            </ItemContent>
+            <ItemActions>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setPickedStudent('')}>
+                {t('changeStudent')}
+              </Button>
+            </ItemActions>
+          </Item>
         )}
         <Field>
           <FieldLabel htmlFor="promise-date">{t('dueDate')}</FieldLabel>

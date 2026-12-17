@@ -1422,20 +1422,47 @@ export async function getPromiseFormData() {
   if ('error' in res) return { data: null }
   const org = res.access.organizationId
   const admin = createAdminClient()
-  const [options, { data: students }] = await Promise.all([
+  const [options, { data: students }, { data: courses }] = await Promise.all([
     loadCrmOptions(org),
     admin
       .from('students')
-      .select('id, first_name, last_name')
+      .select('id, first_name, last_name, phone, created_at, payment_cards(name), student_packages(remaining_credits, expire_date)')
       .eq('organization_id', org)
       .is('deleted_at', null)
       .eq('is_active', true)
       .order('first_name'),
+    admin
+      .from('courses')
+      .select('id, name, branches!inner(organization_id), course_students(student_id)')
+      .eq('branches.organization_id', org)
+      .is('deleted_at', null)
+      .order('name'),
   ])
+  const today = new Date().toISOString().slice(0, 10)
+  // Classes each student is in, for the class filter of the student picker
+  const studentCourses = new Map<string, string[]>()
+  for (const c of courses ?? [])
+    for (const e of c.course_students ?? []) studentCourses.set(e.student_id, [...(studentCourses.get(e.student_id) ?? []), c.id])
   return {
     data: {
       options,
-      students: (students ?? []).map((s) => ({ id: s.id, name: `${s.first_name} ${s.last_name}` })),
+      courses: (courses ?? []).map((c) => ({ id: c.id, name: c.name })),
+      students: (students ?? []).map((s) => ({
+        courseIds: studentCourses.get(s.id) ?? [],
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`,
+        phone: s.phone,
+        createdAt: s.created_at,
+        cardName: s.payment_cards?.name ?? null,
+        // Lessons left over all packages: unexpired credits plus any debt
+        credits: (s.student_packages ?? []).reduce(
+          (sum, sp) =>
+            sp.remaining_credits < 0 || !sp.expire_date || sp.expire_date.slice(0, 10) >= today
+              ? sum + sp.remaining_credits
+              : sum,
+          0
+        ),
+      })),
     },
   }
 }
