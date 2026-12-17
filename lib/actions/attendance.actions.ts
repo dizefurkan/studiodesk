@@ -521,10 +521,16 @@ export async function recordBatchAttendance(
           notes: a.notes || null,
         };
       }
+      // Same keys as a card row: in a bulk insert PostgREST sends NULL (not the column
+      // default) for a key another row has, and card_scanned / card_receivable are NOT NULL
       return {
         session_id: actualSessionId,
         student_id: a.studentId,
         student_package_id: a.studentPackageId,
+        payment_card_id: null,
+        visit_fee: null,
+        card_scanned: false,
+        card_receivable: false,
         studio_id: studioId || null,
         is_present: a.status === "geldi", // TRUE for geldi, FALSE for gelmedi
         deduct_credits: a.deductCredits !== false, // Save deduct_credits flag to database
