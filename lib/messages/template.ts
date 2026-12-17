@@ -56,8 +56,13 @@ export function normalizePhone(raw: string | null | undefined, countryCode = '90
   return digits.length >= 10 && digits.length <= 15 ? digits : null
 }
 
+/**
+ * Opens a WhatsApp chat with the text filled in. Goes straight to api.whatsapp.com: the wa.me
+ * short link redirects there and the redirect breaks emojis outside the basic range (😇 💃 🙏
+ * arrive as black boxes), while the direct link keeps them.
+ */
 export function whatsappLink(phoneDigits: string, text: string) {
-  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`
+  return `https://api.whatsapp.com/send?phone=${phoneDigits}&text=${encodeURIComponent(text)}`
 }
 
 export function smsLink(phoneDigits: string, text: string) {
