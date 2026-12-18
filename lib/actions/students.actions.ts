@@ -10,7 +10,7 @@ import { logOperation } from "@/lib/actions/history.actions";
 import { sellPackage } from '@/lib/students/balance'
 import { getChanges } from "@/lib/utils/history-utils";
 import type { Database } from "@/lib/types/database.types";
-import { sanitizeSearch } from '@/lib/utils/search'
+import { wordSearchFilters } from '@/lib/utils/search'
 import { GENDERS } from '@/lib/whatsapp/polls'
 import { actionError } from '@/lib/i18n/actionError'
 import { todayInTimeZone } from '@/lib/i18n/dates'
@@ -37,9 +37,7 @@ export async function getStudents(searchQuery?: string) {
       .order("created_at", { ascending: false });
 
     if (searchQuery) {
-      query = query.or(
-        `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`
-      );
+      for (const f of wordSearchFilters(searchQuery, ["first_name", "last_name", "email", "phone"])) query = query.or(f);
     }
 
     const { data, error } = await query;
@@ -160,9 +158,7 @@ export async function getStudentsWithStats(
         .range(from, from + CHUNK - 1);
       if (status !== 'all') query = query.eq("is_active", status === 'active');
       if (searchQuery) {
-        query = query.or(
-          `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`
-        );
+        for (const f of wordSearchFilters(searchQuery, ["first_name", "last_name", "email", "phone"])) query = query.or(f);
       }
       const { data: rows, error: matchError } = await query;
       if (matchError) {
@@ -453,9 +449,7 @@ export async function getStudentsWithPackages(searchQuery?: string) {
       .order("created_at", { ascending: false });
 
     if (searchQuery) {
-      query = query.or(
-        `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`
-      );
+      for (const f of wordSearchFilters(searchQuery, ["first_name", "last_name", "email", "phone"])) query = query.or(f);
     }
 
     const { data, error } = await query;

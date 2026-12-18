@@ -8,7 +8,7 @@ import { logOperation } from '@/lib/actions/history.actions'
 import { getChanges } from '@/lib/utils/history-utils'
 import type { Database } from '@/lib/types/database.types'
 import type { TablesUpdate } from '@/lib/types/database.types'
-import { sanitizeSearch } from '@/lib/utils/search'
+import { wordSearchFilters } from '@/lib/utils/search'
 import { actionError } from '@/lib/i18n/actionError'
 import { formatCurrency } from '@/lib/utils/format'
 
@@ -118,9 +118,7 @@ export async function getInstructors(
       .is('deleted_at', null)
 
     if (searchQuery) {
-      countQuery = countQuery.or(
-        `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`
-      )
+      for (const f of wordSearchFilters(searchQuery, ['first_name', 'last_name', 'email'])) countQuery = countQuery.or(f)
     }
 
     const { count: totalCount } = await countQuery
@@ -146,9 +144,7 @@ export async function getInstructors(
       .order('created_at', { ascending: false })
 
     if (searchQuery) {
-      query = query.or(
-        `first_name.ilike.%${sanitizeSearch(searchQuery)}%,last_name.ilike.%${sanitizeSearch(searchQuery)}%,email.ilike.%${sanitizeSearch(searchQuery)}%`
-      )
+      for (const f of wordSearchFilters(searchQuery, ['first_name', 'last_name', 'email'])) query = query.or(f)
     }
 
     // Apply pagination
