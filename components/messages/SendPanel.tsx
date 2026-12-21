@@ -110,7 +110,7 @@ function CreditsBadge({ r }: { r: Recipient }) {
   if (r.paysWithCard) {
     return (
       <Badge variant="outline" className="min-w-16 justify-center">
-        {t('card')}
+        {r.cardName ?? t('card')}
       </Badge>
     )
   }
@@ -165,6 +165,8 @@ export function SendPanel({
   const [sent, setSent] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [creditFilter, setCreditFilter] = useState<CreditFilter>('all')
+  // 'all' | 'withCard' | 'noCard' | a card's name
+  const [cardFilter, setCardFilter] = useState('all')
   const [sort, setSort] = useState<Sort>('credits')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -229,7 +231,13 @@ export function SendPanel({
     const rows = recipients.filter(
       (r) =>
         (!q || `${r.firstName} ${r.lastName} ${r.rawPhone ?? ''}`.toLocaleLowerCase(locale).includes(q)) &&
-        (max === null || (!r.paysWithCard && r.credits <= max))
+        (max === null || (!r.paysWithCard && r.credits <= max)) &&
+        (cardFilter === 'all' ||
+          (cardFilter === 'withCard'
+            ? r.paysWithCard
+            : cardFilter === 'noCard'
+              ? !r.paysWithCard
+              : r.paysWithCard && (r.cardName ?? '') === cardFilter))
     )
     const byName = (a: Recipient, b: Recipient) =>
       `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, locale)
@@ -239,13 +247,19 @@ export function SendPanel({
       sort === 'credits'
         ? creditValue(a) - creditValue(b) || byName(a, b)
         : sort === 'course'
-          ? (a.courses[0] ?? '￿').localeCompare(b.courses[0] ?? '￿', locale) || byName(a, b)
+          ? (a.classes[0] ?? '￿').localeCompare(b.classes[0] ?? '￿', locale) || byName(a, b)
           : byName(a, b)
     )
-  }, [recipients, query, creditFilter, sort, locale])
+  }, [recipients, query, creditFilter, cardFilter, sort, locale])
+
+  // Cards the recipients use (Multisport, …), for the card filter
+  const cardNames = useMemo(
+    () => [...new Set(recipients.filter((r) => r.paysWithCard && r.cardName).map((r) => r.cardName!))].sort((a, b) => a.localeCompare(b, locale)),
+    [recipients, locale]
+  )
 
   // Back to the first page whenever the list itself changes
-  const listKey = `${query}|${creditFilter}|${sort}`
+  const listKey = `${query}|${creditFilter}|${cardFilter}|${sort}`
   const [lastListKey, setLastListKey] = useState(listKey)
   if (listKey !== lastListKey) {
     setLastListKey(listKey)
@@ -272,7 +286,6 @@ export function SendPanel({
   }
 
   const ChannelIcon = channel === 'whatsapp' ? MessageCircle : MessageSquare
-  const showCourses = audience === 'course' && courseIds.length !== 1
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr] lg:items-start">
@@ -445,12 +458,30 @@ export function SendPanel({
                   ))}
                 </SelectContent>
               </Select>
+              {cardNames.length > 0 && (
+                <Select value={cardFilter} onValueChange={setCardFilter}>
+                  <SelectTrigger className="w-auto" aria-label={t('send.cardFilter')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('send.cardFilters.all')}</SelectItem>
+                    <SelectItem value="withCard">{t('send.cardFilters.withCard')}</SelectItem>
+                    {cardNames.length > 1 &&
+                      cardNames.map((n) => (
+                        <SelectItem key={n} value={n}>
+                          {n}
+                        </SelectItem>
+                      ))}
+                    <SelectItem value="noCard">{t('send.cardFilters.noCard')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
               <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
                 <SelectTrigger className="w-auto" aria-label={t('send.sort')}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SORTS.filter((s) => s !== 'course' || showCourses).map((s) => (
+                  {SORTS.map((s) => (
                     <SelectItem key={s} value={s}>
                       {t(`send.sorts.${s}`)}
                     </SelectItem>
@@ -509,8 +540,10 @@ export function SendPanel({
                             </Badge>
                           )}
                         </div>
-                        {showCourses && r.courses.length > 0 && (
-                          <p className="truncate text-xs text-muted-foreground">{r.courses.join(', ')}</p>
+                        {r.classes.length > 0 ? (
+                          <p className="truncate text-xs text-muted-foreground">{r.classes.join(' · ')}</p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">{t('send.noClass')}</p>
                         )}
                       </div>
                     </div>

@@ -252,10 +252,22 @@ export async function getMessageRecipients(input: { audience: string; courseIds?
       include = new Set((labelled ?? []).map((l) => l.student_id))
     }
 
+    // Every current class of each student, shown next to their name
+    const { data: allCourses, error: classesError } = await admin
+      .from('courses')
+      .select('name, branches!inner(organization_id), course_students(student_id)')
+      .eq('branches.organization_id', access.organizationId)
+      .is('deleted_at', null)
+      .order('name')
+    if (classesError) throw classesError
+    const classesOf = new Map<string, string[]>()
+    for (const c of allCourses ?? [])
+      for (const e of c.course_students ?? []) classesOf.set(e.student_id, [...(classesOf.get(e.student_id) ?? []), c.name])
+
     const { data: students, error } = await admin
       .from('students')
       .select(
-        'id, first_name, last_name, phone, messages_opt_out, birth_date, payment_card_id, student_packages(remaining_credits, expire_date, purchase_date, packages(name))'
+        'id, first_name, last_name, phone, messages_opt_out, birth_date, payment_card_id, payment_cards(name), student_packages(remaining_credits, expire_date, purchase_date, packages(name))'
       )
       .eq('organization_id', access.organizationId)
       .is('deleted_at', null)
@@ -288,7 +300,9 @@ export async function getMessageRecipients(input: { audience: string; courseIds?
           optOut: s.messages_opt_out,
           // Pays per visit with a card: no credits to run out, so no payment reminders
           paysWithCard: !!s.payment_card_id,
+          cardName: s.payment_cards?.name ?? null,
           courses: studentCourses.get(s.id) ?? [],
+          classes: classesOf.get(s.id) ?? [],
           credits,
           packageName: pkg?.packages?.name ?? null,
           expires,
