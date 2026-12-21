@@ -1,6 +1,8 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
+import { useLinkStatus } from 'next/link'
+import { Spinner } from '@/components/ui/spinner'
 import { usePathname } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { useSidebar } from '@/lib/context/SidebarContext'
@@ -102,7 +104,7 @@ export function Sidebar() {
           active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
         )}
       >
-        <Icon className="size-[18px] shrink-0" />
+        <NavIcon icon={Icon} />
         <span className="truncate">{item.label}</span>
       </Link>
     )
@@ -136,4 +138,10 @@ export function Sidebar() {
       </Sheet>
     </>
   )
+}
+
+/** The item's icon, or a spinner while the page it opens is loading */
+function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const { pending } = useLinkStatus()
+  return pending ? <Spinner className="size-[18px] shrink-0" /> : <Icon className="size-[18px] shrink-0" />
 }

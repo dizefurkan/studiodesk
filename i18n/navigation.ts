@@ -8,7 +8,10 @@ import { routing } from './routing'
  */
 const navigation = createNavigation(routing)
 
-export const { Link, usePathname, useRouter, getPathname } = navigation
+export const { Link, usePathname, getPathname } = navigation
+
+/** Same router, plus the top progress bar on push/replace */
+export { useRouter } from './useProgressRouter'
 
 /** Explicitly typed so TypeScript narrows after `if (!user) redirect(...)`. */
 export const redirect: (args: Parameters<typeof navigation.redirect>[0]) => never =

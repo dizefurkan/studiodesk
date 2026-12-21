@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { ProgressProvider } from "@/components/providers/ProgressProvider";
 import { ServiceWorkerRegister } from "@/components/common/ServiceWorkerRegister";
 
 const inter = Inter({
@@ -55,9 +56,11 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <ThemeProvider>
-          <QueryProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-          </QueryProvider>
+          <ProgressProvider>
+            <QueryProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+            </QueryProvider>
+          </ProgressProvider>
           <Toaster richColors position="top-right" />
         </ThemeProvider>
         <ConsentAnalytics />
