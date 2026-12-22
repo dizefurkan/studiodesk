@@ -39,12 +39,42 @@ import { INVITATION_STATUSES, type InvitationStatus } from '@/lib/whatsapp/polls
 
 type Poll = ActionData<typeof getPollDetail>
 
-const SOURCES = ['suggested', 'classes', 'active', 'all'] as const
+const SOURCES = ['sameDay', 'suggested', 'classes', 'active', 'all'] as const
 type Source = (typeof SOURCES)[number]
 const SORTS = ['name', 'label', 'course'] as const
 type Sort = (typeof SORTS)[number]
 const ALL = 'all'
 type GenderFilter = typeof ALL | 'female' | 'male' | 'unknown'
+
+type SameDayEntry = Poll['sameDay'][string][number]
+
+/** "20:00 dersine geliyor" / "davetli" / "aynı saatte": the student's other lessons that day */
+function SameDayBadges({ entries }: { entries: SameDayEntry[] | undefined }) {
+  const t = useTranslations('whatsapp.sameDay')
+  if (!entries?.length) return null
+  return (
+    <>
+      {entries.map((e) => (
+        <Badge
+          key={e.pollId}
+          variant="outline"
+          title={e.courseName}
+          className={cn(
+            'font-normal',
+            e.overlaps ? 'border-transparent bg-danger/10 text-danger' : 'border-transparent bg-success/10 text-success'
+          )}
+        >
+          {e.overlaps
+            ? t('overlap', { time: e.start.slice(0, 5) })
+            : t(`kinds.${e.kind}`, { time: e.start.slice(0, 5) })}
+        </Badge>
+      ))}
+    </>
+  )
+}
+
+/** Busy at the same time in another lesson that day: can't be invited here */
+const overlapOf = (entries: SameDayEntry[] | undefined) => entries?.find((e) => e.overlaps) ?? null
 
 /** How far the fill-ins go toward the missing women or men. */
 export function fillProgress(poll: Poll) {
@@ -152,6 +182,7 @@ export function FillInCard({
                     {i.name}
                   </Link>
                   {i.gender && <span className="text-xs text-muted-foreground">{tg(i.gender)}</span>}
+                  <SameDayBadges entries={poll.sameDay[i.studentId]} />
                 </div>
                 <div className="flex items-center gap-1.5">
                   <StatusSelect id={i.id} status={i.status} />
@@ -204,6 +235,7 @@ export function PartnerDialog({
   const t = useTranslations('whatsapp.poll')
   const tf = useTranslations('whatsapp.fillIn')
   const tg = useTranslations('whatsapp.gender')
+  const ts = useTranslations('whatsapp.sameDay')
   const { pending, run } = useServerAction()
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -223,6 +255,12 @@ export function PartnerDialog({
     [poll.votes]
   )
   const suggestedIds = useMemo(() => poll.candidates.map((c) => c.id), [poll.candidates])
+  // Coming to (or invited to) another lesson that day at another time: the easiest to ask
+  const sameDayIds = useMemo(
+    () => Object.entries(poll.sameDay).filter(([, es]) => !overlapOf(es)).map(([id]) => id),
+    [poll.sameDay]
+  )
+  const sources = SOURCES.filter((s) => s !== 'sameDay' || poll.sameDayLessons.length > 0)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query.trim()), 300)
@@ -238,7 +276,7 @@ export function PartnerDialog({
   // One page of students for the current filters, fetched from the server. Pages already seen
   // come from the cache; the previous page stays on screen while the next one loads.
   const { data: result, isFetching: loading } = useQuery({
-    queryKey: ['partner-page', poll.id, source, gender, courseId, labelId, debounced, sort, page],
+    queryKey: ['partner-page', poll.id, source, gender, courseId, labelId, debounced, sort, page, sameDayIds],
     queryFn: () =>
       unwrap(
         getPartnerPage({
@@ -251,6 +289,7 @@ export function PartnerDialog({
           page,
           suggestedIds,
           excludeIds: comingIds,
+          sameDayIds,
         })
       ),
     enabled: open,
@@ -312,10 +351,18 @@ export function PartnerDialog({
             <FieldDescription>{t('invite.help')}</FieldDescription>
           </Field>
 
+          {poll.sameDayLessons.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {ts('lessons', {
+                lessons: poll.sameDayLessons.map((l) => `${l.start.slice(0, 5)} ${l.courseName}`).join(' · '),
+              })}
+            </p>
+          )}
+
           <div className="space-y-2">
             <SearchInput value={query} onChange={setQuery} placeholder={t('partnerSearch')} />
             <div className="flex flex-wrap gap-2">
-              {filterSelect(source, setSource, tf('source'), SOURCES.map((s) => ({ value: s, label: tf(`sources.${s}`) })))}
+              {filterSelect(source, setSource, tf('source'), sources.map((s) => ({ value: s, label: tf(`sources.${s}`) })))}
               {filterSelect(gender, setGender, tf('gender'), [
                 { value: ALL, label: tf('allGenders') },
                 { value: 'female', label: tg('female') },
@@ -355,6 +402,7 @@ export function PartnerDialog({
               <ul className={cn('divide-y', loading && 'opacity-60')}>
                 {rows.map((s) => {
                   const isInvited = invited.has(s.id)
+                  const busy = overlapOf(poll.sameDay[s.id])
                   return (
                     <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <div className="min-w-0 space-y-0.5">
@@ -368,6 +416,7 @@ export function PartnerDialog({
                             <GenderToggle studentId={s.id} value={null} />
                           )}
                           {!s.isActive && <Badge variant="outline">{tf('passive')}</Badge>}
+                          <SameDayBadges entries={poll.sameDay[s.id]} />
                           {s.labels.map((l) => (
                             <Badge key={l.id} variant="outline" className="font-normal">
                               {l.name}
@@ -389,7 +438,8 @@ export function PartnerDialog({
                         <Button
                           size="sm"
                           variant={isInvited ? 'secondary' : 'outline'}
-                          disabled={isInvited || pending}
+                          disabled={isInvited || pending || !!busy}
+                          title={busy ? ts('busyHint', { course: busy.courseName }) : undefined}
                           onClick={() => run(() => invitePartner(poll.id, s.id))}
                         >
                           {isInvited ? <Check /> : <Plus />}

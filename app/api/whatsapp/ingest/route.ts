@@ -56,6 +56,14 @@ const event = z.discriminatedUnion('type', [
     selected: z.array(z.string().max(300)).max(20),
     votedAt: z.number(),
   }),
+  // A vote (or a changed vote) arrived but could not be decrypted: the stored answer may be stale
+  z.object({
+    type: z.literal('vote_unreadable'),
+    groupJid,
+    pollMessageId: z.string().min(1).max(128),
+    voter: contact,
+    at: z.number(),
+  }),
 ])
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -234,10 +242,61 @@ export async function POST(request: NextRequest) {
         const { error } = await admin
           .from('whatsapp_poll_votes')
           .upsert(
-            { poll_id: poll.id, contact_id: voterId, organization_id: organizationId, selected: body.selected, voted_at: votedAt },
+            {
+              poll_id: poll.id,
+              contact_id: voterId,
+              organization_id: organizationId,
+              selected: body.selected,
+              voted_at: votedAt,
+              // A real vote replaces a hand correction and clears an "unreadable" warning
+              manual: false,
+              unreadable_at: null,
+            },
             { onConflict: 'poll_id,contact_id' }
           )
         if (error) throw error
+        break
+      }
+
+      case 'vote_unreadable': {
+        const { data: poll } = await admin
+          .from('whatsapp_polls')
+          .select('id, whatsapp_groups!inner(jid)')
+          .eq('organization_id', organizationId)
+          .eq('message_id', body.pollMessageId)
+          .eq('whatsapp_groups.jid', body.groupJid)
+          .maybeSingle()
+        if (!poll) break
+        const resolver = await ContactResolver.load(admin, organizationId, [body.voter])
+        const voterId = await resolver.resolve(body.voter)
+        if (!voterId) break
+        const at = iso(body.at)
+        const { data: existing } = await admin
+          .from('whatsapp_poll_votes')
+          .select('voted_at')
+          .eq('poll_id', poll.id)
+          .eq('contact_id', voterId)
+          .maybeSingle()
+        if (existing) {
+          // Only a vote newer than the stored one makes the stored answer doubtful
+          if (new Date(existing.voted_at).getTime() >= new Date(at).getTime()) break
+          const { error } = await admin
+            .from('whatsapp_poll_votes')
+            .update({ unreadable_at: at })
+            .eq('poll_id', poll.id)
+            .eq('contact_id', voterId)
+          if (error) throw error
+        } else {
+          const { error } = await admin.from('whatsapp_poll_votes').insert({
+            poll_id: poll.id,
+            contact_id: voterId,
+            organization_id: organizationId,
+            selected: [],
+            voted_at: at,
+            unreadable_at: at,
+          })
+          if (error) throw error
+        }
         break
       }
     }

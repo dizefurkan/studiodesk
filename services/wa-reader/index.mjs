@@ -152,6 +152,16 @@ async function resolvePn(sock, jid) {
   return null
 }
 
+async function resolveLid(sock, jid) {
+  if (!jid) return null
+  if (isLidUser(jid)) return jidNormalizedUser(jid)
+  if (isPnUser(jid)) {
+    const lid = await sock.signalRepository.lidMapping.getLIDForPN(jid).catch(() => null)
+    return lid ? jidNormalizedUser(lid) : null
+  }
+  return null
+}
+
 /** { lid, phone, name } for a message author, from the key's primary and alternate ids */
 async function authorOf(sock, key, pushName) {
   if (key.fromMe) {
@@ -237,12 +247,19 @@ async function handlePollVote(sock, msg, update) {
 
   // The vote is encrypted with the creator and voter ids. Current clients use phone-number ids,
   // older ones LIDs — try both.
-  const creatorIds = stored.key.fromMe
-    ? [mePn, meLid]
-    : [await resolvePn(sock, stored.key.participantAlt || stored.key.participant), stored.key.participant, stored.key.participantAlt]
-  const voterIds = msg.key.fromMe
-    ? [mePn, meLid]
-    : [await resolvePn(sock, msg.key.participantAlt || msg.key.participant), msg.key.participant, msg.key.participantAlt]
+  // Every id the person may have used: phone-number and LID forms of both the primary and the
+  // alternate id (a vote changed from another device can be encrypted with the other form)
+  const idsOf = async (key) => {
+    const raw = [key.participant, key.participantAlt].filter(Boolean)
+    const out = [...raw]
+    for (const jid of raw) {
+      out.push(await resolvePn(sock, jid))
+      out.push(await resolveLid(sock, jid))
+    }
+    return out
+  }
+  const creatorIds = stored.key.fromMe ? [mePn, meLid] : await idsOf(stored.key)
+  const voterIds = msg.key.fromMe ? [mePn, meLid] : await idsOf(msg.key)
 
   let vote = null
   outer: for (const pollCreatorJid of new Set(creatorIds.filter(Boolean).map(jidNormalizedUser))) {
@@ -256,7 +273,15 @@ async function handlePollVote(sock, msg, update) {
     }
   }
   if (!vote) {
-    logger.warn({ poll: creationKey.id }, 'could not decrypt a poll vote')
+    logger.warn({ poll: creationKey.id, voter: voterIds.filter(Boolean) }, 'could not decrypt a poll vote')
+    // Tell StudioDesk, so the poll page can say this person's answer may be out of date
+    send({
+      type: 'vote_unreadable',
+      groupJid: msg.key.remoteJid,
+      pollMessageId: creationKey.id,
+      voter: await authorOf(sock, msg.key, msg.pushName),
+      at: Number(update.senderTimestampMs || 0) || Number(msg.messageTimestamp || 0) * 1000 || Date.now(),
+    })
     return
   }
 

@@ -1857,6 +1857,8 @@
     "fieldCleared": "{field} removed"
   },
   "serverErrors": {
+    "pollNoYesOption": "This poll has no \"coming\" option",
+    "invitationConflict": "This student is coming to or invited to another lesson at the same time",
     "notAuthenticated": "Not signed in",
     "fetchAttendancesFailed": "Failed to load attendance records",
     "unexpected": "An unexpected error occurred",
@@ -3713,6 +3715,7 @@
     "sending": "Sending"
   },
   "whatsapp": {
+    "sameDay": {"lessons": "Other lessons that day: {lessons}", "kinds": {"voted": "Coming to the {time} lesson", "invited": "Invited to the {time} lesson", "confirmed": "Coming to the {time} lesson (invited)"}, "overlap": "In the {time} lesson, times clash", "busyHint": "In {course} at the same time"},
     "title": "WhatsApp",
     "description": "See attendance polls from class groups and balance couples.",
     "tabs": {
@@ -3849,6 +3852,7 @@
       "dialogHint": "Pick students to fill the gap, add them to the list and invite them by message.",
       "source": "Who",
       "sources": {
+        "sameDay": "Coming to another lesson that day",
         "suggested": "Suggested (same level)",
         "classes": "Students in current classes",
         "active": "All active students",
@@ -3875,6 +3879,7 @@
       "genderHint": "Students without a gender are listed too; set it here with F/M."
     },
     "poll": {
+      "manual": {"title": "Correct the answer", "menu": "Correct the answer for {name}", "yes": "Mark as coming", "no": "Mark as not coming", "clear": "Clear the answer", "saved": "Answer updated", "badge": "manual", "manualHint": "This answer was set in StudioDesk. A new vote from WhatsApp will replace it.", "unreadable": "A newer vote from WhatsApp could not be read; the answer may be out of date", "alertTitle": "{count, plural, one {# person's new vote could not be read} other {# people's new votes could not be read}}", "alertBody": "{names}. Check the poll in WhatsApp and correct the answer from the menu next to the person if needed."},
       "back": "WhatsApp",
       "untitled": "Untitled poll",
       "noCourse": "No class linked",

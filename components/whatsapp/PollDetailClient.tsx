@@ -2,12 +2,36 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, BookOpen, CalendarDays, MessageCircle, MessagesSquare, SlidersHorizontal, UserCheck, UserX, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarDays,
+  Check,
+  Ellipsis,
+  Eraser,
+  MessageCircle,
+  MessagesSquare,
+  SlidersHorizontal,
+  TriangleAlert,
+  UserCheck,
+  UserX,
+  Users,
+  X,
+} from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { FormattedDate } from '@/components/common/FormattedDate'
 import {
   ResponsiveDialog,
@@ -17,7 +41,7 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/common/ResponsiveDialog'
 import { useServerAction } from '@/hooks/useServerAction'
-import { setPollOptionRole, type getPollDetail } from '@/lib/actions/whatsapp.actions'
+import { setManualVote, setPollOptionRole, type getPollDetail } from '@/lib/actions/whatsapp.actions'
 import { FillInCard, PartnerDialog, useInviteText } from './PartnerFinder'
 import type { ActionData } from '@/lib/types/actions'
 import { OPTION_ROLES, type Gender, type OptionRole } from '@/lib/whatsapp/polls'
@@ -59,6 +83,46 @@ type Person = {
   student: { id: string; gender: Gender | null } | null
   /** International digits for a wa.me link (silent people only) */
   phone?: string | null
+  /** Their answer now: coming, not coming, or none yet */
+  answer: 'yes' | 'no' | null
+  /** Corrected by hand on this page */
+  manual?: boolean
+  /** A newer WhatsApp vote could not be read: the answer may be out of date */
+  unreadable?: boolean
+}
+
+/** Correct an answer by hand when WhatsApp's vote didn't come through */
+function AnswerMenu({ pollId, person }: { pollId: string; person: Person }) {
+  const t = useTranslations('whatsapp.poll.manual')
+  const { pending, run } = useServerAction()
+  const set = (choice: 'yes' | 'no' | 'clear') => run(() => setManualVote(pollId, person.key, choice), { success: t('saved') })
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          disabled={pending}
+          aria-label={t('menu', { name: person.name })}
+          className="rounded-full text-muted-foreground hover:text-primary disabled:opacity-50"
+        >
+          <Ellipsis className="size-3.5" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-56">
+        <DropdownMenuLabel>{t('title')}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={person.answer === 'yes'} onSelect={() => set('yes')}>
+          <Check /> {t('yes')}
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={person.answer === 'no'} onSelect={() => set('no')}>
+          <X /> {t('no')}
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={person.answer === null} onSelect={() => set('clear')}>
+          <Eraser /> {t('clear')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 const genderOf = (p: Person): Gender | null => p.declaredGender ?? p.student?.gender ?? null
@@ -71,14 +135,25 @@ const displayName = (name: string) => {
 }
 
 /** One person as a compact pill: name (links to the student), credits left, and quick actions. */
-function PersonPill({ person, credits, card }: { person: Person; credits: number | null; card: string | null }) {
+function PersonPill({
+  pollId,
+  person,
+  credits,
+  card,
+}: {
+  pollId: string
+  person: Person
+  credits: number | null
+  card: string | null
+}) {
   const t = useTranslations('whatsapp.poll')
   const gender = genderOf(person)
   return (
     <li
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-sm',
-        !person.student && 'border-dashed text-muted-foreground'
+        !person.student && 'border-dashed text-muted-foreground',
+        person.unreadable && 'border-warning/60'
       )}
       title={person.detail}
     >
@@ -117,19 +192,32 @@ function PersonPill({ person, credits, card }: { person: Person; credits: number
           <MessageCircle className="size-3.5" />
         </a>
       )}
+      {person.unreadable && (
+        <TriangleAlert className="size-3.5 shrink-0 text-warning" aria-label={t('manual.unreadable')}>
+          <title>{t('manual.unreadable')}</title>
+        </TriangleAlert>
+      )}
+      {person.manual && (
+        <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground" title={t('manual.manualHint')}>
+          {t('manual.badge')}
+        </span>
+      )}
       {/* No gender yet: set it right here so the couple balance counts them */}
       {!gender && person.student && <GenderToggle studentId={person.student.id} value={null} />}
+      <AnswerMenu pollId={pollId} person={person} />
     </li>
   )
 }
 
 /** People split into women, men and unknown, each group a wrap of pills with its count. */
 function GenderGroupedList({
+  pollId,
   people,
   empty,
   credits,
   cards,
 }: {
+  pollId: string
   people: Person[]
   empty: string
   credits: Record<string, number> | null
@@ -158,6 +246,7 @@ function GenderGroupedList({
               {g.items.map((v) => (
                 <PersonPill
                   key={v.key}
+                  pollId={pollId}
                   person={v}
                   credits={credits && v.student ? (credits[v.student.id] ?? 0) : null}
                   card={v.student ? (cards[v.student.id] ?? null) : null}
@@ -176,12 +265,17 @@ const fromVote = (v: Vote): Person => ({
   detail: v.selected.join(', '),
   declaredGender: v.declaredGender,
   student: v.student,
+  answer: v.role === 'yes' ? 'yes' : v.role === 'no' ? 'no' : null,
+  manual: v.manual,
+  unreadable: v.unreadable,
 })
 
 export function PollDetailClient({ poll }: { poll: Poll }) {
   const t = useTranslations('whatsapp.poll')
   const coming = poll.votes.filter((v) => v.role === 'yes')
   const notComing = poll.votes.filter((v) => v.role === 'no')
+  // People whose latest WhatsApp vote could not be read
+  const unreadable = [...poll.votes.filter((v) => v.unreadable), ...poll.silent.filter((p) => p.unreadable)].map((p) => p.name)
   // Credits only mean something when the group is linked to a course (its class type)
   const credits = poll.course ? poll.credits : null
   const invite = useInviteText(poll)
@@ -274,6 +368,14 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
         </Card>
       </div>
 
+      {unreadable.length > 0 && (
+        <Alert>
+          <TriangleAlert />
+          <AlertTitle>{t('manual.alertTitle', { count: unreadable.length })}</AlertTitle>
+          <AlertDescription>{t('manual.alertBody', { names: unreadable.join(', ') })}</AlertDescription>
+        </Alert>
+      )}
+
       {(coming.length > 0 || poll.invitations.length > 0) && (
         <FillInCard poll={poll} inviteText={invite.text} onFindPartners={() => setPartnersOpen(true)} />
       )}
@@ -285,7 +387,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <GenderGroupedList people={coming.map(fromVote)} empty={t('nobody')} credits={credits} cards={poll.cards} />
+            <GenderGroupedList pollId={poll.id} people={coming.map(fromVote)} empty={t('nobody')} credits={credits} cards={poll.cards} />
           </CardContent>
         </Card>
         <Card>
@@ -295,7 +397,7 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <GenderGroupedList people={notComing.map(fromVote)} empty={t('nobody')} credits={credits} cards={poll.cards} />
+            <GenderGroupedList pollId={poll.id} people={notComing.map(fromVote)} empty={t('nobody')} credits={credits} cards={poll.cards} />
           </CardContent>
         </Card>
         <Card>
@@ -306,12 +408,15 @@ export function PollDetailClient({ poll }: { poll: Poll }) {
           </CardHeader>
           <CardContent>
             <GenderGroupedList
+              pollId={poll.id}
               people={poll.silent.map((p) => ({
                 key: p.contactId,
                 name: p.name,
                 declaredGender: null,
                 student: p.student,
                 phone: p.phone,
+                answer: null,
+                unreadable: p.unreadable,
               }))}
               empty={t('nobody')}
               credits={credits}

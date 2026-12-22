@@ -2915,24 +2915,30 @@ export type Database = {
       whatsapp_poll_votes: {
         Row: {
           contact_id: string
+          manual: boolean
           organization_id: string
           poll_id: string
           selected: NonNullable<Json>
+          unreadable_at: string | null
           voted_at: string
         }
         ComputedFields: never
         Insert: {
           contact_id: string
+          manual?: boolean
           organization_id: string
           poll_id: string
           selected?: NonNullable<Json>
+          unreadable_at?: string | null
           voted_at?: string
         }
         Update: {
           contact_id?: string
+          manual?: boolean
           organization_id?: string
           poll_id?: string
           selected?: NonNullable<Json>
+          unreadable_at?: string | null
           voted_at?: string
         }
         Relationships: [

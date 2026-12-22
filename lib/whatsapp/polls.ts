@@ -71,3 +71,42 @@ export function parseOptionRoles(value: unknown): Record<string, OptionRole> {
   }
   return out
 }
+
+// ---------------------------------------------------------------------------------------------
+// The lesson a poll is about
+// ---------------------------------------------------------------------------------------------
+
+/** "YYYY-MM-DD" and "HH:MM" of an instant in an IANA time zone */
+export function localDateTime(iso: string, timeZone?: string | null): { date: string; time: string } {
+  const at = new Date(iso)
+  try {
+    const tz = timeZone || undefined
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(at)
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+    return { date, time }
+  } catch {
+    return { date: iso.slice(0, 10), time: iso.slice(11, 16) }
+  }
+}
+
+/**
+ * The day of the lesson a poll asks about: the class's next meeting on or after the day the poll
+ * was sent, or the week after if that day's lesson had already ended. `dayOfWeek`: 0 = Sunday.
+ */
+export function pollLessonDate(sentAt: string, dayOfWeek: number, endTime: string, timeZone?: string | null): string {
+  const { date, time } = localDateTime(sentAt, timeZone)
+  const [y, m, d] = date.split('-').map(Number)
+  const sentDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  let diff = (dayOfWeek - sentDay + 7) % 7
+  if (diff === 0 && time >= endTime.slice(0, 5)) diff = 7
+  const lesson = new Date(Date.UTC(y, m - 1, d + diff))
+  return lesson.toISOString().slice(0, 10)
+}
+
+/** Two lessons ("HH:MM[:SS]" start/end) share some time. Back to back (19–20, 20–21) don't. */
+export function lessonsOverlap(a: { start: string; end: string }, b: { start: string; end: string }) {
+  return a.start.slice(0, 5) < b.end.slice(0, 5) && b.start.slice(0, 5) < a.end.slice(0, 5)
+}
+
+/** How a student is part of another lesson the same day */
+export type SameDayKind = 'voted' | 'invited' | 'confirmed'

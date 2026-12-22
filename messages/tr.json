@@ -1857,6 +1857,8 @@
     "fieldCleared": "{field} kaldırıldı"
   },
   "serverErrors": {
+    "pollNoYesOption": "Bu ankette \"geliyorum\" seçeneği yok",
+    "invitationConflict": "Bu öğrenci aynı saatte başka bir derse geliyor ya da davetli",
     "notAuthenticated": "Giriş yapılmamış",
     "fetchAttendancesFailed": "Yoklama kayıtları yüklenemedi",
     "unexpected": "Beklenmeyen bir hata oluştu",
@@ -3713,6 +3715,7 @@
     "sending": "Gönderiliyor"
   },
   "whatsapp": {
+    "sameDay": {"lessons": "Aynı gün diğer dersler: {lessons}", "kinds": {"voted": "{time} dersine geliyor", "invited": "{time} dersine davetli", "confirmed": "{time} dersine geliyor (davetle)"}, "overlap": "{time} dersinde, saat çakışıyor", "busyHint": "Aynı saatte {course} dersinde"},
     "title": "WhatsApp",
     "description": "Sınıf gruplarındaki yoklama anketlerini görün, çiftleri dengeleyin.",
     "tabs": {
@@ -3849,6 +3852,7 @@
       "dialogHint": "Eksiği kapatmak için öğrenci seçip listeye ekleyin, mesajla davet edin.",
       "source": "Kimler",
       "sources": {
+        "sameDay": "Aynı gün başka derse gelenler",
         "suggested": "Önerilenler (aynı seviye)",
         "classes": "Aktif sınıflardaki öğrenciler",
         "active": "Tüm aktif öğrenciler",
@@ -3875,6 +3879,7 @@
       "genderHint": "Cinsiyeti girilmemiş öğrenciler de listede; K/E ile buradan işaretleyebilirsiniz."
     },
     "poll": {
+      "manual": {"title": "Cevabı düzelt", "menu": "{name} için cevabı düzelt", "yes": "Geliyor olarak işaretle", "no": "Gelmiyor olarak işaretle", "clear": "Cevabını temizle", "saved": "Cevap güncellendi", "badge": "elle", "manualHint": "Bu cevap StudioDesk'ten elle girildi. Kişi WhatsApp'tan yeniden oy verirse yeni oyu geçerli olur.", "unreadable": "WhatsApp'tan gelen daha yeni bir oyu okunamadı; cevabı güncel olmayabilir", "alertTitle": "{count, plural, one {# kişinin yeni oyu okunamadı} other {# kişinin yeni oyu okunamadı}}", "alertBody": "{names}. WhatsApp'taki ankete bakın ve gerekirse kişinin yanındaki menüden cevabı düzeltin."},
       "back": "WhatsApp",
       "untitled": "Adsız anket",
       "noCourse": "Sınıf eşleşmedi",

@@ -20,6 +20,9 @@ import {
   type OptionRole,
   INVITATION_STATUSES,
   type InvitationStatus,
+  lessonsOverlap,
+  pollLessonDate,
+  type SameDayKind,
 } from '@/lib/whatsapp/polls'
 
 // Reading groups, polls and partner suggestions: anyone who may message students.
@@ -431,7 +434,7 @@ export async function getPollDetail(pollId: string) {
     const { data: poll, error } = await admin
       .from('whatsapp_polls')
       .select(
-        'id, question, options, option_roles, sent_at, group_id, whatsapp_groups(id, subject, course_id), whatsapp_poll_votes(selected, voted_at, whatsapp_contacts(id, name, phone, students(id, first_name, last_name, gender)))'
+        'id, question, options, option_roles, sent_at, group_id, whatsapp_groups(id, subject, course_id), whatsapp_poll_votes(selected, voted_at, manual, unreadable_at, whatsapp_contacts(id, name, phone, students(id, first_name, last_name, gender)))'
       )
       .eq('id', pollId)
       .eq('organization_id', orgId)
@@ -460,6 +463,10 @@ export async function getPollDetail(pollId: string) {
           // "Kadın" / "Erkek" options say how the person dances in this lesson; else the student's gender
           declaredGender: voteGender(selected, roles),
           votedAt: v.voted_at,
+          // Set by hand on the poll page, not read from WhatsApp
+          manual: v.manual,
+          // A newer vote from this person could not be read: the answer may be out of date
+          unreadable: !!v.unreadable_at,
         }
       })
       .filter((v) => v.role !== null)
@@ -471,14 +478,25 @@ export async function getPollDetail(pollId: string) {
       .select('whatsapp_contacts(id, name, phone, students(id, first_name, last_name, gender))')
       .eq('group_id', poll.group_id)
     const memberCount = (members ?? []).filter((m) => m.whatsapp_contacts).length
-    // Everyone who voted, including "ignore" answers, has answered
+    const unreadableContacts = new Set(
+      (poll.whatsapp_poll_votes ?? [])
+        .filter((v) => v.unreadable_at)
+        .map((v) => v.whatsapp_contacts?.id)
+        .filter((id): id is string => !!id)
+    )
+    // Everyone who voted, including "ignore" answers, has answered; a vote taken back (nothing
+    // selected any more) counts as no answer
     const voted = new Set(
-      (poll.whatsapp_poll_votes ?? []).map((v) => v.whatsapp_contacts?.id).filter((id): id is string => !!id)
+      (poll.whatsapp_poll_votes ?? [])
+        .filter((v) => parseStringArray(v.selected).length > 0)
+        .map((v) => v.whatsapp_contacts?.id)
+        .filter((id): id is string => !!id)
     )
     const silent = (members ?? [])
       .map((m) => m.whatsapp_contacts)
       .filter((c): c is NonNullable<typeof c> => !!c && !voted.has(c.id))
       .map((c) => ({
+        unreadable: unreadableContacts.has(c.id),
         contactId: c.id,
         name: c.students ? fullName(c.students) : (c.name ?? c.phone ?? '—'),
         phone: normalizePhone(c.phone),
@@ -601,6 +619,8 @@ export async function getPollDetail(pollId: string) {
         gender: asGender(i.students!.gender),
       }))
 
+    const sameDay = await sameDayContext(admin, orgId, res.access.timezone ?? null, poll.id)
+
     return {
       data: {
         id: poll.id,
@@ -619,6 +639,10 @@ export async function getPollDetail(pollId: string) {
         need,
         candidates,
         invitations,
+        // Other lessons that day and who is in them, for inviting across classes
+        lesson: sameDay.lesson,
+        sameDayLessons: sameDay.lessons,
+        sameDay: sameDay.byStudent,
       },
     }
   } catch (error) {
@@ -630,6 +654,95 @@ export async function getPollDetail(pollId: string) {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PARTNER_PAGE_SIZE = 20
+
+type Admin = ReturnType<typeof createAdminClient>
+
+/** Where a student stands in another lesson on the same day */
+export type SameDayEntry = {
+  pollId: string
+  courseName: string
+  start: string
+  end: string
+  /** Shares time with this poll's lesson: can't be in both */
+  overlaps: boolean
+  kind: SameDayKind
+}
+
+/**
+ * The other lessons on the day of a poll's lesson (from the latest poll of each class), and who
+ * is in them: said yes in that poll, or was invited / confirmed as a fill-in there.
+ */
+async function sameDayContext(admin: Admin, orgId: string, timeZone: string | null, pollId: string) {
+  const empty = { lesson: null, lessons: [], byStudent: {} as Record<string, SameDayEntry[]> }
+  const { data: poll } = await admin
+    .from('whatsapp_polls')
+    .select('id, sent_at, whatsapp_groups(course_id, courses(id, day_of_week, start_time, end_time, deleted_at))')
+    .eq('id', pollId)
+    .eq('organization_id', orgId)
+    .maybeSingle()
+  const course = poll?.whatsapp_groups?.courses
+  if (!poll || !course || course.deleted_at || course.day_of_week == null || !course.start_time || !course.end_time) return empty
+  const date = pollLessonDate(poll.sent_at, course.day_of_week, course.end_time, timeZone)
+  const lesson = { date, start: course.start_time, end: course.end_time }
+
+  // Polls for that day are sent within the week before it
+  const from = new Date(`${date}T00:00:00Z`)
+  from.setUTCDate(from.getUTCDate() - 8)
+  const to = new Date(`${date}T23:59:59Z`)
+  to.setUTCDate(to.getUTCDate() + 1)
+  const { data: polls } = await admin
+    .from('whatsapp_polls')
+    .select(
+      'id, sent_at, option_roles, whatsapp_groups!inner(courses!inner(id, name, day_of_week, start_time, end_time, deleted_at)), whatsapp_poll_votes(selected, whatsapp_contacts(students(id)))'
+    )
+    .eq('organization_id', orgId)
+    .gte('sent_at', from.toISOString())
+    .lte('sent_at', to.toISOString())
+    .neq('id', poll.id)
+    .order('sent_at', { ascending: false })
+
+  // The latest poll of each other class whose lesson falls on the same day
+  const picked = new Map<string, NonNullable<typeof polls>[number]>()
+  for (const p of polls ?? []) {
+    const c = p.whatsapp_groups?.courses
+    if (!c || c.deleted_at || c.id === course.id || c.day_of_week == null || !c.start_time || !c.end_time) continue
+    if (picked.has(c.id)) continue
+    if (pollLessonDate(p.sent_at, c.day_of_week, c.end_time, timeZone) !== date) continue
+    picked.set(c.id, p)
+  }
+  if (picked.size === 0) return { ...empty, lesson }
+
+  const others = [...picked.values()]
+  const { data: invitations } = await admin
+    .from('whatsapp_poll_invitations')
+    .select('poll_id, student_id, status')
+    .eq('organization_id', orgId)
+    .in('poll_id', others.map((p) => p.id))
+    .neq('status', 'declined')
+
+  const byStudent: Record<string, SameDayEntry[]> = {}
+  const lessons = others
+    .map((p) => {
+      const c = p.whatsapp_groups!.courses!
+      const base = { pollId: p.id, courseName: c.name, start: c.start_time!, end: c.end_time! }
+      const overlaps = lessonsOverlap(lesson, base)
+      const add = (studentId: string, kind: SameDayKind) => {
+        const list = (byStudent[studentId] ??= [])
+        if (!list.some((e) => e.pollId === p.id)) list.push({ ...base, overlaps, kind })
+      }
+      const roles = parseOptionRoles(p.option_roles)
+      for (const v of p.whatsapp_poll_votes ?? []) {
+        const id = v.whatsapp_contacts?.students?.id
+        if (id && voteRole(parseStringArray(v.selected), roles) === 'yes') add(id, 'voted')
+      }
+      for (const i of invitations ?? []) {
+        if (i.poll_id === p.id) add(i.student_id, i.status === 'coming' ? 'confirmed' : 'invited')
+      }
+      return { ...base, overlaps }
+    })
+    .sort((a, b) => a.start.localeCompare(b.start))
+  return { lesson, lessons, byStudent }
+}
 
 /** Classes and labels of the organization, for the filters of the partner dialog. */
 export async function getPartnerFilterOptions() {
@@ -666,6 +779,8 @@ export async function getPartnerFilterOptions() {
  *    (passive ones too). Students who opted out of messages are never listed.
  *  - gender: female / male / unknown (not set yet) / all.
  *  - excludeIds: those who already said they are coming.
+ *  - sameDayIds: coming to another lesson that day at a different time; source "sameDay" lists
+ *    only them, and every other list puts them first.
  */
 export async function getPartnerPage(input: {
   source: string
@@ -677,6 +792,7 @@ export async function getPartnerPage(input: {
   page: number
   suggestedIds?: string[]
   excludeIds?: string[]
+  sameDayIds?: string[]
 }) {
   const res = await whatsappAccess()
   if ('error' in res) return { error: res.error }
@@ -690,7 +806,9 @@ export async function getPartnerPage(input: {
     const narrow = (ids: string[]) => {
       only = only ? new Set(ids.filter((id) => only!.has(id))) : new Set(ids)
     }
+    const sameDay = new Set(validIds(input.sameDayIds))
     if (input.source === 'suggested') narrow(validIds(input.suggestedIds))
+    if (input.source === 'sameDay') narrow([...sameDay])
     if (input.source === 'classes' || (input.courseId && UUID_RE.test(input.courseId))) {
       let q = admin
         .from('course_students')
@@ -751,11 +869,12 @@ export async function getPartnerPage(input: {
     const first = (xs: { name: string }[]) => xs.map((x) => x.name).sort((a, b) => a.localeCompare(b, 'tr'))[0] ?? '\uffff'
     const byName = (a: (typeof rows)[number], b: (typeof rows)[number]) => a.name.localeCompare(b.name, 'tr')
     rows.sort((a, b) =>
-      input.sort === 'label'
+      Number(sameDay.has(b.id)) - Number(sameDay.has(a.id)) ||
+      (input.sort === 'label'
         ? first(a.labels).localeCompare(first(b.labels), 'tr') || byName(a, b)
         : input.sort === 'course'
           ? first(a.courses).localeCompare(first(b.courses), 'tr') || byName(a, b)
-          : byName(a, b)
+          : byName(a, b))
     )
     const pages = Math.max(1, Math.ceil(rows.length / PARTNER_PAGE_SIZE))
     const page = Math.min(Math.max(1, Math.floor(input.page) || 1), pages)
@@ -774,6 +893,72 @@ export async function getPartnerPage(input: {
   }
 }
 
+/**
+ * Corrects a person's answer by hand when WhatsApp's vote did not come through: coming (with the
+ * option for their gender when the poll has one), not coming, or no answer. A newer vote from
+ * WhatsApp replaces it as usual.
+ */
+export async function setManualVote(pollId: string, contactId: string, choice: string) {
+  const res = await whatsappAccess()
+  if ('error' in res) return { error: res.error }
+  if (!['yes', 'no', 'clear'].includes(choice)) return { error: await actionError('invalidInput') }
+  const orgId = res.access.organizationId
+  try {
+    const admin = createAdminClient()
+    const [{ data: poll }, { data: contact }] = await Promise.all([
+      admin.from('whatsapp_polls').select('id, options, option_roles').eq('id', pollId).eq('organization_id', orgId).maybeSingle(),
+      admin
+        .from('whatsapp_contacts')
+        .select('id, students(gender)')
+        .eq('id', contactId)
+        .eq('organization_id', orgId)
+        .maybeSingle(),
+    ])
+    if (!poll || !contact) return { error: await actionError('whatsappNotFound') }
+
+    const roles = parseOptionRoles(poll.option_roles)
+    const options = parseStringArray(poll.options).map((o) => ({ name: o, role: roles[o] ?? guessOptionRole(o) }))
+    const gender = asGender(contact.students?.gender)
+    const pick = (...wanted: OptionRole[]) => {
+      for (const role of wanted) {
+        const found = options.find((o) => o.role === role)
+        if (found) return [found.name]
+      }
+      return null
+    }
+    const selected =
+      choice === 'yes'
+        ? (gender === 'male'
+            ? pick('yes_male', 'yes', 'yes_female')
+            : gender === 'female'
+              ? pick('yes_female', 'yes', 'yes_male')
+              : pick('yes', 'yes_female', 'yes_male'))
+        : choice === 'no'
+          ? (pick('no') ?? [])
+          : []
+    if (!selected) return { error: await actionError('pollNoYesOption') }
+
+    const { error } = await admin.from('whatsapp_poll_votes').upsert(
+      {
+        poll_id: poll.id,
+        contact_id: contact.id,
+        organization_id: orgId,
+        selected,
+        voted_at: new Date().toISOString(),
+        manual: true,
+        unreadable_at: null,
+      },
+      { onConflict: 'poll_id,contact_id' }
+    )
+    if (error) throw error
+    return {}
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error('setManualVote failed:', error)
+    return { error: await actionError('whatsappSaveFailed') }
+  }
+}
+
 /** Puts a student on the poll's fill-in list (asked to come and even out the couples). */
 export async function invitePartner(pollId: string, studentId: string) {
   const res = await whatsappAccess()
@@ -787,6 +972,9 @@ export async function invitePartner(pollId: string, studentId: string) {
     ])
     if (!poll) return { error: await actionError('whatsappNotFound') }
     if (!student) return { error: await actionError('studentNotFound') }
+    // Not at the same time as another lesson they're coming to or invited to
+    const { byStudent } = await sameDayContext(admin, orgId, res.access.timezone ?? null, poll.id)
+    if ((byStudent[student.id] ?? []).some((e) => e.overlaps)) return { error: await actionError('invitationConflict') }
     const { error } = await admin
       .from('whatsapp_poll_invitations')
       .upsert(
