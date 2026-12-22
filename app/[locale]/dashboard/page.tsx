@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowRight, Cake, CalendarClock, Check, ClipboardCheck, HandCoins, MessageCircle, UserPlus } from 'lucide-react'
+import { ArrowRight, Cake, CalendarClock, Check, ClipboardCheck, Coins, HandCoins, MessageCircle, Phone, UserPlus } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { getOrganization } from '@/lib/auth/getOrganization'
 import { getCurrentUserProfile } from '@/lib/auth/getCurrentUser'
@@ -10,6 +10,8 @@ import { addDaysToDateString, formatDay, lastOccurrence, parseDateOnly, startOfD
 import { getDueLeadReminders, getOpenPaymentPromises } from '@/lib/actions/crm.actions'
 import { formatCurrency } from '@/lib/utils/format'
 import { daysUntilBirthday, nextBirthday, turningAge } from '@/lib/students/birthday'
+import { creditBalance } from '@/lib/utils/credits'
+import { normalizePhone, renderTemplate, whatsappLink } from '@/lib/messages/template'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -106,6 +108,80 @@ export default async function DashboardPage() {
     .filter((c) => c.day_of_week === todayDow)
     .map((course) => ({ course, date: today, session: takenFor(course.id, today) }))
   const pendingThisWeek = courses.filter((c) => !takenFor(c.id, lastOccurrence(c.day_of_week, today))).length
+
+  // Students in today's lessons whose credits for that class type are running out (1 or less,
+  // debt included): the moment to offer a package is when they walk in. Card holders pay per visit.
+  const todayCourseIds = todays.map((r) => r.course.id)
+  const { data: todayEnrolled } = todayCourseIds.length
+    ? await admin
+        .from('course_students')
+        .select(
+          'course_id, students!inner(id, first_name, last_name, phone, is_active, deleted_at, payment_card_id, organization_id, student_packages(remaining_credits, expire_date, purchase_date, packages(name, dance_type_id)))'
+        )
+        .in('course_id', todayCourseIds)
+        .eq('students.organization_id', orgId)
+        .eq('students.is_active', true)
+        .is('students.deleted_at', null)
+        .is('students.payment_card_id', null)
+    : { data: [] }
+  // The studio's payment reminder (as edited on the messages page), else the default text
+  const { data: reminder } = todayCourseIds.length
+    ? await admin
+        .from('message_templates')
+        .select('body')
+        .eq('organization_id', orgId)
+        .eq('default_key', 'paymentReminder')
+        .maybeSingle()
+    : { data: null }
+  const reminderBody = reminder?.body ?? (t.raw('messages.defaults.paymentReminder.body') as string)
+  const lowToday = (todayEnrolled ?? [])
+    .flatMap((e) => {
+      const r = todays.find((x) => x.course.id === e.course_id)
+      const s = e.students
+      if (!r || !s) return []
+      const { balance } = creditBalance(
+        (s.student_packages ?? []).map((sp) => ({
+          remaining_credits: sp.remaining_credits,
+          expire_date: sp.expire_date,
+          dance_type_id: sp.packages?.dance_type_id,
+        })),
+        r.course.dance_type_id,
+        today
+      )
+      if (balance > 1) return []
+      // The package the reminder talks about: the latest one of this class type
+      const latest = (s.student_packages ?? [])
+        .filter((sp) => sp.packages?.dance_type_id === r.course.dance_type_id)
+        .sort((a, b) => b.purchase_date.localeCompare(a.purchase_date))[0]
+      const phone = normalizePhone(s.phone)
+      const text = renderTemplate(reminderBody, {
+        first_name: s.first_name ?? '',
+        last_name: s.last_name ?? '',
+        credits: String(balance),
+        package: latest?.packages?.name ?? '',
+        course: r.course.name,
+        studio: organization.name ?? '',
+      })
+      return [{
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`,
+        credits: balance,
+        time: r.course.start_time.slice(0, 5),
+        courseId: r.course.id,
+        phone,
+        whatsapp: phone ? whatsappLink(phone, text) : null,
+      }]
+    })
+    .sort((a, b) => a.time.localeCompare(b.time) || a.credits - b.credits || a.name.localeCompare(b.name, locale))
+  // One group per class, in lesson order
+  const lowTodayByClass = todays
+    .map((r) => ({
+      key: r.course.id,
+      time: r.course.start_time.slice(0, 5),
+      course: r.course.name,
+      students: lowToday.filter((s) => s.courseId === r.course.id),
+    }))
+    .filter((c) => c.students.length > 0)
 
   // Revenue: this month vs last month, and the last 12 months for the chart
   const months = Array.from({ length: 12 }, (_, i) => new Date(todayDate.getFullYear(), todayDate.getMonth() - 11 + i, 1))
@@ -286,6 +362,73 @@ export default async function DashboardPage() {
           )}
         </Card>
       </div>
+
+      {lowToday.length > 0 && (
+        <Card className="gap-0 pb-0">
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2">
+              <Coins className="size-4" /> {tx('lowToday.title')}
+            </CardTitle>
+            <CardDescription>{tx('lowToday.description', { count: lowToday.length })}</CardDescription>
+          </CardHeader>
+          <div className="divide-y divide-border">
+            {lowTodayByClass.map((c) => (
+              <section key={c.key} aria-label={c.course}>
+                <h3 className="flex items-center gap-2 bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground">
+                  <span className="tabular-nums text-foreground">{c.time}</span>
+                  <span className="truncate" title={c.course}>
+                    {c.course}
+                  </span>
+                  <span className="ml-auto tabular-nums">{c.students.length}</span>
+                </h3>
+                <div className="divide-y divide-border">
+                  {c.students.map((s) => (
+                    <div key={s.id} className="flex min-w-0 items-center gap-3 px-4 py-2">
+                      <span
+                        className={cn(
+                          'w-12 shrink-0 rounded-md py-0.5 text-center text-xs font-semibold tabular-nums',
+                          s.credits <= 0 ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'
+                        )}
+                      >
+                        {tx('lowToday.credits', { count: s.credits })}
+                      </span>
+                      <Link
+                        href={`/dashboard/students/${s.id}`}
+                        className="min-w-0 flex-1 truncate text-sm font-medium hover:text-primary"
+                      >
+                        {s.name}
+                      </Link>
+                      {s.whatsapp && (
+                        <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
+                          <a
+                            href={s.whatsapp}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={tx('lowToday.whatsapp', { name: s.name })}
+                            title={tx('lowToday.whatsapp', { name: s.name })}
+                          >
+                            <MessageCircle />
+                          </a>
+                        </Button>
+                      )}
+                      {s.phone && (
+                        <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
+                          <a href={`tel:+${s.phone}`} aria-label={tx('lowToday.call', { name: s.name })} title={tx('lowToday.call', { name: s.name })}>
+                            <Phone />
+                          </a>
+                        </Button>
+                      )}
+                      <Button asChild variant="outline" size="sm" className="shrink-0">
+                        <Link href={`/dashboard/students/${s.id}?purchase=1`}>{t('attendanceSheet.sellPackage')}</Link>
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {duePromises.length > 0 && (
         <Card className="gap-0 pb-0">

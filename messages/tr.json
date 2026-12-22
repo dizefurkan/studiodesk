@@ -2179,6 +2179,7 @@
     "undoBlockedCollected": "Bu derste kart şirketinden tahsil edilmiş bir ziyaret var. Önce tahsilatı geri alın."
   },
   "home": {
+    "lowToday": {"title": "Bugün dersi olup kredisi azalanlar", "description": "{count, plural, one {Bugünkü derslerde 1 veya daha az kredisi kalan # öğrenci} other {Bugünkü derslerde 1 veya daha az kredisi kalan # öğrenci}}. Derse geldiklerinde paket önerin.", "credits": "{count} kr", "whatsapp": "WhatsApp'tan ödeme hatırlatması gönder: {name}", "call": "Ara: {name}"},
     "greeting": "Merhaba, {name}",
     "greetingNoName": "Merhaba",
     "takeAttendance": "Yoklama al",

@@ -2179,6 +2179,7 @@
     "undoBlockedCollected": "This class has a visit already collected from the card company. Undo the collection first."
   },
   "home": {
+    "lowToday": {"title": "In class today, running out of credits", "description": "{count, plural, one {# student in today's lessons has 1 credit or less} other {# students in today's lessons have 1 credit or less}}. Offer a package when they come in.", "credits": "{count} cr", "whatsapp": "Send {name} a payment reminder on WhatsApp", "call": "Call {name}"},
     "greeting": "Hi, {name}",
     "greetingNoName": "Hi there",
     "takeAttendance": "Take attendance",
